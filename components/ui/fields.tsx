@@ -216,11 +216,12 @@ export function CheckboxField({
         id={id}
         type="checkbox"
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="mt-0.5 size-4 shrink-0 rounded border-line-strong accent-primary"
+        className="mt-1 size-4 shrink-0 rounded border-line-strong accent-primary"
         {...props}
       />
       <div className="flex flex-col gap-0.5">
-        <label htmlFor={id} className={labelClass}>
+        {/* py-0.5: rótulo (clicável) com 24px de altura — área de toque mínima da WCAG 2.2. */}
+        <label htmlFor={id} className={`${labelClass} py-0.5`}>
           {label}
         </label>
         {hint ? (

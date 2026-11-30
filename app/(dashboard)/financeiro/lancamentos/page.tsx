@@ -7,7 +7,7 @@ import { FilterField } from "@/components/ui/FilterBar";
 import { AddIcon, DownloadIcon, FinanceEntryIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination, pageArgs, parsePage } from "@/components/ui/Pagination";
-import { containerClass, inputSmClass, linkClass } from "@/components/ui/styles";
+import { containerClass, inputSmClass, linkClass, rowLinkClass } from "@/components/ui/styles";
 import { Table, Td, Tr } from "@/components/ui/Table";
 import { entryStatus, parseFinancePeriod, periodParams } from "@/lib/finance";
 import { FINANCE_CATEGORY_LABELS, FINANCE_TYPE_LABELS, FINANCE_TYPE_OPTIONS } from "@/lib/finance-categories";
@@ -190,7 +190,7 @@ export default async function LancamentosPage({ searchParams }: PageProps) {
               <Tr key={e.id}>
                 <Td label="Descrição" strong>
                   {canEdit ? (
-                    <Link href={`/financeiro/lancamentos/${e.id}/editar`} className="hover:underline">
+                    <Link href={`/financeiro/lancamentos/${e.id}/editar`} className={rowLinkClass}>
                       {e.description}
                     </Link>
                   ) : (

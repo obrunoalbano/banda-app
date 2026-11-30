@@ -6,7 +6,7 @@ import { FilterBar, FilterField } from "@/components/ui/FilterBar";
 import { AccountIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination, pageArgs, parsePage } from "@/components/ui/Pagination";
-import { containerClass, inputSmClass, linkClass } from "@/components/ui/styles";
+import { containerClass, inputSmClass, linkClass, rowLinkClass } from "@/components/ui/styles";
 import { Table, Td, Tr } from "@/components/ui/Table";
 import { formatDateOnly } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
@@ -109,7 +109,7 @@ export default async function AdminContasPage({ searchParams }: PageProps) {
             {users.map((u) => (
               <Tr key={u.id}>
                 <Td label="Nome" strong>
-                  <Link href={`/admin/usuarios/contas/${u.id}`} className="hover:underline">
+                  <Link href={`/admin/usuarios/contas/${u.id}`} className={rowLinkClass}>
                     {u.name}
                   </Link>
                 </Td>

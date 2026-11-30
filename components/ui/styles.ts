@@ -39,10 +39,14 @@ const buttonVariants: Record<ButtonVariant, string> = {
   "danger-solid": "bg-danger text-on-danger hover:bg-danger-hover",
 };
 
-/** Alturas: sm 32px (tabelas/toolbars), md 40px (padrão), lg 48px (CTAs da landing). */
+/**
+ * Alturas (desktop): sm 32px (tabelas/toolbars), md 40px (padrão), lg 48px (CTAs da landing).
+ * No celular (< sm) md vira 44px e sm 40px: área de toque recomendada (Apple/Google ≥ 44px;
+ * WCAG 2.2 ≥ 24px).
+ */
 const buttonSizes: Record<ButtonSize, string> = {
-  sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4 text-sm",
+  sm: "h-10 px-3 text-sm sm:h-8",
+  md: "h-11 px-4 text-sm sm:h-10",
   lg: "h-12 px-6 text-base",
 };
 
@@ -52,21 +56,28 @@ export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize
 
 /** Botão só com ícone (quadrado). Sempre com `aria-label`. */
 export function iconButtonClass(size: ButtonSize = "md"): string {
-  const box: Record<ButtonSize, string> = { sm: "size-8", md: "size-10", lg: "size-12" };
+  // Mesma regra dos botões: maior no celular para o toque.
+  const box: Record<ButtonSize, string> = { sm: "size-10 sm:size-8", md: "size-11 sm:size-10", lg: "size-12" };
   return cx(buttonBase, buttonVariants.ghost, box[size]);
 }
 
 /* ── Texto e links ──────────────────────────────────────────────────────── */
 
-/** Link inline em texto corrido / tabelas. */
 /** Item de menu suspenso (`DropdownMenu`): link ou botão em linha, com ícone à esquerda. */
 export const menuItemClass =
-  "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm text-fg outline-none hover:bg-surface-sunken focus-visible:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus";
+  "flex w-full items-center gap-2.5 rounded-md px-2.5 py-3 text-left text-sm text-fg outline-none sm:py-2 hover:bg-surface-sunken focus-visible:bg-surface-sunken focus-visible:ring-2 focus-visible:ring-focus";
 
-export const linkClass = "font-medium text-fg underline underline-offset-2 hover:no-underline";
+/**
+ * Link inline em texto corrido / tabelas. `py-1` aumenta a área de clique (num link inline o
+ * padding não muda a altura da linha): ≥ 24px, o mínimo da WCAG 2.2 para alvos de toque.
+ */
+export const linkClass = "py-1 font-medium text-fg underline underline-offset-2 hover:no-underline";
 
-/** Link discreto (ex.: "← Voltar"). */
-export const subtleLinkClass = "text-sm text-fg-subtle hover:text-fg";
+/** Link do nome do item numa listagem (linha da tabela/card): sem sublinhado até o hover. */
+export const rowLinkClass = "py-1 hover:underline";
+
+/** Link discreto (ex.: "← Voltar"). `py-1`: área de clique ≥ 24px (ver `linkClass`). */
+export const subtleLinkClass = "py-1 text-sm text-fg-subtle hover:text-fg";
 
 /* ── Layout ─────────────────────────────────────────────────────────────── */
 

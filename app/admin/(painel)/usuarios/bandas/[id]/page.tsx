@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { DetailItem, DetailList, ExternalLink } from "@/components/ui/DetailList";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { containerClass } from "@/components/ui/styles";
+import { containerClass, rowLinkClass } from "@/components/ui/styles";
 import { Table, Td, Tr } from "@/components/ui/Table";
 import { BAND_ROLE_SHORT, BAND_ROLE_TONES } from "@/lib/band-roles";
 import { formatDateTimeShort } from "@/lib/format";
@@ -90,7 +90,7 @@ export default async function AdminBandaDetalhePage({ params }: PageProps) {
               <Tr key={m.id}>
                 <Td label="Nome" strong>
                   {m.userId ? (
-                    <Link href={`/admin/usuarios/contas/${m.userId}`} className="hover:underline">
+                    <Link href={`/admin/usuarios/contas/${m.userId}`} className={rowLinkClass}>
                       {m.name}
                     </Link>
                   ) : (

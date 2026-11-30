@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { AddIcon, DownloadIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Stat } from "@/components/ui/Stat";
-import { containerClass, linkClass } from "@/components/ui/styles";
+import { containerClass, linkClass, rowLinkClass } from "@/components/ui/styles";
 import { Table, Td, Tr } from "@/components/ui/Table";
 import { FINANCE_CATEGORY_LABELS } from "@/lib/finance-categories";
 import {
@@ -102,7 +102,7 @@ function ReceivableTable({ caption, rows, empty }: { caption: string; rows: Rece
       {rows.map((r) => (
         <Tr key={r.key}>
           <Td label="Descrição" strong>
-            <Link href={r.href} className="hover:underline">
+            <Link href={r.href} className={rowLinkClass}>
               {r.label}
             </Link>
           </Td>

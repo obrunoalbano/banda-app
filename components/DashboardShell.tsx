@@ -29,7 +29,7 @@ import {
 import { cx, iconButtonClass } from "@/components/ui/styles";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 type NavItem = {
   href: string;
@@ -277,11 +277,23 @@ export function DashboardShell({
     setMobileOpen(false);
   }
 
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
     if (!mobileOpen) return;
+    // Gaveta aberta: foco no botão de fechar (teclado e leitor de tela entram no menu); ao
+    // fechar, o foco volta para quem abriu (botão do header ou aba "Menu").
+    openerRef.current = document.activeElement as HTMLElement | null;
+    const openedAt = window.location.pathname;
+    toggleRef.current?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileOpen(false);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      // Navegou por um link do menu: a página nova assume o foco; só fechou: volta a quem abriu.
+      if (window.location.pathname === openedAt) openerRef.current?.focus?.();
+    };
   }, [mobileOpen]);
 
   // Na gaveta mobile o menu é sempre expandido.
@@ -305,8 +317,14 @@ export function DashboardShell({
         id="dashboard-nav"
         data-collapsed={!expanded}
         className={cx(
-          "group fixed inset-y-0 left-0 z-40 flex w-[min(18rem,85vw)] shrink-0 flex-col overscroll-contain border-r border-line bg-surface-muted pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] transition-[width,transform] duration-200 ease-out md:sticky md:top-0 md:h-screen md:translate-x-0 md:p-0",
-          mobileOpen ? "translate-x-0" : "-translate-x-full",
+          "group fixed inset-y-0 left-0 z-40 flex w-[min(18rem,85vw)] shrink-0 flex-col overscroll-contain border-r border-line bg-surface-muted pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] duration-200 ease-out md:visible md:sticky md:top-0 md:h-screen md:translate-x-0 md:p-0",
+          // Fechada no celular: fora da tela E invisível — sai do Tab e do leitor de tela
+          // (só deslocar deixava 20+ links invisíveis no caminho do teclado).
+          // Ao abrir, visível na hora (o foco vai para o botão de fechar); ao fechar, a visibilidade
+          // muda só no fim da animação de saída.
+          mobileOpen
+            ? "visible translate-x-0 transition-[width,transform]"
+            : "invisible -translate-x-full transition-[width,transform,visibility]",
           expanded ? "md:w-64" : "md:w-16",
         )}
       >
@@ -323,6 +341,7 @@ export function DashboardShell({
             </span>
           ) : null}
           <button
+            ref={toggleRef}
             type="button"
             onClick={() => (mobileOpen ? setMobileOpen(false) : writeCollapsed(!collapsed))}
             className={iconButtonClass("sm")}
