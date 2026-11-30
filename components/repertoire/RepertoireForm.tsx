@@ -551,7 +551,9 @@ function SongItem({
         isDragging && "relative z-10 shadow-lg ring-1 ring-focus",
       )}
     >
-      <div className="flex items-start gap-2">
+      {/* Celular: 1ª linha = arrastar, número, capa e ações (subir/descer/remover); campos embaixo,
+          com a largura toda. ≥ sm: tudo numa linha, ações em coluna à direita. */}
+      <div className="flex flex-wrap items-start gap-2 sm:flex-nowrap">
         <button
           type="button"
           ref={setActivatorNodeRef}
@@ -573,7 +575,7 @@ function SongItem({
         </span>
         <SongCover src={song.imageUrl} className="mt-0.5" />
 
-        <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2">
+        <div className="order-last grid min-w-0 basis-full gap-2 sm:order-none sm:basis-auto sm:flex-1 sm:grid-cols-2">
           <TextField
             label="Nome da música"
             required
@@ -625,7 +627,7 @@ function SongItem({
           ) : null}
         </div>
 
-        <div className="flex shrink-0 flex-col gap-1">
+        <div className="ml-auto flex shrink-0 gap-1 sm:ml-0 sm:flex-col">
           <button
             type="button"
             className={iconButtonClass("sm")}

@@ -6,7 +6,7 @@ import { Pagination, pageArgs, parsePage } from "@/components/ui/Pagination";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { AddIcon, ShowIcon } from "@/components/ui/icons";
-import { containerClass, linkClass } from "@/components/ui/styles";
+import { containerClass, linkClass, rowLinkClass } from "@/components/ui/styles";
 import { Table, Td, Tr } from "@/components/ui/Table";
 import { isShowOverdue } from "@/lib/finance";
 import { formatDateOnly, monthLabel } from "@/lib/format";
@@ -206,7 +206,7 @@ export default async function ShowsPage({ searchParams }: PageProps) {
             {shows.map((show) => (
               <Tr key={show.id}>
                 <Td label="Casa" strong>
-                  <Link href={`/shows/${show.id}`} className="hover:underline">
+                  <Link href={`/shows/${show.id}`} className={rowLinkClass}>
                     {show.venue?.name ?? "Evento Particular"}
                   </Link>
                   {show.cancelledAt ? (

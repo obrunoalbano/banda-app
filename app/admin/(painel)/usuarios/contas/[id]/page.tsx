@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { DetailItem, DetailList } from "@/components/ui/DetailList";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { containerClass } from "@/components/ui/styles";
+import { containerClass, rowLinkClass } from "@/components/ui/styles";
 import { Table, Td, Tr } from "@/components/ui/Table";
 import { BAND_ROLE_SHORT, BAND_ROLE_TONES } from "@/lib/band-roles";
 import { formatDateTimeShort } from "@/lib/format";
@@ -69,7 +69,7 @@ export default async function AdminContaDetalhePage({ params }: PageProps) {
           {user.memberships.map((m) => (
             <Tr key={m.id}>
               <Td label="Banda" strong>
-                <Link href={`/admin/usuarios/bandas/${m.band.id}`} className="hover:underline">
+                <Link href={`/admin/usuarios/bandas/${m.band.id}`} className={rowLinkClass}>
                   {m.band.name}
                 </Link>
               </Td>

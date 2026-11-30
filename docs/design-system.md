@@ -180,7 +180,7 @@ Complementos: `Alert` (erro/sucesso no topo do form), `FormActions` (rodapé com
 | `Card` | Agrupar uma seção: `title` (h2; `titleAs="h3"` quando o card está dentro de uma seção com h2 próprio), `description`, `actions`, `muted`. |
 | `DetailList` + `DetailItem` | Tela de detalhe em grid 2 colunas. `wide`, `preserveLines`, `numeric`. Vazio vira "—". |
 | `ExternalLink` | `mailto:`, `wa.me`, Instagram, ingressos; `icon` opcional à esquerda (ex.: `EmailIcon`). Links `http(s)` já ganham o ícone de link externo no fim e abrem em nova aba com aviso para leitor de tela — não passe `ExternalLinkIcon` como `icon`. |
-| `Table` + `Tr` + `Td` | Listagens. `caption` (sr-only) obrigatório; **todo `Td` recebe `label`** (vira rótulo no mobile). `strong` = coluna principal (link para o detalhe); `numeric`; `align="right"` = ações. |
+| `Table` + `Tr` + `Td` | Listagens. `caption` (sr-only) obrigatório; **todo `Td` recebe `label`** (vira rótulo no card). `strong` = coluna principal (link para o detalhe, com `rowLinkClass`); `numeric`; `align="right"` = ações. Vira tabela pelo **espaço disponível** (container query `@3xl`, ≥ 768px), não pela janela — com o menu lateral aberto num notebook, continua em cards; `overflow-x-auto` garante que nenhuma coluna fique escondida. |
 | `Pagination` + `parsePage`/`pageArgs` | `?pagina=N`, 50 por página, preserva filtros via `searchParams`. |
 | `FilterBar` + `FilterField` | Filtros de listagem como `<form method="get">` (estado na URL). Aplicar/Limpar inclusos; `extraActions` para atalhos. No celular fica recolhida atrás do botão "Filtros (n)" (`FilterDisclosure`). |
 | `Badge` | Status curto (1–3 palavras) por `tone`. Componentes de domínio: `StatusBadge`, `ShowPaymentBadge` (`overdue` → "Atrasado"), `FinanceEntryStatusBadge` (Pago · Pendente · Atrasado). |
@@ -291,6 +291,8 @@ Para itens com foto e ações (não cabem numa tabela): `FilterBar` + contagem (
 - [ ] Modais via `<dialog>` + `showModal()` (foco preso, Esc fecha) com `aria-labelledby`.
 - [ ] Contraste AA garantido pelos tokens (teste automatizado) — não use opacidade em texto para "clarear".
 - [ ] Link "Pular para o conteúdo" existe no shell; `<main id="conteudo">`.
+- [ ] Alvos de toque: ≥ 24px sempre (WCAG 2.2) e ≥ 44px no celular para botões (`buttonClass`/`iconButtonClass` já fazem: `md` 44px e `sm` 40px abaixo de `sm`). Links soltos usam `linkClass`/`subtleLinkClass`/`rowLinkClass` (`py-1` = área ≥ 24px sem mudar a linha); para áreas maiores que o desenho (ex.: avatar), aumente o botão, não o visual.
+- [ ] Nada invisível no caminho do teclado: gaveta/menu fechado fica `invisible` (não só fora da tela); ao abrir, foco no primeiro controle (fechar); ao fechar, foco volta para quem abriu.
 - [ ] Links externos avisam que abrem em nova aba (`ExternalLink` faz isso).
 
 ---
@@ -298,9 +300,10 @@ Para itens com foto e ações (não cabem numa tabela): `FilterBar` + contagem (
 ## 9. Responsivo
 
 - Breakpoints do Tailwind; o layout muda em `sm` (640px) e `md` (768px, menu lateral fixo).
-- Tabelas viram cards abaixo de `sm` (rótulo = `Td label`).
+- Tabelas viram cards quando o espaço delas é menor que 768px (container query; rótulo = `Td label`).
 - Grupos de botões usam `flex-wrap`; botões de modal empilham no mobile (`flex-col-reverse`).
-- Teste em **390px**: sem rolagem horizontal, alvos de toque ≥ 32px (botões `md` = 40px).
+- Teste em **390px** (sem rolagem horizontal, botões ≥ 44px, nenhum alvo < 24px) e em **1024px com o menu lateral aberto** (tabelas em cards, nada cortado).
+- Linhas com campos + ações (ex.: música no formulário de repertório): no celular, ações numa linha em cima e campos com a largura toda (`flex-wrap` + `basis-full`/`order-last`).
 
 ---
 

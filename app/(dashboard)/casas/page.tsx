@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination, pageArgs, parsePage } from "@/components/ui/Pagination";
 import { ButtonLink } from "@/components/ui/Button";
 import { AddIcon, VenueIcon } from "@/components/ui/icons";
-import { containerClass, linkClass } from "@/components/ui/styles";
+import { containerClass, linkClass, rowLinkClass } from "@/components/ui/styles";
 import { Table, Td, Tr } from "@/components/ui/Table";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
@@ -125,7 +125,7 @@ export default async function CasasPage({ searchParams }: PageProps) {
             {venues.map((v) => (
               <Tr key={v.id}>
                 <Td label="Nome" strong>
-                  <Link href={`/casas/${v.id}`} className="hover:underline">
+                  <Link href={`/casas/${v.id}`} className={rowLinkClass}>
                     {v.name}
                   </Link>
                 </Td>

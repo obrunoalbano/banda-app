@@ -36,7 +36,7 @@ export function UserMenu({
     <DropdownMenu
       align="end"
       label={`Menu da conta: ${display}`}
-      triggerClassName="flex size-9 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+      triggerClassName="flex size-11 items-center justify-center rounded-full outline-none sm:size-9 focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
       trigger={
         <span
           aria-hidden

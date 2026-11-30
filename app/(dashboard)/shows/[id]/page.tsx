@@ -16,7 +16,7 @@ import { DetailItem, DetailList, ExternalLink } from "@/components/ui/DetailList
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { AddIcon, EditIcon } from "@/components/ui/icons";
-import { containerClass, linkClass } from "@/components/ui/styles";
+import { containerClass, linkClass, rowLinkClass } from "@/components/ui/styles";
 import { formatDateOnly } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
@@ -229,7 +229,7 @@ export default async function ShowDetalhePage({ params }: PageProps) {
               <Tr key={e.id}>
                 <Td label="Descrição" strong>
                   {canEdit ? (
-                    <Link href={`/financeiro/lancamentos/${e.id}/editar`} className="hover:underline">
+                    <Link href={`/financeiro/lancamentos/${e.id}/editar`} className={rowLinkClass}>
                       {e.description}
                     </Link>
                   ) : (

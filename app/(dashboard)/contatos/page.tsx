@@ -3,7 +3,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination, pageArgs, parsePage } from "@/components/ui/Pagination";
 import { LeadIcon } from "@/components/ui/icons";
-import { containerClass, linkClass } from "@/components/ui/styles";
+import { containerClass, linkClass, rowLinkClass } from "@/components/ui/styles";
 import { Table, Td, Tr } from "@/components/ui/Table";
 import { formatDateTimeShort } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
@@ -83,7 +83,7 @@ export default async function ContatosPage({ searchParams }: PageProps) {
             {leads.map((lead) => (
               <Tr key={lead.id}>
                 <Td label="Nome" strong>
-                  <Link href={`/contatos/${lead.id}`} className="hover:underline">
+                  <Link href={`/contatos/${lead.id}`} className={rowLinkClass}>
                     {lead.name}
                   </Link>
                 </Td>
