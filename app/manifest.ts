@@ -12,7 +12,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: PRODUCT_NAME,
     description: "Casas de show, agenda, financeiro e contatos da sua banda",
     lang: "pt-BR",
-    start_url: "/casas?origem=app",
+    start_url: "/inicio?origem=app",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

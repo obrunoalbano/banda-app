@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { ConfirmButton } from "./ConfirmButton";
 import { DeleteIcon } from "./icons";
+import { showToast } from "./Toast";
 
 type ConfirmDeleteButtonProps = {
   /** Endpoint que recebe o DELETE (ex.: `/api/shows/123`). */
@@ -13,6 +14,8 @@ type ConfirmDeleteButtonProps = {
   itemLabel: string;
   /** Quando definido, o botão fica desabilitado e o motivo aparece como dica. */
   disabledReason?: string;
+  /** Aviso depois de remover (ex.: "Show removido."). */
+  successMessage?: string;
 };
 
 /** "Remover" com confirmação; chama DELETE na API e navega para `redirectTo`. */
@@ -21,6 +24,7 @@ export function ConfirmDeleteButton({
   redirectTo,
   itemLabel,
   disabledReason,
+  successMessage = "Removido.",
 }: ConfirmDeleteButtonProps) {
   const router = useRouter();
 
@@ -30,6 +34,7 @@ export function ConfirmDeleteButton({
       const data = res ? await res.json().catch(() => ({})) : {};
       return typeof data.error === "string" ? data.error : "Não foi possível remover.";
     }
+    showToast(successMessage);
     router.push(redirectTo);
     router.refresh();
     return null;

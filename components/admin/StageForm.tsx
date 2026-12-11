@@ -9,6 +9,7 @@ import { useJsonSubmit } from "@/hooks/useJsonSubmit";
 import { STAGE_TYPE_OPTIONS } from "@/lib/stages";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { showToast } from "@/components/ui/Toast";
 
 export type StageFormData = {
   id: string;
@@ -70,6 +71,7 @@ export function StageForm({ mode, stage }: { mode: "create" | "edit"; stage?: St
       body,
     );
     if (!data) return;
+    showToast(mode === "create" ? "Palco cadastrado." : "Alterações salvas.");
     router.push(`/admin/palcos/${data.id}`);
     router.refresh();
   }

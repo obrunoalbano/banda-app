@@ -10,7 +10,7 @@ O banda app é um **PWA** (Progressive Web App): a pessoa instala pelo navegador
 ## Peças
 | Peça | Arquivo | Observação |
 | --- | --- | --- |
-| Manifesto | `app/manifest.ts` (servido em `/manifest.webmanifest`) | nome, cores, `start_url: /casas?origem=app`, atalhos (Shows, Novo show, Financeiro) |
+| Manifesto | `app/manifest.ts` (servido em `/manifest.webmanifest`) | nome, cores, `start_url: /inicio?origem=app`, atalhos (Shows, Novo show, Financeiro) |
 | Ícones | `public/icons/*.png`, `app/apple-icon.png` | gerados por `node scripts/generate-pwa-icons.mjs` (versionados); `maskable` tem margem para o recorte do Android |
 | Metadata/viewport | `app/layout.tsx` | `appleWebApp`, `themeColor` por tema, `viewportFit: cover`, `interactiveWidget: resizes-content` |
 | Service worker | `public/sw.js` + `components/PwaRegister.tsx` | **não guarda páginas nem API em cache** (dados privados e por usuário); sem internet mostra `/offline`. Mudou o arquivo? suba `CACHE` |
@@ -19,7 +19,7 @@ O banda app é um **PWA** (Progressive Web App): a pessoa instala pelo navegador
 | Cabeçalhos | `next.config.ts` | `/sw.js` sem cache (o navegador sempre pega a versão nova) |
 
 ## Experiência mobile (UI)
-- **Barra de abas** fixa embaixo (Casas, Shows, Financeiro, Contatos, Menu) no app da banda — `MOBILE_TABS` em `components/DashboardShell.tsx`. O conteúdo ganha `padding-bottom` para não ficar atrás dela.
+- **Barra de abas** fixa embaixo (Início, Shows, Financeiro, Contatos, Menu) no app da banda — `MOBILE_TABS` em `components/DashboardShell.tsx`. O conteúdo ganha `padding-bottom` para não ficar atrás dela.
 - **Topo fixo** (sticky) com o botão do menu; gaveta lateral com `overscroll-contain`.
 - **Áreas seguras** (notch, barra de gestos): `env(safe-area-inset-*)` no topo, na barra de abas e na gaveta.
 - **Sem zoom ao focar campos no iPhone:** campos com no mínimo 16px no celular (`inputSmClass` = `text-base sm:text-sm`).

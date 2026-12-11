@@ -262,6 +262,7 @@ export default async function ShowDetalhePage({ params }: PageProps) {
           description="Os lançamentos do show continuam no Financeiro, sem show vinculado. Esta ação não pode ser desfeita."
         >
           <ConfirmDeleteButton
+            successMessage="Show removido."
             endpoint={`/api/shows/${show.id}`}
             redirectTo="/shows"
             itemLabel={`o show "${title} - ${date}"`}

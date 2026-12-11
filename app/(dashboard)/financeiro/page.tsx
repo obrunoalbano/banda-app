@@ -141,7 +141,7 @@ export default async function FinanceiroPage({ searchParams }: PageProps) {
       <PageHeader
         eyebrow="Financeiro"
         title="Visão geral"
-        description={`${periodLabel(period)} · cachês dos shows e lançamentos, pela data do show ou do lançamento.`}
+        description={`${periodLabel(period)} · cachês dos shows e lançamentos do período.`}
         actions={
           <>
             <ButtonLink href={exportHref} variant="secondary" icon={DownloadIcon} prefetch={false}>

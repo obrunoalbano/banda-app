@@ -10,6 +10,7 @@ import type { VenuePrefill } from "@/lib/deals";
 import { SEND_STATUS_OPTIONS } from "@/lib/send-status";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { showToast } from "@/components/ui/Toast";
 
 type VenueFormProps = {
   mode: "create" | "edit";
@@ -43,6 +44,7 @@ export function VenueForm({ mode, venue, fromDeal }: VenueFormProps) {
       fromDeal ? { ...form, dealId: fromDeal.id } : form,
     );
     if (!data) return;
+    showToast(mode === "create" ? "Casa cadastrada." : "Alterações salvas.");
     router.push(`/casas/${data.id}`);
     router.refresh();
   }

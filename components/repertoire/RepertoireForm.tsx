@@ -39,6 +39,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { showToast } from "@/components/ui/Toast";
 
 export type SongInput = {
   /** Música já salva (mantém o id ao salvar). */
@@ -313,6 +314,7 @@ export function RepertoireForm({
       body,
     );
     if (!data) return;
+    showToast(mode === "create" ? "Repertório criado." : "Alterações salvas.");
     router.push(`/repertorios/${mode === "create" ? data.id : repertoire!.id}`);
     router.refresh();
   }

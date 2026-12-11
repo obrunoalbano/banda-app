@@ -25,6 +25,7 @@ const relativeFmt = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
 const monthShortFmt = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" });
 const monthYearFmt = new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric", timeZone: APP_TIME_ZONE });
 const weekdayShortFmt = new Intl.DateTimeFormat("pt-BR", { weekday: "short", timeZone: "UTC" });
+const dayMonthFmt = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
 const dateLongFmt = new Intl.DateTimeFormat("pt-BR", {
   weekday: "long",
   day: "numeric",
@@ -41,6 +42,11 @@ export function formatDateOnly(date: Date): string {
 /** Data pura com dia da semana: "ter, 15/12/2026" (listas em que a data é o destaque). */
 export function formatDateOnlyWeekday(date: Date): string {
   return `${stripDot(weekdayShortFmt.format(date))}, ${dateOnlyFmt.format(date)}`;
+}
+
+/** Data pura curta, sem ano: "ter, 15/12" (indicadores com pouco espaço). */
+export function formatDayMonthWeekday(date: Date): string {
+  return `${stripDot(weekdayShortFmt.format(date))}, ${dayMonthFmt.format(date)}`;
 }
 
 /** Data pura por extenso: "terça-feira, 15 de dezembro de 2026". */

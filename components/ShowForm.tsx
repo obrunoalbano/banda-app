@@ -11,6 +11,7 @@ import { SHOW_PAYMENT_OPTIONS } from "@/lib/show-payment-status";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { showToast } from "@/components/ui/Toast";
 
 type ShowVenueOption = {
   id: string;
@@ -106,6 +107,7 @@ export function ShowForm({ mode, venues, repertoires, show }: ShowFormProps) {
       },
     );
     if (!data) return;
+    showToast(mode === "create" ? "Show cadastrado." : "Alterações salvas.");
     router.push(`/shows/${data.id}`);
     router.refresh();
   }

@@ -21,6 +21,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { Sheet } from "@/components/ui/Sheet";
 import { Stat } from "@/components/ui/Stat";
+import { showToast } from "@/components/ui/Toast";
 import { containerClass, menuItemClass, type ButtonVariant } from "@/components/ui/styles";
 import { SegmentedLinks } from "@/components/ui/SegmentedLinks";
 import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
@@ -184,6 +185,11 @@ export function Gallery() {
             Ele não será mostrado de novo.
           </Alert>
           <Alert tone="info">Informação neutra para o usuário.</Alert>
+        </div>
+        <div className="mt-3">
+          <Button variant="secondary" onClick={() => showToast("Show cadastrado.")}>
+            Mostrar aviso (toast)
+          </Button>
         </div>
       </Section>
 

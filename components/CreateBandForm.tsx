@@ -7,6 +7,7 @@ import { AddIcon } from "@/components/ui/icons";
 import { useJsonSubmit } from "@/hooks/useJsonSubmit";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { showToast } from "@/components/ui/Toast";
 
 /** Cria mais uma banda (quem cria é administrador dela) e já passa a usá-la. */
 export function CreateBandForm() {
@@ -23,6 +24,7 @@ export function CreateBandForm() {
       "Não foi possível criar a banda.",
     );
     if (!data) return;
+    showToast(`Banda "${name.trim()}" criada. Agora convide os integrantes.`);
     router.push("/banda/integrantes");
     router.refresh();
   }

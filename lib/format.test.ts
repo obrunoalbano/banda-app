@@ -5,6 +5,7 @@ import {
   formatMonthYear,
   formatRelative,
   formatDateOnly,
+  formatDayMonthWeekday,
   formatDateOnlyLong,
   formatDateOnlyWeekday,
   formatDateTimeShort,
@@ -22,6 +23,7 @@ describe("datas", () => {
   it("data pura com dia da semana e por extenso", () => {
     const d = new Date(Date.UTC(2026, 11, 15));
     expect(formatDateOnlyWeekday(d)).toBe("ter, 15/12/2026");
+    expect(formatDayMonthWeekday(d)).toBe("ter, 15/12");
     expect(formatDateOnlyLong(d)).toBe("terça-feira, 15 de dezembro de 2026");
   });
   it("timestamp é exibido no fuso de São Paulo", () => {

@@ -101,6 +101,7 @@ export default async function CasaDetalhePage({ params }: PageProps) {
       {canEdit ? (
         <DangerZone title="Remover casa">
           <ConfirmDeleteButton
+            successMessage="Casa removida."
             endpoint={`/api/venues/${venue.id}`}
             redirectTo="/casas"
             itemLabel={`a casa "${venue.name}"`}

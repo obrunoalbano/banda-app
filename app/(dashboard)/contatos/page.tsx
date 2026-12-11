@@ -43,9 +43,9 @@ export default async function ContatosPage({ searchParams }: PageProps) {
         title="Contatos"
         description={
           <>
-            Leads recebidos via integração.{" "}
+            Pedidos de orçamento que chegam pelo formulário do seu site.{" "}
             <Link href="/integracoes/contato" className={linkClass}>
-              Configurar integrações
+              Configurar o formulário
             </Link>
           </>
         }

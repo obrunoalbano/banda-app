@@ -106,6 +106,7 @@ export default async function RepertorioPage({ params }: PageProps) {
           description="Ensaios e shows que usam este repertório ficam sem repertório. Esta ação não pode ser desfeita."
         >
           <ConfirmDeleteButton
+            successMessage="Repertório removido."
             endpoint={`/api/repertoires/${repertoire.id}`}
             redirectTo="/repertorios"
             itemLabel={`o repertório "${repertoire.name}"${repertoire.rehearsals.length ? " (os ensaios que o usam ficam sem repertório)" : ""}`}

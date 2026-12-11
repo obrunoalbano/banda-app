@@ -7,6 +7,7 @@ import { ConfirmButton } from "@/components/ui/ConfirmButton";
 import { ArchiveIcon, DeleteIcon, PublishIcon, VerifiedIcon } from "@/components/ui/icons";
 import { useJsonSubmit } from "@/hooks/useJsonSubmit";
 import { useRouter } from "next/navigation";
+import { showToast } from "@/components/ui/Toast";
 
 /** Ações de curadoria: publicar, marcar como verificado, arquivar, voltar a rascunho, excluir rascunho. */
 export function StageActions({ id, status, name }: { id: string; status: StageStatus; name: string }) {
@@ -26,6 +27,7 @@ export function StageActions({ id, status, name }: { id: string; status: StageSt
       const data = res ? await res.json().catch(() => ({})) : {};
       return typeof data.error === "string" ? data.error : "Não foi possível excluir.";
     }
+    showToast("Palco excluído.");
     router.push("/admin/palcos");
     router.refresh();
     return null;

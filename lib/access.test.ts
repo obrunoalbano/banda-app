@@ -46,7 +46,7 @@ describe("painel superadmin", () => {
     expect(decide("/api/admin/stages", null)).toMatchObject({ type: "json", status: 401 });
   });
   it("banda não entra no painel", () => {
-    expect(decide("/admin/palcos", band)).toEqual({ type: "redirect", to: "/casas" });
+    expect(decide("/admin/palcos", band)).toEqual({ type: "redirect", to: "/inicio" });
     expect(decide("/api/admin/stages", band)).toMatchObject({ type: "json", status: 403 });
   });
   it("superadmin acessa; login redireciona para o painel", () => {

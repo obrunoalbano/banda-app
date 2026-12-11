@@ -47,6 +47,7 @@ export default async function EditarLancamentoPage({ params }: PageProps) {
         }}
         actions={
           <ConfirmDeleteButton
+            successMessage="Lançamento removido."
             endpoint={`/api/finance-entries/${entry.id}`}
             redirectTo={returnTo}
             itemLabel={`o lançamento "${entry.description}"`}
