@@ -77,7 +77,7 @@ export function decideAccess(
         : { type: "redirect", to: ADMIN_LOGIN_PAGE, withCallback: true };
     }
     if (session.role !== "superadmin") {
-      return isApi ? forbiddenJson("Acesso restrito à equipe.") : { type: "redirect", to: "/casas" };
+      return isApi ? forbiddenJson("Acesso restrito à equipe.") : { type: "redirect", to: "/inicio" };
     }
     if (session.mustChangePassword && path !== ADMIN_PASSWORD_PAGE && path !== "/api/admin/password") {
       return isApi

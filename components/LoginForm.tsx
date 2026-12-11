@@ -11,7 +11,7 @@ import { subtleLinkClass } from "@/components/ui/styles";
 
 /** Evita open redirect; só paths relativos internos. */
 function safeCallbackUrl(raw: string | null): string {
-  const fallback = "/casas";
+  const fallback = "/inicio";
   if (!raw) return fallback;
   const t = raw.trim();
   if (!t.startsWith("/") || t.startsWith("//")) return fallback;

@@ -23,6 +23,7 @@ import {
   RepertoireIcon,
   ShowIcon,
   SwitchBandIcon,
+  HomeIcon,
   VenueIcon,
   type Icon,
 } from "@/components/ui/icons";
@@ -48,7 +49,8 @@ type NavItem = {
 };
 
 type NavGroup = {
-  label: string;
+  /** Título do módulo. Sem título = itens soltos no topo (ex.: Início). */
+  label?: string;
   items: NavItem[];
   /** Módulo inteiro ainda não disponível (ex.: Financeiro): mostra só o título com "Em breve". */
   soon?: { icon: Icon };
@@ -59,6 +61,7 @@ type NavGroup = {
  * Recurso novo ainda não construído → `soon: true` (só citado em "Em breve: …" no módulo). Ao lançar, remova o `soon`.
  */
 const NAV_GROUPS: NavGroup[] = [
+  { items: [{ href: "/inicio", label: "Início", icon: HomeIcon }] },
   {
     label: "Administrativo",
     items: [
@@ -135,7 +138,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
 
 /** Configuração por área: o shell é o mesmo, muda menu, início e perfil. */
 const VARIANTS = {
-  band: { groups: NAV_GROUPS, home: "/casas", adminBadge: false },
+  band: { groups: NAV_GROUPS, home: "/inicio", adminBadge: false },
   admin: { groups: ADMIN_NAV_GROUPS, home: "/admin/palcos", adminBadge: true },
 } as const;
 
@@ -144,7 +147,7 @@ const VARIANTS = {
  * com tudo). Só no mobile; no desktop o menu lateral já está sempre visível.
  */
 const MOBILE_TABS: { href: string; label: string; icon: Icon; match: string[] }[] = [
-  { href: "/casas", label: "Casas", icon: VenueIcon, match: ["/casas"] },
+  { href: "/inicio", label: "Início", icon: HomeIcon, match: ["/inicio"] },
   { href: "/shows", label: "Shows", icon: ShowIcon, match: ["/shows"] },
   { href: "/financeiro", label: "Financeiro", icon: FinanceIcon, match: ["/financeiro"] },
   { href: "/contatos", label: "Contatos", icon: LeadIcon, match: ["/contatos", "/fluxo"] },
@@ -374,7 +377,7 @@ export function DashboardShell({
           ) : null}
           {isBandApp ? <BandSwitcher band={band} expanded={expanded} /> : null}
           {(isBandApp && !band ? [] : config.groups).map((group) => (
-            <div key={group.label}>
+            <div key={group.label ?? "topo"}>
               {group.soon ? (
                 expanded ? (
                   <p
@@ -397,7 +400,7 @@ export function DashboardShell({
                     </span>
                   </>
                 )
-              ) : expanded ? (
+              ) : !group.label ? null : expanded ? (
                 <p className="mb-1 px-2.5 text-xs font-medium uppercase tracking-wide text-fg-subtle">{group.label}</p>
               ) : (
                 <hr className="mx-2 mb-2 border-line" aria-hidden />

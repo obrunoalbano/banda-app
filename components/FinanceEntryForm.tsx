@@ -13,6 +13,7 @@ import {
 } from "@/lib/finance-categories";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { showToast } from "@/components/ui/Toast";
 
 export type FinanceEntryFormData = {
   id: string;
@@ -77,6 +78,7 @@ export function FinanceEntryForm({
       },
     );
     if (!data) return;
+    showToast(mode === "create" ? "Lançamento salvo." : "Alterações salvas.");
     router.push(returnTo);
     router.refresh();
   }

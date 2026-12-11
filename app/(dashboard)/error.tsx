@@ -33,7 +33,7 @@ export default function DashboardError({
           <Button icon={RetryIcon} onClick={() => unstable_retry()}>
             Tentar de novo
           </Button>
-          <ButtonLink href="/casas" variant="secondary">
+          <ButtonLink href="/inicio" variant="secondary">
             Ir para o início
           </ButtonLink>
         </>

@@ -25,7 +25,7 @@ export function AcceptInviteButton({
     const endpoint = `/api/invites/${kind === "band" ? "band/" : ""}${encodeURIComponent(token)}`;
     const data = await submit(endpoint, "POST", {}, "Não foi possível aceitar o convite.");
     if (!data) return;
-    router.push("/casas");
+    router.push("/inicio");
     router.refresh();
   }
 

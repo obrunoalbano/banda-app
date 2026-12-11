@@ -6,6 +6,7 @@ import { PhoneField, TextAreaField, TextField } from "@/components/ui/fields";
 import { useJsonSubmit } from "@/hooks/useJsonSubmit";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { showToast } from "@/components/ui/Toast";
 
 type LeadFormData = {
   id: string;
@@ -39,6 +40,7 @@ export function LeadForm({ lead }: { lead: LeadFormData }) {
     // Strings vazias viram null no servidor (schema).
     const data = await submit<{ id: string }>(`/api/leads/${lead.id}`, "PATCH", form);
     if (!data) return;
+    showToast("Alterações salvas.");
     router.push(`/contatos/${data.id}`);
     router.refresh();
   }

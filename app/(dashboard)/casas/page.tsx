@@ -74,7 +74,7 @@ export default async function CasasPage({ searchParams }: PageProps) {
     <div className={containerClass}>
       <PageHeader
         title="Casas de show"
-        description="Listagem com status de envio, detalhes e edição."
+        description="As casas em que vocês querem tocar (ou já tocaram) e a situação da proposta enviada a cada uma."
         actions={
           canEdit ? (
             <ButtonLink href="/casas/nova" icon={AddIcon}>

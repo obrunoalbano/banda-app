@@ -28,12 +28,13 @@ O client Prisma é gerado em `app/generated/prisma` (gitignored). Importe tipos/
 
 ```
 app/
-  page.tsx                 landing (redireciona p/ /casas se logado)
+  page.tsx                 landing (redireciona p/ /inicio se logado)
   login/, cadastro/        páginas públicas (cadastro = conta + 1ª banda, ou conta via convite ?convite=)
   convite/[token]/         PÚBLICO — link de convite para uma banda (aceitar, cadastrar ou entrar)
   convite/banda/[token]/   PÚBLICO — link de convite da banda (grupo, reutilizável; cadastro = /cadastro?banda=)
   esqueci-senha/, redefinir-senha/  "esqueci minha senha" da banda (link por email — docs/admin.md §2)
   (dashboard)/             área autenticada (layout com DashboardShell, loading.tsx, error.tsx)
+    inicio/                Início: resumo da banda (próximos shows, próximo ensaio com presença, a receber, contatos recentes) — página de entrada
     casas/                 Venue: lista (filtro cidade/status, paginada), detalhe, nova, editar
     shows/                 Show: lista (filtro casa/ano/mês, paginada), detalhe (músicas do show: repertório com ordem própria, compartilhar), nova, editar
     ensaios/               Rehearsal: lista (próximos + anteriores, Vou/Não vou), detalhe (presença; músicas do ensaio: ordem própria e ensaiada/faltou por data), novo, editar — docs/ensaios.md
@@ -207,9 +208,10 @@ Sempre **centavos em `Int`** (campos com sufixo `Cents`), máx. `MAX_CENTS` (Pos
 - Página: `metadata.title` + `containerClass` + `PageHeader` (único `<h1>`, ações à direita, no máx. 1 `primary`).
 - Formulário: `*Field` (label ligado), `CurrencyField`/`PhoneField` para máscaras, `Alert` para erro, `FormActions` com `cancelHref`.
 - Listagem: `FilterBar` → `EmptyState` → `Table` (todo `Td` com `label`; vira card no mobile) → `Pagination`.
-- Confirmação/exclusão: `ConfirmButton`/`ConfirmDeleteButton` (nunca `window.confirm`/`alert`); bloqueios com `disabledReason`.
+- Confirmação/exclusão: `ConfirmButton`/`ConfirmDeleteButton` (nunca `window.confirm`/`alert`); bloqueios com `disabledReason`. No detalhe, Remover fica no fim (`DangerZone`).
+- Sucesso que muda de página: `showToast("Show cadastrado.")` antes do `router.push` (`components/ui/Toast.tsx`; `<Toaster>` no layout raiz). Erro continua em `Alert` no formulário.
 - Ícones de `components/ui/icons.ts` por nome semântico (`VenueIcon`, `ShowIcon`…). Nome do produto: `PRODUCT_NAME`/`Brand`.
-- Menu por **módulos** (`NAV_GROUPS` em `components/DashboardShell.tsx`), com o seletor da banda ativa no topo: Administrativo (Casas, Shows, Ensaios — com selo de pendências, Repertórios) · Financeiro (Visão geral, Lançamentos) · Marketing (Contatos, Fluxo de contatos, Redes Sociais, EPK Profissional, Explorar Palcos, Abordagem com IA) · Configurações (Integrações — `adminOnly`, Minha banda → Dados da banda, Integrantes). Header no topo do conteúdo: marca à esquerda e avatar à direita (`UserMenu` → `DropdownMenu`: Minha conta, Alterar senha, Minhas bandas, Sair). URLs não têm prefixo de módulo. Item não lançado = `soon: true` (desabilitado, "Em breve"); módulo não lançado = `soon: { icon }`. `matchNova: false` se houver sub-rota `nova`/`novo`; selos numéricos por item via `band.badges` (href → número); `children` para submenu (cada filho é uma rota com `PageHeader eyebrow`).
+- Menu por **módulos** (`NAV_GROUPS` em `components/DashboardShell.tsx`), com o seletor da banda ativa no topo: Início (grupo sem título) · Administrativo (Casas, Shows, Ensaios — com selo de pendências, Repertórios) · Financeiro (Visão geral, Lançamentos) · Marketing (Contatos, Fluxo de contatos, Redes Sociais, EPK Profissional, Explorar Palcos, Abordagem com IA) · Configurações (Integrações — `adminOnly`, Minha banda → Dados da banda, Integrantes). Header no topo do conteúdo: marca à esquerda e avatar à direita (`UserMenu` → `DropdownMenu`: Minha conta, Alterar senha, Minhas bandas, Sair). URLs não têm prefixo de módulo. Item não lançado = `soon: true` (só citado numa linha "Em breve: …" do módulo); módulo não lançado = `soon: { icon }`. `matchNova: false` se houver sub-rota `nova`/`novo`; selos numéricos por item via `band.badges` (href → número); `children` para submenu (cada filho é uma rota com `PageHeader eyebrow`).
 - Microcopy em pt-BR, botões com verbo, vocabulário fixo (Casa de show, Show, Contato, Cachê…). Teste em 390px e no tema escuro.
 - **Mobile/PWA** (`docs/mobile.md`): no celular o app da banda tem barra de abas fixa embaixo (`MOBILE_TABS`) — elementos fixos no rodapé precisam considerar essa barra e `env(safe-area-inset-bottom)`; campos com ≥ 16px no celular (zoom do iPhone).
 
@@ -254,7 +256,6 @@ Testes: funções puras em `lib/` têm `*.test.ts` ao lado. Ao criar regra de ne
 - Rate limit é em memória (por instância serverless), não global.
 - Não há testes E2E (Playwright) nem de integração com banco; os testes cobrem só `lib/`.
 - Escritas via route handlers + `fetch`; migrar para Server Actions (`useActionState`) é opcional, mas manteria `/api/leads/ingest` como REST.
-- Sem página inicial com resumo (próximos shows, valores a receber) — `/` redireciona para `/casas`.
 - Débitos de UX detalhados: seção 12 de `docs/design-system.md`.
 - Marketing: EPK Profissional, Explorar Palcos e Abordagem com IA desenhados em `docs/modulos-marketing.md`. Feito: painel superadmin com cadastro de palcos (base do Explorar). Feito: Explorar Palcos das bandas (`/explorar`, §4.2.1) e Fluxo de contatos (`/fluxo`, §4.4). Pendente: EPK (Supabase Storage), Abordagem com IA (Claude com cota).
 - Painel: sem log de auditoria das ações da equipe; importação em lote só por script (sem upload no painel); superadmin não redefine senha de outro admin pela tela (usar `npm run admin:create -- --reset`).

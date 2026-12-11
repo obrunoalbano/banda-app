@@ -22,7 +22,7 @@ export function BandPicker({ bands, activeBandId }: { bands: Item[]; activeBandI
     const data = await submit("/api/bands/current", "POST", { bandId }, "Não foi possível trocar de banda.");
     setPending(null);
     if (!data) return;
-    router.push("/casas");
+    router.push("/inicio");
     router.refresh();
   }
 

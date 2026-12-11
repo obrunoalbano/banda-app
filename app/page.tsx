@@ -24,7 +24,7 @@ const FEATURES: { icon: Icon; title: string; description: string }[] = [
 
 export default async function Home() {
   const session = await getSession();
-  if (session) redirect("/casas");
+  if (session) redirect("/inicio");
 
   return (
     <div className="flex flex-1 flex-col">

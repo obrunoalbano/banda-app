@@ -30,7 +30,7 @@ Fonte única de verdade para **qualquer UI** do projeto. Antes de criar ou alter
 | **Calmo e funcional** | Paleta neutra (zinc), sem gradientes nem sombras pesadas. O conteúdo (casas, shows, valores) é o protagonista. |
 | **Consistente > criativo** | Mesma entidade = mesmo ícone, mesmo rótulo, mesmo lugar. Mesma ação = mesmo verbo e mesmo botão. |
 | **Previsível** | Listagem → Detalhe → Alterar. "Voltar" sempre acima do título. Ações sempre à direita do título. |
-| **Feedback sempre** | Todo envio mostra carregando (`loading`), erro (`Alert`) e resultado (redireciona ou `Alert` de sucesso). Ações irreversíveis pedem confirmação. |
+| **Feedback sempre** | Todo envio mostra carregando (`loading`), erro (`Alert`) e resultado (redireciona com `showToast` ou `Alert` de sucesso na mesma página). Ações irreversíveis pedem confirmação. |
 | **Inclusivo** | WCAG 2.1 AA: contraste, teclado, leitores de tela, `prefers-reduced-motion`. |
 
 ---
@@ -117,6 +117,7 @@ Escala do Tailwind (múltiplos de 4px). Valores padronizados:
 
 | Nome | Uso |
 | --- | --- |
+| `HomeIcon` | Início (resumo da banda) |
 | `VenueIcon` | Casas de show |
 | `ShowIcon` | Shows / agenda |
 | `LeadIcon` | Contatos (leads) |
@@ -144,7 +145,8 @@ Tamanhos: **16px** dentro de botões (automático), **20px** no menu, **24px** e
 | `DropdownMenu` | Menu suspenso de ações a partir de um botão (ex.: avatar do header → conta e Sair). Padrão "menu button" do WAI-ARIA: abre com clique/Enter/Espaço/seta ↓ (foco no 1º item), setas/Home/End navegam, Esc fecha e devolve o foco, Tab/clique fora/escolher item fecham. Botão `type="submit"` dentro de `<form>` não fecha o menu ao ser escolhido (fechar desmontaria o form e cancelaria o envio). | `label` (nome acessível), `trigger`, `triggerClassName`, `align` `start`·`end`; itens `DropdownMenuLink` (`href`, `icon`), `DropdownMenuSeparator`, `DropdownMenuHeader`, ou botão com `role="menuitem"` + `menuItemClass` |
 | `SegmentedLinks` | Alternar visões da mesma lista pela URL (ex.: Próximos × Anteriores nos Shows), com contagem opcional. | `label`, `options` (`href`, `label`, `count`, `current`) |
 | `DangerZone` | Bloco no **fim** da página de detalhe para a ação destrutiva (fora do cabeçalho, longe de "Alterar"). | `title` ("Remover show"), `description` (consequência), filho `ConfirmDeleteButton` |
-| `ConfirmDeleteButton` | Remover um registro via `DELETE` na API. | `endpoint`, `redirectTo`, `itemLabel` (ex.: `a casa "Bar X"`), `disabledReason` |
+| `ConfirmDeleteButton` | Remover um registro via `DELETE` na API. | `endpoint`, `redirectTo`, `itemLabel` (ex.: `a casa "Bar X"`), `disabledReason`, `successMessage` (aviso depois, ex.: "Show removido.") |
+| `showToast` / `Toaster` | Aviso curto de sucesso quando a ação **muda de página** (cadastrar, salvar e voltar ao detalhe, remover). Chame `showToast("Casa cadastrada.")` antes do `router.push`; o `<Toaster>` (layout raiz, `role="status"`) mostra por ~4,5 s, acima da barra de abas no celular. Erros nunca viram toast: ficam no `Alert` do formulário. Quem continua na mesma página usa `Alert tone="success"`. | `message` |
 
 Hierarquia de variantes: `primary` = a ação principal da área (uma só) · `secondary` = alternativas (Cancelar, Mês atual) · `ghost` = ações discretas (Limpar, Copiar, itens de toolbar) · `danger` = abre fluxo destrutivo · `danger-solid` = confirma a destruição (só dentro do modal).
 
@@ -214,6 +216,15 @@ Table       caption · Td strong = nome com RowLink (linha inteira clicável) ·
             Próximos (padrão, crescente) × Anteriores (mais recente primeiro)
 Pagination
 ```
+
+### Início (`/inicio`)
+```
+PageHeader  title "Início" · description com o nome da banda · action primary "Novo show" (canEdit)
+Stat x4     Próximos shows · A receber (danger se houver atraso) · Próximo ensaio · Contatos novos (7 dias)
+Card x4     Próximos shows · Próximo ensaio (com "Você vai?") · A receber · Contatos recentes
+            cada card: link "Ver todos" à direita; linhas inteiras clicáveis (min-h-11); vazio = frase + atalho
+```
+Página de entrada do app (login, `/`, troca de banda, ícone do app instalado).
 
 ### Detalhe (`/x/[id]`)
 ```
@@ -339,7 +350,5 @@ Para itens com foto e ações (não cabem numa tabela): `FilterBar` + contagem (
 
 ## 12. Débitos de UX conhecidos
 
-- Sem página inicial com resumo (próximos shows, valores a receber) — `/` logado redireciona para `/casas`.
-- Sem toast global: sucesso ao criar/editar é comunicado só pelo redirecionamento para o detalhe.
 - Sem seletor de tema manual na interface (a base com `data-theme` já existe).
 - O shell do dashboard não está na galeria (depende de sessão); valide-o rodando o app logado.

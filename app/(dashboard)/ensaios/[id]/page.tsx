@@ -240,6 +240,7 @@ export default async function EnsaioPage({ params, searchParams }: PageProps) {
           description="As respostas de presença e as marcações das músicas também são removidas. Esta ação não pode ser desfeita."
         >
           <ConfirmDeleteButton
+            successMessage="Ensaio removido."
             endpoint={`/api/rehearsals/${rehearsal.id}`}
             redirectTo="/ensaios"
             itemLabel={`o ensaio "${rehearsal.name}"${recurring ? " e todas as datas dele" : ""}`}

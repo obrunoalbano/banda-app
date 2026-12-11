@@ -84,6 +84,7 @@ export default async function ContatoDetalhePage({ params }: PageProps) {
       {canEdit ? (
         <DangerZone title="Remover contato">
           <ConfirmDeleteButton
+            successMessage="Contato removido."
             endpoint={`/api/leads/${lead.id}`}
             redirectTo="/contatos"
             itemLabel={`o contato "${lead.name}"`}

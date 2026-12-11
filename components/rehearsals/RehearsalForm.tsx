@@ -10,6 +10,7 @@ import { RECURRENCE_OPTIONS, recurrenceDescription } from "@/lib/rehearsals";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { showToast } from "@/components/ui/Toast";
 
 export type RehearsalFormData = {
   id: string;
@@ -68,6 +69,8 @@ export function RehearsalForm({
       },
     );
     if (!data) return;
+    // Criação já mostra o aviso "Ensaio criado" na página (com o que foi avisado aos integrantes).
+    if (mode === "edit") showToast("Alterações salvas.");
     router.push(`/ensaios/${mode === "create" ? data.id : rehearsal!.id}${mode === "create" ? "?criado=1" : ""}`);
     router.refresh();
   }

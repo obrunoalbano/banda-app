@@ -17,8 +17,7 @@ export default function OfflinePage() {
       description="Não foi possível carregar esta página. Confira sua internet e tente de novo."
       actions={
         // <a> (não <Link>): recarrega de verdade, passando de novo pelo service worker.
-        // eslint-disable-next-line @next/next/no-html-link-for-pages
-        <a href="/casas" className={buttonClass("primary")}>
+        <a href="/inicio" className={buttonClass("primary")}>
           Tentar de novo
         </a>
       }

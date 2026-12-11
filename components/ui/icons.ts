@@ -77,5 +77,6 @@ export {
   Type as TextIcon,
   FileText as PdfIcon,
   Upload as UploadIcon,
+  House as HomeIcon,
 } from "lucide-react";
 export type { LucideIcon as Icon } from "lucide-react";
