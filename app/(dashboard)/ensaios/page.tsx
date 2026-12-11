@@ -7,11 +7,13 @@ import { AddIcon, RehearsalIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass, linkClass } from "@/components/ui/styles";
 import { Table, Td, Tr } from "@/components/ui/Table";
+import { moduleViewersWhere } from "@/lib/band-profiles";
 import { prisma } from "@/lib/prisma";
 import { getMemberId, myNextResponses, upcomingRehearsalWhere } from "@/lib/rehearsal-query";
 import { formatOccurrence } from "@/lib/rehearsal-view";
 import { nextOccurrence, recurrenceDescription } from "@/lib/rehearsals";
-import { requireBandContext } from "@/lib/session";
+import { canAccess } from "@/lib/permissions";
+import { requireBandModule } from "@/lib/session";
 import { todayDateOnly, toDateOnlyString } from "@/lib/shows";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -19,7 +21,8 @@ import Link from "next/link";
 export const metadata: Metadata = { title: "Ensaios" };
 
 export default async function EnsaiosPage() {
-  const { bandId, userId, canEdit } = await requireBandContext();
+  const { bandId, userId, access } = await requireBandModule("administrativo");
+  const canEdit = canAccess(access, "administrativo", "edit");
   const today = todayDateOnly();
 
   const [rows, past, memberId, activeMembers] = await Promise.all([
@@ -47,7 +50,7 @@ export default async function EnsaiosPage() {
       select: { id: true, name: true, location: true, date: true, time: true, recurrence: true },
     }),
     getMemberId(bandId, userId),
-    prisma.bandMember.count({ where: { bandId, userId: { not: null } } }),
+    prisma.bandMember.count({ where: { bandId, userId: { not: null }, ...moduleViewersWhere("administrativo") } }),
   ]);
 
   const upcoming = rows

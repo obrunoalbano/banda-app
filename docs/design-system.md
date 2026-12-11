@@ -219,7 +219,7 @@ Pagination
 
 ### Início (`/inicio`)
 ```
-PageHeader  title "Início" · description com o nome da banda · action primary "Novo show" (canEdit)
+PageHeader  title "Início" · description com o nome da banda · action primary "Novo show" (edita Administrativo) · blocos de cada módulo só com acesso a ele
 Stat x4     Próximos shows · A receber (danger se houver atraso) · Próximo ensaio · Contatos novos (7 dias)
 Card x4     Próximos shows · Próximo ensaio (com "Você vai?") · A receber · Contatos recentes
             cada card: link "Ver todos" à direita; linhas inteiras clicáveis (min-h-11); vazio = frase + atalho
@@ -231,7 +231,7 @@ Página de entrada do app (login, `/`, troca de banda, ícone do app instalado).
 PageHeader  back "Voltar à listagem" · title = nome · children = badges de status
             actions: ButtonLink primary "Alterar" (EditIcon) — sem Remover no cabeçalho
 DetailList  DetailItem por campo (sem repetir o que já está no cabeçalho); contatos como ExternalLink; relações como linkClass
-DangerZone  no fim da página (só com canEdit): title "Remover X" + consequência + ConfirmDeleteButton
+DangerZone  no fim da página (só com canEdit = canAccess(access, módulo, "edit")): title "Remover X" + consequência + ConfirmDeleteButton
 not-found.tsx  StatusPage (NotFoundIcon) + "Voltar às X"
 ```
 

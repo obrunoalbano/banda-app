@@ -105,12 +105,29 @@ node scripts/with-local-db.mjs node scripts/migrate-stage-images.mjs --hosts <bu
 
 | Papel (`BandRole`) | Pode |
 | --- | --- |
-| `ADMIN` (Administrador) | tudo na banda: criar/alterar/excluir dados, Integrações, dados da banda, **integrantes** |
-| `VIEWER` (Visualizador) | só consultar (inclusive Financeiro e o CSV); não vê Integrações; telas de criar/editar redirecionam |
+| `ADMIN` (Administrador) | tudo na banda: criar/alterar/excluir dados, Integrações, dados da banda, **integrantes, perfis e link de convite** |
+| `VIEWER` (Visualizador) sem perfil | consultar todos os módulos (inclusive Financeiro e o CSV); não vê Integrações; telas de criar/editar redirecionam |
+| `VIEWER` + **perfil de acesso** | o que o perfil liberar, por módulo (abaixo) |
+
+### 8.1 Perfis de acesso (`BandProfile`)
+
+Minha banda → **Perfis de acesso** (`/banda/perfis`, só administrador): perfis com nome e nível por **módulo** — `administrativo`, `financeiro`, `marketing`, `configuracoes`, cada um `VIEW` (Visualizar), `EDIT` (Editar) ou vazio (sem acesso; o módulo some do menu, das abas do celular e do Início). Regras puras em `lib/permissions.ts` (com teste); consultas em `lib/band-profiles.ts`.
+
+| Módulo | Rotas (`moduleForPath`) | Observações |
+| --- | --- | --- |
+| Administrativo | `/casas`, `/shows`, `/ensaios`, `/repertorios` | cachê e situação do pagamento aparecem no show para quem vê o módulo; responder a própria presença em ensaio exige só Visualizar |
+| Financeiro | `/financeiro` (e o CSV) | "Financeiro do show" (lançamentos) e "A receber" no Início seguem este módulo |
+| Marketing | `/contatos`, `/fluxo`, `/explorar` | |
+| Configurações | `/banda`, `/integracoes` | Editar = dados/logo da banda e Integrações. **Integrantes, perfis e link de convite continuam só do administrador** |
+
+- **Atribuir:** o select "Acesso" do integrante (e do link de convite) tem Administrador, Visualizador (vê tudo) e cada perfil (`accessOptions` em `lib/band-roles.ts`; valor `perfil:<id>` — `parseAccessChoice`). Perfil só vale com `VIEWER` (`resolveMemberAccess` descarta para administrador e recusa perfil de outra banda). Quem entra pelo link recebe o perfil do link (`Band.inviteLinkProfileId`).
+- **Alterar o perfil** vale na hora para todos que o usam (o acesso é lido do banco a cada request). **Remover** só perfil sem uso (integrantes e link) — `profileDeleteBlock`, 409 na API.
+- **Notificações e emails** seguem o módulo (`NOTIFICATION_MODULE` em `lib/notifications.ts`): avisos "para todos" exigem ver o módulo; avisos de gestão (contato novo, ausência em ensaio, cachê atrasado) exigem editar; "entrou na banda" só administrador. Email/lembrete de ensaio e listas de presença: só quem vê o Administrativo (`moduleViewersWhere`).
+- **Proteção:** API = `withBand(handler, "<módulo>")` (editar), `"<módulo>:view"` (ver) ou `"admin"`; páginas = `requireBandModule(módulo, "view" | "edit", fallback)` / `requireBandAdmin()`; botões com `canAccess(access, módulo, "edit")`.
 
 - **Cadastro** (`/cadastro` → `POST /api/register`): cria o `User` e a **primeira banda** (vira `ADMIN`). Mais bandas em `/bandas` (`POST /api/bands`).
 - **Banda ativa:** cookie `banda_atual` (só preferência; a posse é conferida no banco a cada request — `getBandContext`). Sem cookie válido usa a primeira banda; sem nenhuma banda → `/bandas`. Trocar: seletor no topo do menu → `/bandas` → `POST /api/bands/current`.
-- **Escrita protegida por padrão:** `withBand` só deixa passar `ADMIN` (403 para visualizador). Rota de leitura para visualizador: `withBand(handler, { viewer: true })`. Rotas da conta (perfil, senha, criar/trocar banda, aceitar convite): `withUser`. Páginas de criar/editar: `requireBandEditor(fallback)`; nas listagens/detalhes os botões de ação aparecem só com `canEdit`.
+- **Acesso por módulo obrigatório:** `withBand(handler, access)` exige o 2º argumento — `"administrativo"` (editar o módulo), `"administrativo:view"` (ver) ou `"admin"` (só administrador); 403 com a mensagem do módulo (§8.1). Rotas da conta (perfil, senha, criar/trocar banda, aceitar convite): `withUser`. Páginas: `requireBandModule(módulo, need, fallback)`; nas listagens/detalhes os botões de ação aparecem só com `canAccess(access, módulo, "edit")`.
 - **Integrantes** (`/banda/integrantes`, `app/api/band/members/*`): o administrador informa nome, email e acesso.
   - email **já tem conta** → vínculo na hora (a banda aparece no próximo acesso da pessoa);
   - email **sem conta** → convite pendente (`userId` vazio): link `/convite/<token>` enviado por email (Resend) e mostrado para o administrador copiar (WhatsApp). Token de 256 bits, só o SHA-256 no banco, vale 14 dias, uso único; "Novo link" invalida o anterior (e, se a pessoa já tiver criado conta nesse meio-tempo, vincula na hora).
@@ -118,7 +135,7 @@ node scripts/with-local-db.mjs node scripts/migrate-stage-images.mjs --hosts <bu
   - O convite só é aceito pelo **link** (não por email igual no cadastro): o app não verifica email no cadastro, então vincular por email permitiria a alguém se cadastrar com o email de outra pessoa e herdar o convite.
   - A banda nunca fica sem administrador com conta (`lastAdminBlock` em `lib/members.ts`, com teste) — vale para remover e para rebaixar (inclusive "Sair da banda").
   - Rate limit: 30 convites/hora por banda (`RATE_LIMITS.bandInvite`).
-- **Link de convite da banda (grupo)** — Minha banda → Integrantes → "Link de convite da banda": um link reutilizável (`/convite/banda/<token>`) para mandar no grupo. Quem abre cria a conta (`/cadastro?banda=…`, qualquer email) ou entra, e vira integrante com o acesso escolhido (`Band.inviteLinkRole`, padrão Visualizador; ao escolher Administrador a tela avisa).
+- **Link de convite da banda (grupo)** — Minha banda → Integrantes → "Link de convite da banda": um link reutilizável (`/convite/banda/<token>`) para mandar no grupo. Quem abre cria a conta (`/cadastro?banda=…`, qualquer email) ou entra, e vira integrante com o acesso escolhido (`Band.inviteLinkRole` + `inviteLinkProfileId`, padrão Visualizador; ao escolher Administrador a tela avisa).
   - Token = `<nonce>.<HMAC-SHA256(AUTH_SECRET)>` (`lib/band-link.ts`): o banco guarda só o nonce (`Band.inviteLinkNonce`), então o administrador vê o link de novo a qualquer momento, mas vazar o banco não vaza links. Trocar o `AUTH_SECRET` invalida os links.
   - "Gerar novo link" troca o nonce (o anterior para de funcionar); "Desativar" zera o nonce. Quem já entrou continua na banda. API: `PATCH /api/band/invite-link` (só administrador).
   - Entrada (`joinBandByLink` em `lib/band-access.ts`): já integrante → nada muda; convite individual pendente para o mesmo email → é aceito (vale o acesso daquele convite); senão cria o integrante. Logado: `POST /api/invites/band/<token>`.

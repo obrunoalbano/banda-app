@@ -23,4 +23,4 @@ export const POST = withBand<{ id: string }>(async (request, { bandId, userId, p
     if (isUniqueViolation(error)) return jsonError(409, "Esta pessoa já é integrante da banda.");
     throw error;
   }
-});
+}, "admin");

@@ -44,4 +44,4 @@ export const POST = withBand(async (request, { bandId, userId }) => {
   after(() => notifyRehearsalCreated({ rehearsal, bandId, creatorUserId: userId, baseUrl }));
   after(() => notifyBand(bandId, rehearsalCreated(rehearsal), { excludeUserId: userId }));
   return NextResponse.json({ id: rehearsal.id }, { status: 201 });
-});
+}, "administrativo");

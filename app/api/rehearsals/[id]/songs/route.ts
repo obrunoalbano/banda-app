@@ -37,4 +37,4 @@ export const PATCH = withBand<{ id: string }>(async (request, { bandId, params: 
     data: { songOrder },
   });
   return NextResponse.json({ id, followsRepertoire: songOrder.length === 0 });
-});
+}, "administrativo");

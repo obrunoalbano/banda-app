@@ -7,17 +7,20 @@ import { DeleteIcon, LinkIcon } from "@/components/ui/icons";
 import { inputSmClass } from "@/components/ui/styles";
 import { useJsonSubmit } from "@/hooks/useJsonSubmit";
 import type { BandRole } from "@/app/generated/prisma/enums";
-import { BAND_ROLE_SHORT } from "@/lib/band-roles";
+import { accessOptions } from "@/lib/band-roles";
+import { accessChoiceValue, parseAccessChoice } from "@/lib/permissions";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-/** Ações do administrador sobre um integrante: papel, novo link de convite, remover. */
+/** Ações do administrador sobre um integrante: acesso (papel ou perfil), novo link de convite, remover. */
 export function MemberActions({
   member,
+  profiles,
   isSelf,
   blockReason,
 }: {
-  member: { id: string; name: string; email: string; role: BandRole; pending: boolean };
+  member: { id: string; name: string; email: string; role: BandRole; profileId: string | null; pending: boolean };
+  profiles: { id: string; name: string }[];
   isSelf: boolean;
   /** Último administrador: não pode ser rebaixado nem removido. */
   blockReason: string | null;
@@ -27,8 +30,9 @@ export function MemberActions({
   const [invite, setInvite] = useState<InviteResult | null>(null);
   const base = `/api/band/members/${member.id}`;
 
-  async function changeRole(role: BandRole) {
-    if (await submit(base, "PATCH", { role }, "Não foi possível alterar o acesso.")) router.refresh();
+  async function changeAccess(choice: string) {
+    const body = parseAccessChoice(choice);
+    if (await submit(base, "PATCH", body, "Não foi possível alterar o acesso.")) router.refresh();
   }
 
   async function remove(): Promise<string | null> {
@@ -61,14 +65,14 @@ export function MemberActions({
         <select
           id={`role-${member.id}`}
           className={inputSmClass}
-          value={member.role}
+          value={accessChoiceValue(member.role, member.profileId)}
           disabled={loading || (!!blockReason && member.role === "ADMIN")}
           title={blockReason ?? undefined}
-          onChange={(e) => void changeRole(e.target.value as BandRole)}
+          onChange={(e) => void changeAccess(e.target.value)}
         >
-          {(Object.keys(BAND_ROLE_SHORT) as BandRole[]).map((r) => (
-            <option key={r} value={r}>
-              {BAND_ROLE_SHORT[r]}
+          {accessOptions(profiles).map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
             </option>
           ))}
         </select>

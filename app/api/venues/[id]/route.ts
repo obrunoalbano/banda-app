@@ -17,7 +17,7 @@ export const PATCH = withBand<Params>(async (request, { bandId, params: { id } }
   if (count === 0) return jsonError(404, "Casa não encontrada");
 
   return NextResponse.json({ id });
-});
+}, "administrativo");
 
 export const DELETE = withBand<Params>(async (_request, { bandId, params: { id } }) => {
   const existing = await prisma.venue.findFirst({
@@ -37,4 +37,4 @@ export const DELETE = withBand<Params>(async (_request, { bandId, params: { id }
 
   await prisma.venue.delete({ where: { id } });
   return NextResponse.json({ ok: true });
-});
+}, "administrativo");

@@ -25,4 +25,4 @@ export const POST = withBand(async (request, { bandId }) => {
     select: { id: true },
   });
   return NextResponse.json(entry, { status: 201 });
-});
+}, "financeiro");

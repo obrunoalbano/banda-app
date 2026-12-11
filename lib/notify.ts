@@ -1,5 +1,7 @@
-import { BAND_ROLE_LABELS } from "./band-roles";
-import { memberJoined, NOTIFICATION_AUDIENCE, pushPayload, type NotificationContent } from "./notifications";
+import { accessLabel } from "./band-roles";
+import { PROFILE_LEVEL_SELECT } from "./band-profiles";
+import { memberJoined, pushPayload, receivesNotification, type NotificationContent } from "./notifications";
+import { resolveAccess } from "./permissions";
 import { prisma } from "./prisma";
 import { sendPush } from "./push";
 
@@ -7,8 +9,8 @@ import { sendPush } from "./push";
  * Grava uma notificação para os integrantes da banda (central) e manda o push para os aparelhos
  * deles. Chame dentro de `after()` nas rotas: não atrasa a resposta e falha aqui não desfaz a ação.
  *
- * - Destinatários: integrantes com conta ativa (convite aceito, conta e banda não desativadas);
- *   `admins` = só administradores (ver NOTIFICATION_AUDIENCE). Quem fez a ação (`excludeUserId`) não recebe.
+ * - Destinatários: integrantes com conta ativa (convite aceito, conta e banda não desativadas) cujo
+ *   perfil de acesso inclui o módulo do aviso (`receivesNotification`). Quem fez a ação (`excludeUserId`) não recebe.
  * - `onlyUserIds`: restringe a um grupo (ex.: lembrete diferente para quem já respondeu).
  * - `dedupeKey`: a mesma chave nunca gera duas notificações para a mesma pessoa (lembretes do cron).
  */
@@ -18,18 +20,26 @@ export async function notifyBand(
   options: { excludeUserId?: string | null; onlyUserIds?: string[]; dedupeKey?: string } = {},
 ): Promise<number> {
   try {
-    const audience = NOTIFICATION_AUDIENCE[content.type];
     const members = await prisma.bandMember.findMany({
-      where: {
-        bandId,
-        userId: { not: null },
-        band: { disabledAt: null },
-        user: { disabledAt: null },
-        ...(audience === "admins" && { role: "ADMIN" }),
+      where: { bandId, userId: { not: null }, band: { disabledAt: null }, user: { disabledAt: null } },
+      select: {
+        userId: true,
+        role: true,
+        profile: { select: PROFILE_LEVEL_SELECT },
+        band: { select: { name: true } },
       },
-      select: { userId: true, band: { select: { name: true } } },
     });
-    let userIds = members.flatMap((m) => (m.userId && m.userId !== options.excludeUserId ? [m.userId] : []));
+    // Perfil de acesso: só quem pode ver (ou editar, para avisos de gestão) o módulo do aviso.
+    let userIds = members.flatMap((m) =>
+      m.userId &&
+      m.userId !== options.excludeUserId &&
+      receivesNotification(content.type, {
+        isAdmin: m.role === "ADMIN",
+        access: resolveAccess({ role: m.role, profile: m.role === "ADMIN" ? null : m.profile }),
+      })
+        ? [m.userId]
+        : [],
+    );
     if (options.onlyUserIds) userIds = userIds.filter((id) => options.onlyUserIds!.includes(id));
     if (!userIds.length) return 0;
 
@@ -83,12 +93,12 @@ export async function showNotificationInfo(showId: string) {
 export async function notifyMemberJoined(bandId: string, userId: string): Promise<void> {
   const member = await prisma.bandMember.findFirst({
     where: { bandId, userId },
-    select: { name: true, role: true, user: { select: { name: true } } },
+    select: { name: true, role: true, profile: { select: { name: true } }, user: { select: { name: true } } },
   });
   if (!member) return;
   await notifyBand(
     bandId,
-    memberJoined({ name: member.user?.name ?? member.name, roleLabel: BAND_ROLE_LABELS[member.role] }),
+    memberJoined({ name: member.user?.name ?? member.name, roleLabel: accessLabel(member.role, member.profile?.name) }),
     { excludeUserId: userId },
   );
 }

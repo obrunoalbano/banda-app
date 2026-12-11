@@ -2,7 +2,7 @@ import { RepertoireForm } from "@/components/repertoire/RepertoireForm";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass } from "@/components/ui/styles";
 import { prisma } from "@/lib/prisma";
-import { requireBandEditor } from "@/lib/session";
+import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -12,7 +12,7 @@ type PageProps = { params: Promise<{ id: string }> };
 
 export default async function EditarRepertorioPage({ params }: PageProps) {
   const { id } = await params;
-  const { bandId } = await requireBandEditor(`/repertorios/${id}`);
+  const { bandId } = await requireBandModule("administrativo", "edit", `/repertorios/${id}`);
   const repertoire = await prisma.repertoire.findFirst({
     where: { id, bandId },
     select: {

@@ -13,7 +13,8 @@ import { isShowOverdue } from "@/lib/finance";
 import { formatDateOnlyWeekday } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
-import { requireBandContext } from "@/lib/session";
+import { canAccess } from "@/lib/permissions";
+import { requireBandModule } from "@/lib/session";
 import { todayDateOnly } from "@/lib/shows";
 import {
   currentYearMonthUtc,
@@ -57,7 +58,8 @@ function fetchShowYearMonths(bandId: string) {
 }
 
 export default async function ShowsPage({ searchParams }: PageProps) {
-  const { bandId, canEdit } = await requireBandContext();
+  const { bandId, access } = await requireBandModule("administrativo");
+  const canEdit = canAccess(access, "administrativo", "edit");
   const sp = await searchParams;
   const casaIdFilter = typeof sp.casaId === "string" ? sp.casaId.trim() : "";
   const anoRaw = typeof sp.ano === "string" ? sp.ano.trim() : "";

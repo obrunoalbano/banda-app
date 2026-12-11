@@ -45,4 +45,4 @@ export const POST = withBand(async (request, { bandId }) => {
       "Não foi possível falar com o Spotify agora. Tente de novo em instantes.",
     );
   }
-});
+}, "administrativo");

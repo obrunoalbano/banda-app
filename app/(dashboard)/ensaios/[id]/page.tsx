@@ -12,12 +12,14 @@ import { DetailItem, DetailList } from "@/components/ui/DetailList";
 import { EditIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass, linkClass } from "@/components/ui/styles";
+import { moduleViewersWhere } from "@/lib/band-profiles";
 import { prisma } from "@/lib/prisma";
 import { getMemberId } from "@/lib/rehearsal-query";
 import { formatOccurrence } from "@/lib/rehearsal-view";
 import { attendanceCounts, pastOccurrences, recurrenceDescription, upcomingOccurrences } from "@/lib/rehearsals";
 import { formatDateOnly } from "@/lib/format";
-import { requireBandContext } from "@/lib/session";
+import { canAccess } from "@/lib/permissions";
+import { requireBandModule } from "@/lib/session";
 import { parseDateOnly, todayDateOnly, toDateOnlyString } from "@/lib/shows";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -31,7 +33,8 @@ type PageProps = {
 };
 
 export default async function EnsaioPage({ params, searchParams }: PageProps) {
-  const { bandId, userId, canEdit } = await requireBandContext();
+  const { bandId, userId, access } = await requireBandModule("administrativo");
+  const canEdit = canAccess(access, "administrativo", "edit");
   const { id } = await params;
   const query = await searchParams;
   const created = query.criado === "1";
@@ -70,8 +73,9 @@ export default async function EnsaioPage({ params, searchParams }: PageProps) {
         },
       },
     }),
+    // Presença: só quem vê ensaios (perfil de acesso com o módulo Administrativo).
     prisma.bandMember.findMany({
-      where: { bandId, userId: { not: null } },
+      where: { bandId, userId: { not: null }, ...moduleViewersWhere("administrativo") },
       orderBy: { name: "asc" },
       select: { id: true, name: true, user: { select: { name: true } } },
     }),

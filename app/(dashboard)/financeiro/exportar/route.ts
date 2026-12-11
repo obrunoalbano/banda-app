@@ -8,7 +8,7 @@ import { todayDateOnly } from "@/lib/shows";
  * Leitura com sessão da banda — fica fora de /api (que é só escrita) por ser um download de página.
  */
 export async function GET(request: Request) {
-  const bandId = await requireBandId();
+  const bandId = await requireBandId("financeiro");
   const params = new URL(request.url).searchParams;
   const period = parseFinancePeriod(
     {

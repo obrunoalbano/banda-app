@@ -10,7 +10,8 @@ import { DEAL_SOURCE_LABELS } from "@/lib/deals";
 import { instagramHref, whatsappHref } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
-import { requireBandContext } from "@/lib/session";
+import { canAccess } from "@/lib/permissions";
+import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -20,7 +21,8 @@ import { notFound } from "next/navigation";
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function CasaDetalhePage({ params }: PageProps) {
-  const { bandId, canEdit } = await requireBandContext();
+  const { bandId, access } = await requireBandModule("administrativo");
+  const canEdit = canAccess(access, "administrativo", "edit");
   const { id } = await params;
   const venue = await prisma.venue.findFirst({
     where: { id, bandId },

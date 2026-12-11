@@ -6,7 +6,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 # Banda — contexto do projeto
 
-App multi-tenant (com painel de superadmin para a equipe — `docs/admin.md`) para bandas gerenciarem **casas de show** (prospecção), **shows** (agenda + pagamento) e **contatos/leads** recebidos de sites externos, e publicarem sua **agenda de shows** (página pública, widget e API). Cada tenant é uma `Band`; quem faz login é um `User`, que acessa **N bandas** como integrante (`BandMember`: administrador ou visualizador — `docs/admin.md` §8). A equipe do produto entra pelo painel `/admin` com contas `AdminUser`.
+App multi-tenant (com painel de superadmin para a equipe — `docs/admin.md`) para bandas gerenciarem **casas de show** (prospecção), **shows** (agenda + pagamento) e **contatos/leads** recebidos de sites externos, e publicarem sua **agenda de shows** (página pública, widget e API). Cada tenant é uma `Band`; quem faz login é um `User`, que acessa **N bandas** como integrante (`BandMember`: administrador ou visualizador, opcionalmente com um **perfil de acesso** por módulo — `docs/admin.md` §8). A equipe do produto entra pelo painel `/admin` com contas `AdminUser`.
 
 Toda a UI, rotas e mensagens são em **português (pt-BR)**. Identificadores de código e campos do banco são em inglês (exceto enums e rotas de página).
 
@@ -48,7 +48,7 @@ app/
     integracoes/           submenu no menu lateral; /integracoes → /integracoes/agenda (next.config.ts)
       agenda/              Integrações → Agenda: agenda pública (ativar, slug, divulgar)
       contato/             Integrações → Contatos: status, formulário pronto, domínios, token de servidor
-    banda/                 dados da banda (admin edita; visualizador só lê) + logo da banda (logo/ = GET da imagem, com sessão) · integrantes/ (convites, papéis)
+    banda/                 dados da banda (Configurações: Editar; senão só lê) + logo da banda (logo/ = GET da imagem, com sessão) · integrantes/ (convites, acesso) · perfis/ (perfis de acesso: só administrador)
     bandas/                Minhas bandas: escolher a banda ativa, criar outra
     conta/                 dados da conta do usuário · senha/ (troca da senha)
     notificacoes/          Central de notificações (todas as bandas da pessoa): Todas × Não lidas, lida/não lida, push no aparelho; [id]/abrir = GET que marca lida, troca a banda ativa e redireciona — docs/notificacoes.md
@@ -59,7 +59,8 @@ app/
     band (PATCH), band/logo (POST: PNG reduzido no navegador; DELETE), band/ingest-token (POST), band/public-agenda (PATCH: opt-in + slug),
     band/lead-form (PATCH: opt-in + domínios), band/lead-form/test (POST: lead de teste)
     band/members (POST), band/members/[id] (PATCH, DELETE), band/members/[id]/invite (POST: novo link),
-    band/invite-link (PATCH: link de convite da banda — ativar, regenerar, acesso, desativar)
+    band/invite-link (PATCH: link de convite da banda — ativar, regenerar, acesso, desativar),
+    band/profiles (POST), band/profiles/[id] (PATCH, DELETE: 409 se em uso)  perfis de acesso — só administrador
     account (PATCH), account/password (POST), bands (POST: nova banda), bands/current (POST: trocar),
     invites/[token] (POST: aceitar convite logado), invites/band/[token] (POST: entrar pelo link da banda),
     notifications/[id] (PATCH: lida/não lida), notifications/read-all (POST), push/subscription (POST/DELETE: push no aparelho)   ← rotas da CONTA usam withUser
@@ -68,7 +69,7 @@ app/
     venues (POST), venues/[id] (PATCH, DELETE)
     deals (POST), deals/[id] (PATCH, DELETE)  Fluxo de contatos (incluir contato/palco, mover etapa, tirar)
     shows (POST), shows/[id] (PATCH, DELETE), shows/[id]/songs (PATCH: ordem das músicas no show)
-    rehearsals (POST: cria e avisa integrantes), rehearsals/[id] (PATCH, DELETE), rehearsals/[id]/attendance (POST: própria presença, visualizador também), rehearsals/[id]/songs (PATCH: ordem no ensaio), rehearsals/[id]/song-checks (POST: ensaiada/faltou)
+    rehearsals (POST: cria e avisa integrantes), rehearsals/[id] (PATCH, DELETE), rehearsals/[id]/attendance (POST: própria presença, basta ver o Administrativo), rehearsals/[id]/songs (PATCH: ordem no ensaio), rehearsals/[id]/song-checks (POST: ensaiada/faltou)
     repertoires (POST), repertoires/[id] (PATCH: substitui as músicas, DELETE), spotify/track (POST: dados da música pelo link), spotify/playlist (POST: músicas de playlist pública, não grava)
     finance-entries (POST), finance-entries/[id] (PATCH, DELETE)  lançamentos do Financeiro
     leads/[id] (PATCH, DELETE)
@@ -92,8 +93,9 @@ components/
   DashboardShell.tsx       menu lateral (gaveta no mobile) + header (marca à esquerda, avatar com UserMenu à direita)
 hooks/                     useJsonSubmit (envio de formulário), useIbgeCities (municípios c/ cache)
 lib/
-  api.ts                   withBand (só ADMIN da banda por padrão; { viewer: true } libera leitura), withUser, withAdmin, parseBody, jsonError…
-  session.ts               getBandContext/requireBandContext (banda ativa + papel + canEdit), requireBandEditor, requireUserId, requireAdminId…
+  api.ts                   withBand(handler, "<módulo>" | "<módulo>:view" | "admin"), withUser, withAdmin, parseBody, jsonError…
+  session.ts               getBandContext/requireBandContext (banda ativa + papel + isAdmin + access), requireBandModule, requireBandAdmin, requireUserId, requireAdminId…
+  permissions.ts           perfis de acesso: módulos, resolveAccess/canAccess, moduleForPath, escolha do acesso (com teste) · band-profiles.ts: consultas (resolveMemberAccess, moduleViewersWhere)
   band-link.ts             link de convite da banda: token = nonce + HMAC (AUTH_SECRET), só o nonce no banco (com teste)
   members.ts               convites (token só hash), lastAdminBlock, banda ativa (com teste) · band-roles.ts: labels/tons dos papéis
   band-access.ts           criar banda com admin, achar/aceitar convite, cookie da banda ativa · band-invite.ts: convidar/vincular
@@ -137,7 +139,8 @@ tests/                     testes fora de lib/ (contraste WCAG dos tokens)
 ## Modelo de dados (resumo)
 
 - **User** — pessoa que faz login (`email` único, `passwordHash`, `disabledAt`, `mustChangePassword`, `passwordResetTokenHash/ExpiresAt`, `lastLoginAt`).
-- **BandMember** — integrante: `bandId`, `userId?` (vazio = convite pendente), `name`, `email`, `role` (`ADMIN | VIEWER`), `inviteTokenHash`/`inviteExpiresAt`, `joinedAt`. Únicos `(bandId, email)` e `(bandId, userId)`.
+- **BandMember** — integrante: `bandId`, `userId?` (vazio = convite pendente), `name`, `email`, `role` (`ADMIN | VIEWER`), `profileId?` (perfil de acesso, só com VIEWER; vazio = vê tudo), `inviteTokenHash`/`inviteExpiresAt`, `joinedAt`. Únicos `(bandId, email)` e `(bandId, userId)`.
+- **BandProfile** — perfil de acesso da banda: `name` (único por banda) + `administrativo`, `financeiro`, `marketing`, `configuracoes` (`AccessLevel` `VIEW | EDIT`, vazio = sem acesso). Referenciado por `BandMember.profileId` e `Band.inviteLinkProfileId` com `NoAction` (perfil em uso não é apagado; o cascade Band → BandProfile continua funcionando). Ver `docs/admin.md` §8.1.
 - **Band** — tenant. `responsible`/`phone` (contato), `leadIngestTokenHash` (SHA-256 do token; o token em si nunca é salvo), `slug` único (endereço público `/b/<slug>`), `publicAgendaEnabled` (opt-in da agenda pública), `leadFormEnabled` (opt-in do formulário público), `leadAllowedOrigins` (domínios autorizados a enviar o formulário pelo navegador), `disabledAt` (banda desativada pelo painel), `inviteLinkNonce`/`inviteLinkRole` (link de convite da banda — `lib/band-link.ts`). Logo em **BandLogo** (1:1, `data` PNG ≤ 1 MB/800 px, `width`, `height`) — `lib/band-logo.ts`. `email`/`passwordHash`/`mustChangePassword`/`passwordReset*` são **legado** (pré multi-bandas; anuláveis, não usar).
 - **Venue** (casa de show) — `sendStatus`: `NAO_ENVIADO | ENVIADO | FINALIZADO` (status do envio de material/proposta). `valorCacheCents` opcional = cachê de **referência** da casa. `stageId?` = palco do diretório de onde veio (`@@unique([bandId, stageId])`, `onDelete: SetNull`).
 - **Show** — pode ser em uma `Venue` (`venueId`) **ou** um *evento particular* (`venueId = null` + `privateCity`, `privateState`, `privateEventDetails`). Todo show tem o próprio `cacheCents` (**snapshot**): na criação, se não vier no payload, copia o `valorCacheCents` da casa; ao trocar de casa no PATCH sem enviar cachê, copia o da nova casa (`resolveShowCache` em `lib/shows.ts`). Exibir sempre `show.cacheCents`, nunca `show.venue.valorCacheCents`. A regra "sem casa ⇒ cidade e UF obrigatórias" está em `showCreateSchema.superRefine`. `date` é **data pura armazenada em UTC 00:00**; `time` é string `HH:mm`. `paymentStatus`: `PAGO | AGUARDANDO_PAGAMENTO`; `paymentDueDate` (vencimento do cachê, vazio = data do show) e `paidAt` (data do recebimento, preenchida ao marcar pago — `resolveShowPaidAt`), ambos data pura. Agenda pública: `isPublic` (padrão: casa = true, particular = false — `resolveShowVisibility`), `ticketUrl`, `cancelledAt` (cancelado continua listado). Setlist: `repertoireId?` (`SetNull`) + `songOrder` (ordem própria, como no ensaio; trocar o repertório zera). `eventName?` = nome do evento (interno, fora da agenda pública; título opcional no Compartilhar).
@@ -173,15 +176,15 @@ Sempre **centavos em `Int`** (campos com sufixo `Cents`), máx. `MAX_CENTS` (Pos
 - Segredos de integração: guardar só hash (ver `lead-ingest-auth.ts`).
 - Nunca versionar `.env*` (só `.env.example`). Novas variáveis de ambiente devem ser adicionadas ao `.env.example`.
 
-### Papéis (usuário × superadmin; administrador × visualizador na banda) — ver `docs/admin.md`
+### Papéis (usuário × superadmin; administrador × visualizador × perfil de acesso na banda) — ver `docs/admin.md` §8
 - Regras de acesso só em `lib/access.ts` (`decideAccess`) — o `proxy.ts` apenas executa. Mudou regra? Atualize `lib/access.test.ts`.
-- Rotas de banda: `withBand` (escrita = só administrador da banda) / `requireBandContext` (páginas; use `canEdit` para mostrar ações) / `requireBandEditor(fallback)` (páginas de criar/editar); da conta: `withUser`/`requireUserId`; do painel: `withAdmin`/`requireAdminId`. Todos conferem **papel e conta ativa no banco**.
-- Visualizador nunca vê botão de ação: ao criar tela/ação nova, esconda-a sem `canEdit` (a API já recusa com 403).
+- Acesso da banda é **por módulo** (Administrativo, Financeiro, Marketing, Configurações — `lib/permissions.ts`). Rotas: `withBand(handler, "<módulo>")` (editar), `"<módulo>:view"` (ver) ou `"admin"` (integrantes, perfis, link de convite) — o 2º argumento é obrigatório. Páginas: `requireBandModule("<módulo>")` (ver) / `requireBandModule("<módulo>", "edit", fallback)` (criar/editar) / `requireBandAdmin()`; `requireBandContext` só em páginas fora de módulo (Início). Da conta: `withUser`/`requireUserId`; do painel: `withAdmin`/`requireAdminId`. Todos conferem **papel, perfil e conta ativa no banco**.
+- Quem não edita o módulo nunca vê botão de ação: `const canEdit = canAccess(access, "<módulo>", "edit")` (a API já recusa com 403). Rota nova de página? Mapeie em `moduleForPath` (menu e abas filtram por ela). Dado de outro módulo numa tela (ex.: lançamentos no show) também segue `canAccess`.
 - Primeiro superadmin: `npm run admin:create -- --email … --name …` (recusa banco remoto sem `--confirm-remote`).
 - Login do painel é Server Action (`app/admin/login/actions.ts`): falhas não podem cair em `/login` (das bandas).
 
 ### Leitura e escrita
-- **Server Components** leem com Prisma direto: `const { bandId, canEdit } = await requireBandContext();` (redireciona se não logado ou sem banda). Use `select` só com os campos exibidos.
+- **Server Components** leem com Prisma direto: `const { bandId, access } = await requireBandModule("administrativo");` (redireciona se não logado, sem banda ou sem acesso ao módulo). Use `select` só com os campos exibidos.
 - **Escrita**: formulários client usam `useJsonSubmit()` → `app/api/*` → `router.push(...)` + `router.refresh()`.
 - **Route handler** padrão:
   ```ts
@@ -218,7 +221,7 @@ Sempre **centavos em `Int`** (campos com sufixo `Cents`), máx. `MAX_CENTS` (Pos
 - Confirmação/exclusão: `ConfirmButton`/`ConfirmDeleteButton` (nunca `window.confirm`/`alert`); bloqueios com `disabledReason`. No detalhe, Remover fica no fim (`DangerZone`).
 - Sucesso que muda de página: `showToast("Show cadastrado.")` antes do `router.push` (`components/ui/Toast.tsx`; `<Toaster>` no layout raiz). Erro continua em `Alert` no formulário.
 - Ícones de `components/ui/icons.ts` por nome semântico (`VenueIcon`, `ShowIcon`…). Nome do produto: `PRODUCT_NAME`/`Brand`.
-- Menu por **módulos** (`NAV_GROUPS` em `components/DashboardShell.tsx`), com o seletor da banda ativa no topo: Início (grupo sem título) · Administrativo (Casas, Shows, Ensaios — com selo de pendências, Repertórios) · Financeiro (Visão geral, Lançamentos) · Marketing (Contatos, Fluxo de contatos, Redes Sociais, EPK Profissional, Explorar Palcos, Abordagem com IA) · Configurações (Integrações — `adminOnly`, Minha banda → Dados da banda, Integrantes). Header no topo do conteúdo: marca à esquerda e avatar à direita (`UserMenu` → `DropdownMenu`: Minha conta, Alterar senha, Minhas bandas, Sair). URLs não têm prefixo de módulo. Item não lançado = `soon: true` (só citado numa linha "Em breve: …" do módulo); módulo não lançado = `soon: { icon }`. `matchNova: false` se houver sub-rota `nova`/`novo`; selos numéricos por item via `band.badges` (href → número); `children` para submenu (cada filho é uma rota com `PageHeader eyebrow`).
+- Menu por **módulos** (`NAV_GROUPS` em `components/DashboardShell.tsx`), com o seletor da banda ativa no topo: Início (grupo sem título) · Administrativo (Casas, Shows, Ensaios — com selo de pendências, Repertórios) · Financeiro (Visão geral, Lançamentos) · Marketing (Contatos, Fluxo de contatos, Redes Sociais, EPK Profissional, Explorar Palcos, Abordagem com IA) · Configurações (Integrações — `need: "edit"`, Minha banda → Dados da banda, Integrantes, Perfis de acesso — filho `adminOnly`). Itens e abas do celular são filtrados pelo acesso (`moduleForPath` + `canAccess`); módulo sem item visível some. Header no topo do conteúdo: marca à esquerda e avatar à direita (`UserMenu` → `DropdownMenu`: Minha conta, Alterar senha, Minhas bandas, Sair). URLs não têm prefixo de módulo. Item não lançado = `soon: true` (só citado numa linha "Em breve: …" do módulo); módulo não lançado = `soon: { icon }`. `matchNova: false` se houver sub-rota `nova`/`novo`; selos numéricos por item via `band.badges` (href → número); `children` para submenu (cada filho é uma rota com `PageHeader eyebrow`).
 - Microcopy em pt-BR, botões com verbo, vocabulário fixo (Casa de show, Show, Contato, Cachê…). Teste em 390px e no tema escuro.
 - **Mobile/PWA** (`docs/mobile.md`): no celular o app da banda tem barra de abas fixa embaixo (`MOBILE_TABS`) — elementos fixos no rodapé precisam considerar essa barra e `env(safe-area-inset-bottom)`; campos com ≥ 16px no celular (zoom do iPhone).
 
@@ -267,5 +270,6 @@ Testes: funções puras em `lib/` têm `*.test.ts` ao lado. Ao criar regra de ne
 - Marketing: EPK Profissional, Explorar Palcos e Abordagem com IA desenhados em `docs/modulos-marketing.md`. Feito: painel superadmin com cadastro de palcos (base do Explorar). Feito: Explorar Palcos das bandas (`/explorar`, §4.2.1) e Fluxo de contatos (`/fluxo`, §4.4). Pendente: EPK (Supabase Storage), Abordagem com IA (Claude com cota).
 - Painel: sem log de auditoria das ações da equipe; importação em lote só por script (sem upload no painel); superadmin não redefine senha de outro admin pela tela (usar `npm run admin:create -- --reset`).
 - Financeiro V1 feito (`docs/financeiro.md`). Pendente (v2): sinal/pagamento parcial, divisão entre integrantes, comissão automática, recibo/PDF, visão de caixa (por data de pagamento).
+- Perfis de acesso: sem permissão por tela dentro do módulo nem por campo (o cachê segue o Administrativo); integrantes/perfis só pelo administrador.
 - Notificações (`docs/notificacoes.md`): sem preferências por tipo, sem resumo por email, sem limpeza de antigas. Ação nova que a banda precisa saber? Dispare com `after(() => notifyBand(...))`.
 - Integrações — fase 3 (iCal, redirecionamento de slug antigo, webhooks, email de novo lead, captcha): `docs/integracoes.md`.

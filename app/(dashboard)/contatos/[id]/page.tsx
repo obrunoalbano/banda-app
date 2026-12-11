@@ -9,7 +9,8 @@ import { CodeBlock } from "@/components/ui/CodeBlock";
 import { containerClass } from "@/components/ui/styles";
 import { formatDateTimeFull, whatsappHref } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
-import { requireBandContext } from "@/lib/session";
+import { canAccess } from "@/lib/permissions";
+import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Contato" };
@@ -18,7 +19,8 @@ import { notFound } from "next/navigation";
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function ContatoDetalhePage({ params }: PageProps) {
-  const { bandId, canEdit } = await requireBandContext();
+  const { bandId, access } = await requireBandModule("marketing");
+  const canEdit = canAccess(access, "marketing", "edit");
   const { id } = await params;
   const lead = await prisma.lead.findFirst({ where: { id, bandId } });
   if (!lead) notFound();

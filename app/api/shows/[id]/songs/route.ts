@@ -26,4 +26,4 @@ export const PATCH = withBand<{ id: string }>(async (request, { bandId, params: 
   if (!order.ok) return jsonError(409, SONG_ORDER_CONFLICT);
   await prisma.show.updateMany({ where: { id, bandId }, data: { songOrder: order.songOrder } });
   return NextResponse.json({ id, followsRepertoire: order.songOrder.length === 0 });
-});
+}, "administrativo");

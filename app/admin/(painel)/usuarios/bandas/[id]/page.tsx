@@ -6,7 +6,7 @@ import { DetailItem, DetailList, ExternalLink } from "@/components/ui/DetailList
 import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass } from "@/components/ui/styles";
 import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
-import { BAND_ROLE_SHORT, BAND_ROLE_TONES } from "@/lib/band-roles";
+import { BAND_ROLE_TONES, accessLabel } from "@/lib/band-roles";
 import { formatDateTimeShort } from "@/lib/format";
 import { memberStatus } from "@/lib/members";
 import { prisma } from "@/lib/prisma";
@@ -37,7 +37,7 @@ export default async function AdminBandaDetalhePage({ params }: PageProps) {
       _count: { select: { venues: true, shows: true, leads: true } },
       members: {
         orderBy: [{ role: "asc" }, { name: "asc" }],
-        select: { id: true, name: true, email: true, role: true, userId: true, inviteExpiresAt: true },
+        select: { id: true, name: true, email: true, role: true, profile: { select: { name: true } }, userId: true, inviteExpiresAt: true },
       },
     },
   });
@@ -98,7 +98,7 @@ export default async function AdminBandaDetalhePage({ params }: PageProps) {
                 </Td>
                 <Td label="Email">{m.email}</Td>
                 <Td label="Acesso">
-                  <Badge tone={BAND_ROLE_TONES[m.role]}>{BAND_ROLE_SHORT[m.role]}</Badge>
+                  <Badge tone={BAND_ROLE_TONES[m.role]}>{accessLabel(m.role, m.profile?.name)}</Badge>
                 </Td>
                 <Td label="Situação">
                   {status === "active" ? (

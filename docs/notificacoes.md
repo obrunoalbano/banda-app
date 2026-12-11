@@ -6,8 +6,10 @@ e **Web Push** no celular/computador (opcional, por aparelho).
 
 ## Quais notificações existem
 
-Quem recebe: **integrantes** = todos com conta na banda; **administradores** = só quem tem papel
-administrador. Quem fez a ação **nunca** recebe o próprio aviso. Contas e bandas desativadas não recebem.
+Quem recebe: **integrantes** = todos com conta na banda que **veem** o módulo do aviso; **administradores** =
+quem **edita** o módulo (administradores e perfis de acesso com "Editar"); "entrou na banda" só administradores
+(`NOTIFICATION_MODULE` + `receivesNotification` em `lib/notifications.ts`, com teste — perfis em `docs/admin.md` §8.1).
+Quem fez a ação **nunca** recebe o próprio aviso. Contas e bandas desativadas não recebem.
 
 | Tipo | Quando | Para quem | Onde dispara |
 | --- | --- | --- | --- |

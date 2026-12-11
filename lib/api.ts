@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { BandRole } from "@/app/generated/prisma/enums";
+import { canAccess, MODULE_LABELS, type BandModule, type Need } from "@/lib/permissions";
 import { requireAdminSession, requireBandSession, requireUserSession } from "@/lib/session";
 
 /** Resposta de erro padrão da API: `{ error }` em pt-BR (+ `details` opcional). */
@@ -43,20 +44,42 @@ export function zodError(error: z.ZodError, headers?: HeadersInit) {
 type BandContext<P> = { bandId: string; userId: string; role: BandRole; params: P };
 
 /**
+ * Quem passa na rota: `"<módulo>"` = editar o módulo, `"<módulo>:view"` = basta visualizar,
+ * `"admin"` = só administradores da banda. (String curta: mantém o handler no formato de sempre.)
+ */
+export type BandRouteAccess = BandModule | `${BandModule}:view` | "admin";
+
+function parseRouteAccess(access: Exclude<BandRouteAccess, "admin">): { module: BandModule; need: Need } {
+  const [bandModule, need] = access.split(":") as [BandModule, "view" | undefined];
+  return { module: bandModule, need: need ?? "edit" };
+}
+
+/**
  * Envolve um route handler da banda ativa: resolve a sessão (401 se ausente/sem banda) e os `params`.
- * Por padrão só ADMINISTRADORES da banda passam (403 para visualizador) — toda rota de escrita
- * fica protegida sem precisar lembrar. `{ viewer: true }` libera leitura para visualizadores.
- * Uso: `export const PATCH = withBand(async (request, { bandId, params }) => { ... })`.
+ * O acesso é OBRIGATÓRIO (perfis de acesso — lib/permissions.ts): `"administrativo"` exige editar o
+ * módulo, `"administrativo:view"` basta visualizar, `"admin"` = só administradores (integrantes, perfis).
+ * Uso: `export const PATCH = withBand(async (request, { bandId, params }) => { ... }, "administrativo")`.
  */
 export function withBand<P = Record<string, never>>(
   handler: (request: Request, ctx: BandContext<P>) => Promise<Response>,
-  options: { viewer?: boolean } = {},
+  access: BandRouteAccess,
 ) {
   return async (request: Request, context: { params: Promise<P> }) => {
     const session = await requireBandSession();
     if (!session) return jsonError(401, "Não autorizado");
-    if (!session.canEdit && !options.viewer) {
-      return jsonError(403, "Apenas administradores da banda podem fazer alterações.");
+    if (access === "admin") {
+      if (!session.isAdmin) return jsonError(403, "Apenas administradores da banda podem fazer isso.");
+    } else {
+      const { module: bandModule, need } = parseRouteAccess(access);
+      if (!canAccess(session.access, bandModule, need)) {
+        const label = MODULE_LABELS[bandModule];
+        return jsonError(
+          403,
+          need === "edit"
+            ? `Seu acesso não permite alterar o módulo ${label}.`
+            : `Seu acesso não inclui o módulo ${label}.`,
+        );
+      }
     }
     const params = context?.params ? await context.params : ({} as P);
     return handler(request, { bandId: session.bandId, userId: session.userId, role: session.role, params });

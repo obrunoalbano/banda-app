@@ -17,4 +17,4 @@ export const POST = withBand(async (request, { bandId }) => {
     select: { id: true },
   });
   return NextResponse.json(repertoire, { status: 201 });
-});
+}, "administrativo");

@@ -5,6 +5,7 @@ import {
   memberJoined,
   paymentOverdue,
   pushPayload,
+  receivesNotification,
   rehearsalCreated,
   rehearsalDeclined,
   rehearsalReminder,
@@ -64,6 +65,33 @@ describe("quem recebe", () => {
     expect(NOTIFICATION_AUDIENCE.LEAD_RECEIVED).toBe("admins");
     expect(NOTIFICATION_AUDIENCE.MEMBER_JOINED).toBe("admins");
     expect(NOTIFICATION_AUDIENCE.SHOW_CANCELLED).toBe("members");
+  });
+});
+
+describe("receivesNotification (perfis de acesso)", () => {
+  const none = { administrativo: null, financeiro: null, marketing: null, configuracoes: null } as const;
+  const musico = { isAdmin: false, access: { ...none, administrativo: "VIEW" as const } };
+  const producao = { isAdmin: false, access: { ...none, marketing: "EDIT" as const, financeiro: "EDIT" as const } };
+  const admin = {
+    isAdmin: true,
+    access: { administrativo: "EDIT", financeiro: "EDIT", marketing: "EDIT", configuracoes: "EDIT" } as const,
+  };
+
+  it("avisos de todos exigem ver o módulo", () => {
+    expect(receivesNotification("SHOW_CREATED", musico)).toBe(true);
+    expect(receivesNotification("SHOW_CREATED", producao)).toBe(false);
+  });
+
+  it("avisos de gestão exigem editar o módulo", () => {
+    expect(receivesNotification("REHEARSAL_DECLINED", musico)).toBe(false);
+    expect(receivesNotification("LEAD_RECEIVED", producao)).toBe(true);
+    expect(receivesNotification("PAYMENT_OVERDUE", producao)).toBe(true);
+    expect(receivesNotification("PAYMENT_OVERDUE", musico)).toBe(false);
+  });
+
+  it("entrada de integrante só para administradores", () => {
+    expect(receivesNotification("MEMBER_JOINED", producao)).toBe(false);
+    expect(receivesNotification("MEMBER_JOINED", admin)).toBe(true);
   });
 });
 

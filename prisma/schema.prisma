@@ -43,6 +43,9 @@ model Band {
   inviteLinkNonce        String?        @unique
   /// Acesso de quem entra pelo link da banda.
   inviteLinkRole         BandRole       @default(VIEWER)
+  /// Perfil de quem entra pelo link (com inviteLinkRole = VIEWER). Vazio = Visualizador (vê tudo).
+  inviteLinkProfileId    String?
+  inviteLinkProfile      BandProfile?   @relation("BandInviteLinkProfile", fields: [inviteLinkProfileId], references: [id], onDelete: NoAction)
   createdAt              DateTime       @default(now())
   updatedAt              DateTime       @updatedAt
   venues                 Venue[]
@@ -55,6 +58,7 @@ model Band {
   rehearsals             Rehearsal[]
   logo                   BandLogo?
   notifications          Notification[]
+  profiles               BandProfile[]  @relation("BandProfiles")
 }
 
 /// Logo da banda (Minha banda). PNG já reduzido no navegador (até 800 px, até 1 MB); o servidor
@@ -113,6 +117,11 @@ model BandMember {
   inviteExpiresAt DateTime?
   /// Quando passou a ter acesso (conta vinculada).
   joinedAt        DateTime?
+  /// Perfil de acesso (só com role = VIEWER). Vazio = Visualizador (vê todos os módulos).
+  /// NoAction (não Restrict): apagar a banda apaga perfis e integrantes no mesmo cascade; perfil em uso
+  /// não pode ser apagado (a API devolve 409).
+  profileId       String?
+  profile         BandProfile? @relation(fields: [profileId], references: [id], onDelete: NoAction)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
@@ -121,6 +130,32 @@ model BandMember {
   @@unique([bandId, email])
   @@unique([bandId, userId])
   @@index([userId])
+  @@index([profileId])
+}
+
+/// Nível de acesso de um perfil num módulo. Campo vazio no perfil = sem acesso ao módulo.
+enum AccessLevel {
+  VIEW
+  EDIT
+}
+
+/// Perfil de acesso criado pelos administradores da banda (ex.: "Músico", "Produção"): nível por
+/// módulo do menu (Administrativo, Financeiro, Marketing, Configurações). Regras em lib/permissions.ts.
+model BandProfile {
+  id             String       @id @default(cuid())
+  bandId         String
+  band           Band         @relation("BandProfiles", fields: [bandId], references: [id], onDelete: Cascade)
+  name           String
+  administrativo AccessLevel?
+  financeiro     AccessLevel?
+  marketing      AccessLevel?
+  configuracoes  AccessLevel?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  members        BandMember[]
+  inviteLinkOf   Band[]       @relation("BandInviteLinkProfile")
+
+  @@unique([bandId, name])
 }
 
 enum VenueSendStatus {

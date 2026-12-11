@@ -18,4 +18,4 @@ export const PATCH = withBand(async (request, { bandId }) => {
     select: { leadFormEnabled: true, leadAllowedOrigins: true },
   });
   return NextResponse.json(band);
-});
+}, "configuracoes");

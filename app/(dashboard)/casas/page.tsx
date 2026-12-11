@@ -10,7 +10,8 @@ import { containerClass, linkClass } from "@/components/ui/styles";
 import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
-import { requireBandContext } from "@/lib/session";
+import { canAccess } from "@/lib/permissions";
+import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -29,7 +30,8 @@ type PageProps = {
 };
 
 export default async function CasasPage({ searchParams }: PageProps) {
-  const { bandId, canEdit } = await requireBandContext();
+  const { bandId, access } = await requireBandModule("administrativo");
+  const canEdit = canAccess(access, "administrativo", "edit");
   const sp = await searchParams;
   const cidadeFilter = typeof sp.cidade === "string" ? sp.cidade.trim() : "";
   const statusFilter = parseStatusFilter(sp.status);

@@ -11,4 +11,4 @@ export const POST = withBand(async (_request, { bandId }) => {
     data: { leadIngestTokenHash: hash },
   });
   return NextResponse.json({ token });
-});
+}, "configuracoes");

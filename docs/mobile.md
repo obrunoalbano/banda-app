@@ -28,7 +28,7 @@ O banda app é um **PWA** (Progressive Web App): a pessoa instala pelo navegador
 - Ao mudar `sw.js`, suba `CACHE` (hoje `banda-app-v2`).
 
 ## Experiência mobile (UI)
-- **Barra de abas** fixa embaixo (Início, Shows, Financeiro, Contatos, Menu) no app da banda — `MOBILE_TABS` em `components/DashboardShell.tsx`. O conteúdo ganha `padding-bottom` para não ficar atrás dela.
+- **Barra de abas** fixa embaixo (Início, Shows, Financeiro, Contatos, Menu) no app da banda — `MOBILE_TABS` em `components/DashboardShell.tsx`; abas de módulos fora do perfil de acesso somem (o grid se ajusta). O conteúdo ganha `padding-bottom` para não ficar atrás dela.
 - **Topo fixo** (sticky) com o botão do menu; gaveta lateral com `overscroll-contain`.
 - **Áreas seguras** (notch, barra de gestos): `env(safe-area-inset-*)` no topo, na barra de abas e na gaveta.
 - **Sem zoom ao focar campos no iPhone:** campos com no mínimo 16px no celular (`inputSmClass` = `text-base sm:text-sm`).

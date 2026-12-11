@@ -6,14 +6,16 @@ import { containerClass, linkClass } from "@/components/ui/styles";
 import { Table, Td, Tr } from "@/components/ui/Table";
 import { formatDateTimeShort } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
-import { requireBandContext } from "@/lib/session";
+import { canAccess } from "@/lib/permissions";
+import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = { title: "Repertórios" };
 
 export default async function RepertoriosPage() {
-  const { bandId, canEdit } = await requireBandContext();
+  const { bandId, access } = await requireBandModule("administrativo");
+  const canEdit = canAccess(access, "administrativo", "edit");
   const repertoires = await prisma.repertoire.findMany({
     where: { bandId },
     orderBy: { name: "asc" },

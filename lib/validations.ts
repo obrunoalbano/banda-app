@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  AccessLevel,
   BandRole,
   DealStep,
   FinanceCategory,
@@ -97,10 +98,15 @@ export const bandCreateSchema = z.object({
   name: requiredText("Nome da banda é obrigatório").pipe(z.string().max(120)),
 });
 
+/** Perfil de acesso escolhido (id). `null` = sem perfil (Administrador ou Visualizador puro). */
+const profileRef = z.string().trim().min(1).max(40).nullable();
+
 /** Link de convite da banda: ativar/regenerar (`regenerate`), trocar o acesso ou desativar. */
 export const bandInviteLinkSchema = z.object({
   enabled: z.boolean(),
   role: z.enum(BandRole).optional(),
+  /** Com `role`: perfil de quem entrar pelo link (só com VIEWER). */
+  profileId: profileRef.optional(),
   regenerate: z.boolean().optional(),
 });
 
@@ -118,11 +124,28 @@ export const bandMemberCreateSchema = z.object({
   name: requiredText("Nome é obrigatório").pipe(z.string().max(120)),
   email: email(),
   role: z.enum(BandRole),
+  profileId: profileRef.optional(),
 });
 
 export const bandMemberUpdateSchema = z
-  .object({ name: requiredText().pipe(z.string().max(120)).optional(), role: z.enum(BandRole).optional() })
-  .refine((d) => d.name !== undefined || d.role !== undefined, "Nada para alterar");
+  .object({
+    name: requiredText().pipe(z.string().max(120)).optional(),
+    role: z.enum(BandRole).optional(),
+    /** Só junto com `role` (o acesso é trocado de uma vez: papel + perfil). */
+    profileId: profileRef.optional(),
+  })
+  .refine((d) => d.name !== undefined || d.role !== undefined, "Nada para alterar")
+  .refine((d) => d.profileId === undefined || d.role !== undefined, "Informe o acesso junto com o perfil");
+
+/** Perfil de acesso: nome + nível por módulo (vazio/null = sem acesso ao módulo). */
+const moduleLevel = z.enum(AccessLevel).nullable();
+export const bandProfileSchema = z.object({
+  name: requiredText("Dê um nome ao perfil").pipe(z.string().max(60)),
+  administrativo: moduleLevel,
+  financeiro: moduleLevel,
+  marketing: moduleLevel,
+  configuracoes: moduleLevel,
+});
 
 export const venueCreateSchema = z.object({
   name: requiredText(),

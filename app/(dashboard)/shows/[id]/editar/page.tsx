@@ -2,7 +2,7 @@ import { ShowForm } from "@/components/ShowForm";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass } from "@/components/ui/styles";
 import { prisma } from "@/lib/prisma";
-import { requireBandEditor } from "@/lib/session";
+import { requireBandModule } from "@/lib/session";
 import { toDateOnlyString } from "@/lib/shows";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Alterar show" };
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function EditarShowPage({ params }: PageProps) {
-  const { bandId } = await requireBandEditor("/shows");
+  const { bandId } = await requireBandModule("administrativo", "edit", "/shows");
   const { id } = await params;
   const [show, venues, repertoires] = await Promise.all([
     prisma.show.findFirst({

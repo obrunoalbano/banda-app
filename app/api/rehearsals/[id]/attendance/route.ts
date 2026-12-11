@@ -61,5 +61,6 @@ export const POST = withBand<{ id: string }>(
     }
     return NextResponse.json({ status });
   },
-  { viewer: true },
+  // Responder a própria presença: basta VER o módulo Administrativo (ensaios).
+  "administrativo:view",
 );

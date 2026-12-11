@@ -6,14 +6,16 @@ import { DetailItem, DetailList } from "@/components/ui/DetailList";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass } from "@/components/ui/styles";
 import { prisma } from "@/lib/prisma";
-import { requireBandContext } from "@/lib/session";
+import { canAccess } from "@/lib/permissions";
+import { requireBandModule } from "@/lib/session";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Minha banda" };
 
 export default async function BandaPage() {
-  const { bandId, canEdit } = await requireBandContext();
+  const { bandId, access } = await requireBandModule("configuracoes");
+  const canEdit = canAccess(access, "configuracoes", "edit");
   const band = await prisma.band.findUnique({
     where: { id: bandId },
     select: { name: true, responsible: true, phone: true, logo: { select: { updatedAt: true } } },

@@ -20,11 +20,11 @@ export const PATCH = withBand<Params>(async (request, { bandId, params: { id } }
   });
   if (count === 0) return jsonError(404, "Negociação não encontrada");
   return NextResponse.json({ id, ...parsed.data });
-});
+}, "marketing");
 
 /** Tira do fluxo (o contato, o palco e a casa criada continuam onde estão). */
 export const DELETE = withBand<Params>(async (_request, { bandId, params: { id } }) => {
   const { count } = await prisma.deal.deleteMany({ where: { id, bandId } });
   if (count === 0) return jsonError(404, "Negociação não encontrada");
   return NextResponse.json({ ok: true });
-});
+}, "marketing");

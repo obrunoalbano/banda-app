@@ -78,7 +78,7 @@ export const PATCH = withBand<{ id: string }>(async (request, { bandId, userId, 
     after(() => notifyBand(bandId, rehearsalChanged({ id, ...updated, date: next }), { excludeUserId: userId }));
   }
   return NextResponse.json({ id });
-});
+}, "administrativo");
 
 export const DELETE = withBand<{ id: string }>(async (_request, { bandId, params: { id } }) => {
   const { count } = await prisma.rehearsal.deleteMany({
@@ -86,4 +86,4 @@ export const DELETE = withBand<{ id: string }>(async (_request, { bandId, params
   });
   if (count === 0) return jsonError(404, "Ensaio não encontrado");
   return NextResponse.json({ id });
-});
+}, "administrativo");

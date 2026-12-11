@@ -23,10 +23,10 @@ export const PATCH = withBand<Params>(async (request, { bandId, params: { id } }
   if (count === 0) return jsonError(404, "Contato não encontrado");
 
   return NextResponse.json({ id });
-});
+}, "marketing");
 
 export const DELETE = withBand<Params>(async (_request, { bandId, params: { id } }) => {
   const { count } = await prisma.lead.deleteMany({ where: { id, bandId } });
   if (count === 0) return jsonError(404, "Contato não encontrado");
   return NextResponse.json({ ok: true });
-});
+}, "marketing");

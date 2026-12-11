@@ -70,7 +70,7 @@ export async function findBandByLink(token: string) {
   if (!nonce) return null;
   return prisma.band.findFirst({
     where: { inviteLinkNonce: nonce, disabledAt: null },
-    select: { id: true, name: true, inviteLinkRole: true },
+    select: { id: true, name: true, inviteLinkRole: true, inviteLinkProfile: { select: { id: true, name: true } } },
   });
 }
 
@@ -82,7 +82,7 @@ export type JoinByLinkResult = "joined" | "already-member" | "conflict";
  * do link. `conflict`: o email já pertence a outro integrante com conta (raro: troca de email).
  */
 export async function joinBandByLink(
-  band: { id: string; inviteLinkRole: BandRole },
+  band: { id: string; inviteLinkRole: BandRole; inviteLinkProfile?: { id: string } | null },
   user: { id: string; name: string; email: string },
 ): Promise<JoinByLinkResult> {
   const existing = await prisma.bandMember.findFirst({
@@ -101,6 +101,7 @@ export async function joinBandByLink(
         name: user.name,
         email: user.email,
         role: band.inviteLinkRole,
+        profileId: band.inviteLinkRole === "ADMIN" ? null : (band.inviteLinkProfile?.id ?? null),
         joinedAt: new Date(),
       },
     });

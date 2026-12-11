@@ -1,3 +1,4 @@
+import { moduleViewersWhere } from "./band-profiles";
 import { addDays, showDueDate } from "./finance";
 import { paymentOverdue, rehearsalReminder, showReminder } from "./notifications";
 import { notifyBand, showNotificationInfo } from "./notify";
@@ -74,7 +75,7 @@ export async function runDailyNotifications(today: Date) {
   for (const rehearsal of rehearsalsTomorrow) {
     const [members, answers] = await Promise.all([
       prisma.bandMember.findMany({
-        where: { bandId: rehearsal.bandId, userId: { not: null } },
+        where: { bandId: rehearsal.bandId, userId: { not: null }, ...moduleViewersWhere("administrativo") },
         select: { id: true, userId: true },
       }),
       prisma.rehearsalAttendance.findMany({
