@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { hash } from "bcryptjs";
 import { isUniqueViolation, jsonError, parseBody } from "@/lib/api";
 import {
@@ -9,6 +9,7 @@ import {
   joinBandByLink,
   setActiveBandCookie,
 } from "@/lib/band-access";
+import { notifyMemberJoined } from "@/lib/notify";
 import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS, rateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request";
@@ -64,12 +65,12 @@ export async function POST(request: Request) {
   }
 
   if (invite) {
-    await claimInvite(invite.id, user.id);
+    if (await claimInvite(invite.id, user.id)) after(() => notifyMemberJoined(invite.bandId, user.id));
     return setActiveBandCookie(NextResponse.json({ ok: true, bandId: invite.bandId }, { status: 201 }), invite.bandId);
   }
 
   if (linkBand) {
-    await joinBandByLink(linkBand, user);
+    if ((await joinBandByLink(linkBand, user)) === "joined") after(() => notifyMemberJoined(linkBand.id, user.id));
     return setActiveBandCookie(NextResponse.json({ ok: true, bandId: linkBand.id }, { status: 201 }), linkBand.id);
   }
 

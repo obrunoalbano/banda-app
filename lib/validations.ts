@@ -514,3 +514,25 @@ export const rehearsalSongCheckSchema = z.object({
   occurrenceDate: dateOnly(),
   status: z.enum(RehearsalSongStatus).nullable(),
 });
+
+// ── Central de notificações / Web Push ────────────────────────────────
+
+export const notificationReadSchema = z.object({ read: z.boolean() });
+
+/** Endpoint de push: só https (serviços de push dos navegadores). */
+const pushEndpoint = z
+  .string()
+  .trim()
+  .max(1000)
+  .refine((v) => /^https:\/\/[^\s/]+\//.test(v), "Endpoint inválido");
+
+/** `PushSubscription.toJSON()` do navegador. */
+export const pushSubscriptionSchema = z.object({
+  endpoint: pushEndpoint,
+  keys: z.object({
+    p256dh: z.string().trim().min(1).max(200),
+    auth: z.string().trim().min(1).max(100),
+  }),
+});
+
+export const pushUnsubscribeSchema = z.object({ endpoint: pushEndpoint });

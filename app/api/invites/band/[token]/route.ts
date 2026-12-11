@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { jsonError, withUser } from "@/lib/api";
 import { findBandByLink, joinBandByLink, setActiveBandCookie } from "@/lib/band-access";
+import { notifyMemberJoined } from "@/lib/notify";
 import { prisma } from "@/lib/prisma";
 
 /** Usuário logado entra na banda pelo link de convite do grupo (idempotente: já integrante = ok). */
@@ -13,5 +14,6 @@ export const POST = withUser<{ token: string }>(async (_request, { userId, param
   if (result === "conflict") {
     return jsonError(409, "Já existe um integrante com o seu email nesta banda. Fale com um administrador.");
   }
+  if (result === "joined") after(() => notifyMemberJoined(band.id, userId));
   return setActiveBandCookie(NextResponse.json({ bandId: band.id, result }), band.id);
 });

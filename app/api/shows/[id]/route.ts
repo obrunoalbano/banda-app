@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { jsonError, parseBody, withBand, zodError } from "@/lib/api";
+import { showCancelled, showChanged, showChangeKind } from "@/lib/notifications";
+import { notifyBand, showNotificationInfo } from "@/lib/notify";
 import { prisma } from "@/lib/prisma";
 import {
   parseDateOnly,
@@ -16,7 +18,7 @@ import { showCreateSchema, showUpdateSchema } from "@/lib/validations";
 
 type Params = { id: string };
 
-export const PATCH = withBand<Params>(async (request, { bandId, params: { id } }) => {
+export const PATCH = withBand<Params>(async (request, { bandId, userId, params: { id } }) => {
   const existing = await prisma.show.findFirst({ where: { id, bandId } });
   if (!existing) return jsonError(404, "Show não encontrado");
 
@@ -110,6 +112,17 @@ export const PATCH = withBand<Params>(async (request, { bandId, params: { id } }
     },
   });
 
+  // Cancelado ou com data/hora/local alterados (show de hoje em diante): avisa a banda.
+  const change = showChangeKind(existing, show);
+  if (change && show.date >= todayDateOnly()) {
+    after(async () => {
+      const info = await showNotificationInfo(show.id);
+      if (info)
+        await notifyBand(bandId, (change === "cancelled" ? showCancelled : showChanged)(info), {
+          excludeUserId: userId,
+        });
+    });
+  }
   return NextResponse.json(show);
 });
 

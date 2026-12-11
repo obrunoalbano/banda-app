@@ -51,6 +51,7 @@ app/
     banda/                 dados da banda (admin edita; visualizador só lê) + logo da banda (logo/ = GET da imagem, com sessão) · integrantes/ (convites, papéis)
     bandas/                Minhas bandas: escolher a banda ativa, criar outra
     conta/                 dados da conta do usuário · senha/ (troca da senha)
+    notificacoes/          Central de notificações (todas as bandas da pessoa): Todas × Não lidas, lida/não lida, push no aparelho; [id]/abrir = GET que marca lida, troca a banda ativa e redireciona — docs/notificacoes.md
   api/                     só ESCRITA (leitura é feita direto nos Server Components)
     auth/[...nextauth]     next-auth
     register               cadastro público (rate limit por IP)
@@ -60,7 +61,9 @@ app/
     band/members (POST), band/members/[id] (PATCH, DELETE), band/members/[id]/invite (POST: novo link),
     band/invite-link (PATCH: link de convite da banda — ativar, regenerar, acesso, desativar)
     account (PATCH), account/password (POST), bands (POST: nova banda), bands/current (POST: trocar),
-    invites/[token] (POST: aceitar convite logado), invites/band/[token] (POST: entrar pelo link da banda)   ← rotas da CONTA usam withUser
+    invites/[token] (POST: aceitar convite logado), invites/band/[token] (POST: entrar pelo link da banda),
+    notifications/[id] (PATCH: lida/não lida), notifications/read-all (POST), push/subscription (POST/DELETE: push no aparelho)   ← rotas da CONTA usam withUser
+    cron/notificacoes      CRON da Vercel (vercel.json, diário): lembretes de show/ensaio amanhã e cachê atrasado — protegido por CRON_SECRET
     admin/*                SUPERADMIN (withAdmin): stages, bands, users (+reset-password), admins, password
     venues (POST), venues/[id] (PATCH, DELETE)
     deals (POST), deals/[id] (PATCH, DELETE)  Fluxo de contatos (incluir contato/palco, mover etapa, tirar)
@@ -103,6 +106,7 @@ lib/
   validations.ts           schemas Zod que validam E normalizam
   shows.ts                 regras de domínio de Show (local, snapshot de cachê, datas, data de recebimento)
   rehearsals.ts            Ensaios: recorrência, próxima ocorrência, presença, email (com teste) · rehearsal-query.ts / rehearsal-notify.ts
+  notifications.ts         Central de notificações: catálogo, quem recebe, textos, o que conta como mudança (com teste) · notify.ts: notifyBand (grava + push, usar em after()) · notify-daily.ts: lembretes do cron · notification-query.ts: o que a pessoa vê, cookie do push · push.ts: Web Push/VAPID (com teste)
   spotify.ts               link do Spotify → faixa ou playlist pública (Web API, metatags ou página do player) (com teste) · repertoire.ts: limite de músicas, texto para compartilhar, ordem própria de ensaio/show (`orderSetlistSongs`, `resolveSongOrder`) (com teste)
   finance.ts               Financeiro: resumo do período, atraso/vencimento, resultado do show, período, CSV (com teste)
   finance-categories.ts    tipos/categorias de lançamento (labels, categorias por tipo) · finance-query.ts: consultas
@@ -122,9 +126,11 @@ docs/integracoes.md        agenda pública + formulário: contratos, privacidade
 docs/admin.md              painel superadmin: papéis, acesso, senhas provisórias, bootstrap, palcos
 docs/ensaios.md            Ensaios e Repertórios: recorrência, presença, aviso aos integrantes, Spotify
 docs/mobile.md             app no celular (PWA): instalação, service worker, barra de abas, safe areas
+docs/notificacoes.md       central de notificações + Web Push: tipos, quem recebe, cron, VAPID
 docs/modulos-marketing.md  engenharia reversa (Palcos do Brasil) + desenho de EPK, Explorar Palcos e Abordagem com IA
 public/embed.js            script de auto-altura do widget (contrato público)
-public/sw.js, public/icons/  service worker (sem cache de dados) e ícones do PWA — docs/mobile.md
+public/sw.js, public/icons/  service worker (sem cache de dados; push e clique na notificação) e ícones do PWA — docs/mobile.md
+vercel.json                cron diário das notificações
 tests/                     testes fora de lib/ (contraste WCAG dos tokens)
 ```
 
@@ -141,6 +147,7 @@ tests/                     testes fora de lib/ (contraste WCAG dos tokens)
 - **FinanceEntry** — lançamento do Financeiro: `type` (`RECEITA | DESPESA`), `category` (`FinanceCategory`; quais valem por tipo em `lib/finance-categories.ts`, conferido no schema e no PATCH), `description`, `amountCents`, `date` e `paidAt` (datas puras; `paidAt` vazio = pendente), `showId?` (`onDelete: SetNull`). **O cachê do show não vira lançamento** — os totais somam `Show.cacheCents` + lançamentos (show cancelado fica fora).
 - **Repertoire** / **RepertoireSong** — repertório e músicas em ordem (`position`); dados do Spotify são cópia editável (`spotifyUrl` canônico, `spotifyTrackId`, `imageUrl` só i.scdn.co, `durationMs`), `notes` por música.
 - **Rehearsal** — ensaio: `name`, `description`, `location`, `date` (data pura; 1ª ocorrência se recorrente), `time`, `recurrence` (`NONE | WEEKLY | BIWEEKLY | MONTHLY`), `recurrenceUntil?`, `repertoireId?` (`SetNull`), `songOrder` (ids das músicas na ordem do ensaio; vazio = do repertório). **RehearsalSongCheck** — música `REHEARSED | MISSED` por ocorrência (cascade com a música). Músicas do repertório têm **id estável** (o PATCH atualiza em vez de recriar). **RehearsalAttendance** — resposta por ocorrência: `memberId` (BandMember), `occurrenceDate`, `status` (`CONFIRMED | DECLINED`); sem registro = sem resposta.
+- **Notification** — aviso de UMA pessoa (`userId` + `bandId`, cascade): `type` (`NotificationType`), `title`, `body`, `href` (caminho interno), `readAt?` (vazio = não lida), `dedupeKey?` (`@@unique([userId, dedupeKey])`: lembretes do cron não repetem). Índices por `userId` (a central lista todas as bandas da pessoa). **PushSubscription** — inscrição Web Push por navegador (`endpoint` único, `p256dh`, `auth`); apagada em 404/410 e no Sair. Ver `docs/notificacoes.md`.
 - **Deal** — negociação do Fluxo de contatos. `step` (`PRIMEIRO_CONTATO | PROPOSTA | PERDEU | GANHOU`, fixas), `source` (`CONTATO | EXPLORADOR`), `leadId?`/`stageId?` (uma negociação por contato/palco por banda), `venueId?` (casa criada ao ganhar), `notes` (observações da banda), cópia de `name/city/state` (origens com `SetNull`). **Casa a partir do fluxo só com etapa Ganhou** — regra `canAddToVenues`, conferida também em `POST /api/venues` (`dealId`).
 
 Todas as entidades pertencem a uma banda (`bandId`, `onDelete: Cascade`). Exceção: `Show.venueId` é `onDelete: NoAction` — **casa com shows não pode ser apagada** (a API devolve 409 e a UI desabilita o botão). Não troque para `Restrict`: quebraria o cascade Band → Venue/Show.
@@ -160,7 +167,7 @@ Sempre **centavos em `Int`** (campos com sufixo `Cents`), máx. `MAX_CENTS` (Pos
 ### Multi-tenant / segurança
 - **Toda** query de Venue/Show/Lead deve filtrar por `bandId` da banda ativa (`requireBandContext`/`withBand` — já conferem que o usuário é integrante). Por id: `findFirst({ where: { id, bandId } })`, ou `updateMany`/`deleteMany({ where: { id, bandId } })` checando `count` (uma query só). Nunca `findUnique/update/delete({ where: { id } })` sem checar posse antes.
 - Ao associar um Show a uma Venue, validar que a venue pertence à mesma banda (ver `app/api/shows/route.ts`).
-- Rotas públicas precisam ser liberadas explicitamente em `proxy.ts` (`/`, `/login`, `/cadastro`, `/esqueci-senha`, `/redefinir-senha`, `/convite/*`, `/api/auth/*`, `/api/register`, `/api/leads/ingest`, `/api/password/forgot|reset` e, em `isPublicIntegrationPath`, `/b/*`, `/embed/*`, `/embed.js`, `/api/public/*`). Qualquer nova rota é protegida por padrão.
+- Rotas públicas precisam ser liberadas explicitamente em `proxy.ts` (`/`, `/login`, `/cadastro`, `/esqueci-senha`, `/redefinir-senha`, `/convite/*`, `/api/auth/*`, `/api/register`, `/api/leads/ingest`, `/api/password/forgot|reset`, `/api/cron/notificacoes` (CRON_SECRET) e, em `isPublicIntegrationPath`, `/b/*`, `/embed/*`, `/embed.js`, `/api/public/*`). Qualquer nova rota é protegida por padrão.
 - **Privacidade da agenda:** toda saída pública de show passa por `toPublicShow` (lista fechada; cachê, pagamento, detalhes de evento particular e contatos da casa nunca saem). Detalhes e contratos em `docs/integracoes.md`.
 - Endpoints públicos ou de autenticação usam `rateLimit` (`lib/rate-limit.ts`). É por instância (em memória); para limite global, trocar a implementação por Redis/Upstash mantendo a assinatura.
 - Segredos de integração: guardar só hash (ver `lead-ingest-auth.ts`).
@@ -260,4 +267,5 @@ Testes: funções puras em `lib/` têm `*.test.ts` ao lado. Ao criar regra de ne
 - Marketing: EPK Profissional, Explorar Palcos e Abordagem com IA desenhados em `docs/modulos-marketing.md`. Feito: painel superadmin com cadastro de palcos (base do Explorar). Feito: Explorar Palcos das bandas (`/explorar`, §4.2.1) e Fluxo de contatos (`/fluxo`, §4.4). Pendente: EPK (Supabase Storage), Abordagem com IA (Claude com cota).
 - Painel: sem log de auditoria das ações da equipe; importação em lote só por script (sem upload no painel); superadmin não redefine senha de outro admin pela tela (usar `npm run admin:create -- --reset`).
 - Financeiro V1 feito (`docs/financeiro.md`). Pendente (v2): sinal/pagamento parcial, divisão entre integrantes, comissão automática, recibo/PDF, visão de caixa (por data de pagamento).
+- Notificações (`docs/notificacoes.md`): sem preferências por tipo, sem resumo por email, sem limpeza de antigas. Ação nova que a banda precisa saber? Dispare com `after(() => notifyBand(...))`.
 - Integrações — fase 3 (iCal, redirecionamento de slug antigo, webhooks, email de novo lead, captcha): `docs/integracoes.md`.

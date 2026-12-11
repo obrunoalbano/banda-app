@@ -78,5 +78,10 @@ export {
   FileText as PdfIcon,
   Upload as UploadIcon,
   House as HomeIcon,
+  Bell as NotificationIcon,
+  BellOff as NotificationOffIcon,
+  CheckCheck as MarkAllReadIcon,
+  MailOpen as MarkReadIcon,
+  Mail as MarkUnreadIcon,
 } from "lucide-react";
 export type { LucideIcon as Icon } from "lucide-react";

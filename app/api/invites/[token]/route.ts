@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { jsonError, withUser } from "@/lib/api";
 import { claimInvite, findPendingInvite, setActiveBandCookie } from "@/lib/band-access";
+import { notifyMemberJoined } from "@/lib/notify";
 import { prisma } from "@/lib/prisma";
 
 /** Usuário logado aceita um convite enviado para o SEU email. */
@@ -14,5 +15,6 @@ export const POST = withUser<{ token: string }>(async (_request, { userId, param
   if (!(await claimInvite(invite.id, userId))) {
     return jsonError(409, "Você já faz parte desta banda.");
   }
+  after(() => notifyMemberJoined(invite.bandId, userId));
   return setActiveBandCookie(NextResponse.json({ bandId: invite.bandId }), invite.bandId);
 });

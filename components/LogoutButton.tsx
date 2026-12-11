@@ -1,6 +1,16 @@
 import { signOut } from "@/auth";
+import { forgetPushSubscriptionHere } from "@/lib/notification-query";
+import { getSession } from "@/lib/session";
 import { LogoutIcon } from "@/components/ui/icons";
 import { buttonClass, cx, menuItemClass } from "@/components/ui/styles";
+
+/** Sai da conta e desliga o push deste aparelho (não recebe mais avisos da conta que saiu). */
+async function logout(redirectTo: string) {
+  "use server";
+  const session = await getSession();
+  await forgetPushSubscriptionHere(session?.user?.id);
+  await signOut({ redirectTo });
+}
 
 /**
  * Sair (server action). `variant="menu"`: item do menu do avatar no header (`DropdownMenu`).
@@ -18,7 +28,7 @@ export function LogoutButton({
       <form
         action={async () => {
           "use server";
-          await signOut({ redirectTo });
+          await logout(redirectTo);
         }}
       >
         <button type="submit" role="menuitem" tabIndex={-1} className={menuItemClass}>
@@ -32,7 +42,7 @@ export function LogoutButton({
     <form
       action={async () => {
         "use server";
-        await signOut({ redirectTo });
+        await logout(redirectTo);
       }}
     >
       <button

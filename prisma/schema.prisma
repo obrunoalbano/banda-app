@@ -54,6 +54,7 @@ model Band {
   repertoires            Repertoire[]
   rehearsals             Rehearsal[]
   logo                   BandLogo?
+  notifications          Notification[]
 }
 
 /// Logo da banda (Minha banda). PNG já reduzido no navegador (até 800 px, até 1 MB); o servidor
@@ -86,6 +87,8 @@ model User {
   createdAt              DateTime     @default(now())
   updatedAt              DateTime     @updatedAt
   memberships            BandMember[]
+  notifications          Notification[]
+  pushSubscriptions      PushSubscription[]
 }
 
 /// Papel do integrante na banda: ADMIN altera tudo (inclusive integrantes); VIEWER só visualiza.
@@ -516,4 +519,59 @@ model RehearsalSongCheck {
 
   @@unique([rehearsalId, songId, occurrenceDate])
   @@index([songId])
+}
+
+/// Tipos da central de notificações (catálogo, labels e regras em lib/notifications.ts).
+enum NotificationType {
+  LEAD_RECEIVED
+  REHEARSAL_CREATED
+  REHEARSAL_CHANGED
+  REHEARSAL_DECLINED
+  REHEARSAL_REMINDER
+  SHOW_CREATED
+  SHOW_CHANGED
+  SHOW_CANCELLED
+  SHOW_REMINDER
+  PAYMENT_OVERDUE
+  MEMBER_JOINED
+}
+
+/// Notificação de UMA pessoa (central + push). Pertence à banda de origem: a central lista as de
+/// todas as bandas do usuário (só as que ele ainda integra) e "abrir" troca a banda ativa se preciso.
+/// Índices por userId (não por bandId): toda leitura é "minhas notificações".
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bandId    String
+  band      Band             @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String?
+  /// Caminho interno aberto ao clicar (ex.: /shows/<id>).
+  href      String
+  /// Evita repetir lembretes do cron (ex.: "show-reminder:<id>:2026-12-12"). Vazio = sem deduplicação.
+  dedupeKey String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+}
+
+/// Inscrição de Web Push de um aparelho/navegador (uma por endpoint). Removida quando o serviço de
+/// push responde 404/410 (inscrição expirada) ou quando a pessoa desativa no aparelho.
+model PushSubscription {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint      String    @unique
+  p256dh        String
+  auth          String
+  userAgent     String?
+  createdAt     DateTime  @default(now())
+  lastSuccessAt DateTime?
+
+  @@index([userId])
 }

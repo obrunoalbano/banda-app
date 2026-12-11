@@ -1,8 +1,10 @@
 import type { Prisma } from "@/app/generated/prisma/client";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { jsonError, parseBody } from "@/lib/api";
 import { leadIngestCorsHeaders } from "@/lib/lead-cors";
 import { extractLeadIngestToken, hashLeadIngestToken } from "@/lib/lead-ingest-auth";
+import { leadReceived } from "@/lib/notifications";
+import { notifyBand } from "@/lib/notify";
 import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS, rateLimit } from "@/lib/rate-limit";
 import { leadIngestSchema, normalizeLeadIngestBody } from "@/lib/validations";
@@ -51,11 +53,12 @@ export async function POST(request: Request) {
       bandId: band.id,
       ...(metadata != null && { metadata: metadata as Prisma.InputJsonValue }),
     },
-    select: { id: true, name: true, email: true, createdAt: true },
+    select: { id: true, name: true, email: true, createdAt: true, eventType: true, city: true },
   });
+  after(() => notifyBand(band.id, leadReceived(lead)));
 
   return NextResponse.json(
-    { ...lead, createdAt: lead.createdAt.toISOString() },
+    { id: lead.id, name: lead.name, email: lead.email, createdAt: lead.createdAt.toISOString() },
     { status: 201, headers: cors },
   );
 }
