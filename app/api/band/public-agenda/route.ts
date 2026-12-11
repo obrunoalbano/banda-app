@@ -23,4 +23,4 @@ export const PATCH = withBand(async (request, { bandId }) => {
     if (isUniqueViolation(error)) return jsonError(409, "Este endereço já está em uso por outra banda.");
     throw error;
   }
-});
+}, "configuracoes");

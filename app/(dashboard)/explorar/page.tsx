@@ -17,7 +17,8 @@ import {
 import { formatInteger } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS, rateLimit } from "@/lib/rate-limit";
-import { requireBandContext } from "@/lib/session";
+import { canAccess } from "@/lib/permissions";
+import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Explorar Palcos" };
@@ -27,7 +28,8 @@ type PageProps = {
 };
 
 export default async function ExplorarPage({ searchParams }: PageProps) {
-  const { bandId, canEdit } = await requireBandContext();
+  const { bandId, access } = await requireBandModule("marketing");
+  const canEdit = canAccess(access, "marketing", "edit");
   const sp = await searchParams;
   const filters = parseExploreFilters(sp);
   const page = parsePage(sp.pagina);

@@ -5,6 +5,7 @@ import type { Session } from "next-auth";
 import { auth } from "@/auth";
 import type { BandRole } from "@/app/generated/prisma/enums";
 import { pickActiveMembership } from "@/lib/members";
+import { canAccess, resolveAccess, type BandModule, type ModuleAccess, type Need } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 
 /** `auth()` deduplicado por request (layout + page não decodificam o JWT duas vezes). */
@@ -51,16 +52,40 @@ export async function requireUserId(): Promise<string> {
   return ctx.userId;
 }
 
-export type BandMembershipSummary = { bandId: string; bandName: string; role: BandRole };
+export type BandMembershipSummary = {
+  bandId: string;
+  bandName: string;
+  role: BandRole;
+  /** Perfil de acesso (só visualizador). `null` = papel puro (Administrador / Visualizador). */
+  profileName: string | null;
+  access: ModuleAccess;
+};
+
+const PROFILE_LEVELS = {
+  name: true,
+  administrativo: true,
+  financeiro: true,
+  marketing: true,
+  configuracoes: true,
+} as const;
 
 /** Bandas a que o usuário tem acesso (convite aceito e banda não desativada). */
 export const getMemberships = cache(async (userId: string): Promise<BandMembershipSummary[]> => {
   const rows = await prisma.bandMember.findMany({
     where: { userId, band: { disabledAt: null } },
     orderBy: [{ joinedAt: "asc" }, { createdAt: "asc" }],
-    select: { bandId: true, role: true, band: { select: { name: true } } },
+    select: { bandId: true, role: true, band: { select: { name: true } }, profile: { select: PROFILE_LEVELS } },
   });
-  return rows.map((r) => ({ bandId: r.bandId, bandName: r.band.name, role: r.role }));
+  return rows.map((r) => {
+    const profile = r.role === "ADMIN" ? null : r.profile;
+    return {
+      bandId: r.bandId,
+      bandName: r.band.name,
+      role: r.role,
+      profileName: profile?.name ?? null,
+      access: resolveAccess({ role: r.role, profile }),
+    };
+  });
 });
 
 export type BandContext = {
@@ -68,8 +93,12 @@ export type BandContext = {
   bandId: string;
   bandName: string;
   role: BandRole;
-  /** Administrador da banda: pode criar/alterar/excluir. Visualizador só lê. */
-  canEdit: boolean;
+  /** Administrador: edita tudo e é o único que gerencia integrantes, perfis e o link de convite. */
+  isAdmin: boolean;
+  /** Nível por módulo (perfil de acesso). Use `canAccess(ctx.access, módulo, "edit")` para mostrar ações. */
+  access: ModuleAccess;
+  /** Nome do perfil de acesso (visualizador com perfil). */
+  profileName: string | null;
   session: Session;
 };
 
@@ -88,7 +117,9 @@ export const getBandContext = cache(async (): Promise<BandContext | { reason: "n
     bandId: active.bandId,
     bandName: active.bandName,
     role: active.role,
-    canEdit: active.role === "ADMIN",
+    isAdmin: active.role === "ADMIN",
+    access: active.access,
+    profileName: active.profileName,
     session: user.session,
   };
 });
@@ -106,17 +137,30 @@ export async function requireBandContext(): Promise<BandContext> {
   return ctx;
 }
 
-export async function requireBandId(): Promise<string> {
-  return (await requireBandContext()).bandId;
+export async function requireBandId(module?: BandModule): Promise<string> {
+  return (module ? await requireBandModule(module) : await requireBandContext()).bandId;
 }
 
 /**
- * Páginas de criação/edição: visualizador volta para `fallback` (a listagem/detalhe).
- * A API também recusa (withBand), isto só evita mostrar um formulário que não pode ser salvo.
+ * Páginas de um módulo: sem acesso ao módulo → Início. `need: "edit"` (páginas de criar/editar):
+ * quem só visualiza volta para `fallback` (a listagem/detalhe). A API também recusa (withBand);
+ * isto só evita mostrar uma tela que a pessoa não pode usar.
  */
-export async function requireBandEditor(fallback: string): Promise<BandContext> {
+export async function requireBandModule(
+  module: BandModule,
+  need: Need = "view",
+  fallback = "/inicio",
+): Promise<BandContext> {
   const ctx = await requireBandContext();
-  if (!ctx.canEdit) redirect(fallback);
+  if (!canAccess(ctx.access, module)) redirect("/inicio");
+  if (need === "edit" && !canAccess(ctx.access, module, "edit")) redirect(fallback);
+  return ctx;
+}
+
+/** Páginas só de administradores (gerenciar perfis): os demais voltam para `fallback`. */
+export async function requireBandAdmin(fallback = "/inicio"): Promise<BandContext> {
+  const ctx = await requireBandContext();
+  if (!ctx.isAdmin) redirect(fallback);
   return ctx;
 }
 

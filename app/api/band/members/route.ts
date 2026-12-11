@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isUniqueViolation, jsonError, parseBody, withBand } from "@/lib/api";
 import { inviteMember } from "@/lib/band-invite";
+import { PROFILE_NOT_FOUND, resolveMemberAccess } from "@/lib/band-profiles";
 import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS, rateLimit } from "@/lib/rate-limit";
 import { bandMemberCreateSchema } from "@/lib/validations";
@@ -17,9 +18,16 @@ export const POST = withBand(async (request, { bandId, userId }) => {
   const parsed = await parseBody(request, bandMemberCreateSchema);
   if (!parsed.ok) return parsed.response;
 
+  const { profileId, ...data } = parsed.data;
+  const access = await resolveMemberAccess(bandId, data.role, profileId);
+  if (!access) return jsonError(400, PROFILE_NOT_FOUND);
+
   let member: { id: string; email: string };
   try {
-    member = await prisma.bandMember.create({ data: { bandId, ...parsed.data }, select: { id: true, email: true } });
+    member = await prisma.bandMember.create({
+      data: { bandId, ...data, ...access },
+      select: { id: true, email: true },
+    });
   } catch (error) {
     if (isUniqueViolation(error)) return jsonError(409, "Este email já é integrante da banda.");
     throw error;
@@ -35,4 +43,4 @@ export const POST = withBand(async (request, { bandId, userId }) => {
     }
     throw error;
   }
-});
+}, "admin");

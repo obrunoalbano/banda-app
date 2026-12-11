@@ -1,6 +1,6 @@
 # Ensaios e Repertórios (módulo Administrativo)
 
-Menu: **Administrativo → Ensaios** e **Administrativo → Repertórios**. Administrador da banda cria/altera/exclui; visualizador consulta e **responde a própria presença**.
+Menu: **Administrativo → Ensaios** e **Administrativo → Repertórios**. Quem edita o módulo Administrativo (administrador ou perfil com "Editar") cria/altera/exclui; quem só vê consulta e **responde a própria presença**. Integrantes cujo perfil não inclui o Administrativo não aparecem na presença nem recebem o email/lembrete de ensaio.
 
 ## Repertórios (`/repertorios`)
 
@@ -38,7 +38,7 @@ Botão **Compartilhar** no detalhe do repertório e do show (administrador e vis
 
 - **Ao criar** um ensaio (`POST /api/rehearsals`), depois da resposta (`after()`), todos os integrantes **com conta** — menos quem criou — recebem email pedindo confirmação, com link para `/ensaios/<id>` (`lib/rehearsal-notify.ts`). Rate limit: 20 ensaios/hora por banda.
 - **No app**: selo com a quantidade de ensaios sem resposta no item "Ensaios" do menu (`pendingRehearsalCount`, calculado no layout), aviso no topo da lista e botões **Vou / Não vou** na lista e na tela do ensaio.
-- Resposta (`RehearsalAttendance`) é **por ocorrência** (`occurrenceDate`): num ensaio recorrente cada data tem sua confirmação; mudar o dia do ensaio faz as novas datas aparecerem sem resposta. `POST /api/rehearsals/<id>/attendance` aceita visualizador (`withBand({ viewer: true })`), só para o próprio integrante, só datas válidas da série e de hoje em diante.
+- Resposta (`RehearsalAttendance`) é **por ocorrência** (`occurrenceDate`): num ensaio recorrente cada data tem sua confirmação; mudar o dia do ensaio faz as novas datas aparecerem sem resposta. `POST /api/rehearsals/<id>/attendance` basta ver o módulo (`withBand(handler, "administrativo:view")`), só para o próprio integrante, só datas válidas da série e de hoje em diante.
 - Convite pendente (sem conta) não recebe aviso nem aparece na presença.
 
 ## Músicas do ensaio: ordem e ensaiadas
@@ -49,7 +49,7 @@ Na tela do ensaio, a seção **Músicas do ensaio** lista o repertório escolhid
   - `orderSetlistSongs` (`lib/repertoire.ts`): músicas adicionadas ao repertório depois vão para o fim; ids removidos são ignorados. Validação da ordem enviada: `resolveSongOrder` (mesma regra para ensaio e show).
   - Tela: `components/repertoire/SetlistSongs.tsx` (ensaio e show; a marcação de ensaiada/faltou é a prop opcional `marking`, só no ensaio).
 - **Ensaiada / Faltou** por música e **por data** (`RehearsalSongCheck`, único por ensaio + música + `occurrenceDate`): `POST /api/rehearsals/<id>/song-checks` `{ songId, occurrenceDate, status: REHEARSED | MISSED | null }` (`null` tira a marcação). Só datas da série que já chegaram (até hoje). Num recorrente, o seletor "Ensaio de" mostra as últimas 12 datas que já aconteceram (`pastOccurrences`, `?data=YYYY-MM-DD`); padrão = a mais recente. Contagem: ensaiadas · faltaram · sem marcação.
-- Organizar e marcar: só administrador (API 403 para visualizador); visualizador vê a ordem e as marcações.
+- Organizar e marcar: só quem edita o Administrativo (API 403 para os demais); quem só vê enxerga a ordem e as marcações.
 - **Ids estáveis das músicas:** o `PATCH /api/repertoires/<id>` atualiza as músicas enviadas com `id` (em vez de apagar e recriar), cria as novas e remove as que saíram — a ordem e as marcações dos ensaios apontam para esses ids. Música removida do repertório leva as marcações junto (cascade).
 - Trocar o repertório do ensaio zera a ordem própria e as marcações.
 
@@ -59,7 +59,7 @@ O show também pode ter um repertório (`Show.repertoireId`, `SetNull`) com **or
 
 - Formulário do show: **Nome do evento** (opcional, `Show.eventName`; interno — não sai na agenda pública, que usa a lista fechada de `toPublicShow`) e **Repertório** (opcional). Trocar o repertório zera a ordem própria (o PATCH de `/api/shows/<id>` faz isso; o formulário avisa).
 - Detalhe do show: item "Repertório" + seção **Músicas do show** (`SetlistSongs` sem `marking`) com "Organizar ordem" → `PATCH /api/shows/<id>/songs` `{ songIds }` (mesmas regras do ensaio: todas as músicas, 409 se o repertório mudou, ordem igual à do repertório = segue o repertório) e **Compartilhar** já na ordem do show (texto/imagem, com "Show: casa · data" na descrição).
-- Organizar: só administrador (API 403 para visualizador); visualizador vê a lista na ordem do show.
+- Organizar: só quem edita o Administrativo (API 403 para os demais); quem só vê enxerga a lista na ordem do show.
 
 ## Pendências possíveis (v2)
 

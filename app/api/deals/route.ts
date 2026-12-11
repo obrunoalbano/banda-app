@@ -56,4 +56,4 @@ export const POST = withBand(async (request, { bandId }) => {
     }
     throw error;
   }
-});
+}, "marketing");

@@ -2,7 +2,7 @@ import { RehearsalForm } from "@/components/rehearsals/RehearsalForm";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass } from "@/components/ui/styles";
 import { prisma } from "@/lib/prisma";
-import { requireBandEditor } from "@/lib/session";
+import { requireBandModule } from "@/lib/session";
 import { toDateOnlyString } from "@/lib/shows";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -13,7 +13,7 @@ type PageProps = { params: Promise<{ id: string }> };
 
 export default async function EditarEnsaioPage({ params }: PageProps) {
   const { id } = await params;
-  const { bandId } = await requireBandEditor(`/ensaios/${id}`);
+  const { bandId } = await requireBandModule("administrativo", "edit", `/ensaios/${id}`);
   const [rehearsal, repertoires] = await Promise.all([
     prisma.rehearsal.findFirst({
       where: { id, bandId },

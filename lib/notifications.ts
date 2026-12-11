@@ -2,10 +2,12 @@ import type { NotificationType } from "@/app/generated/prisma/enums";
 import type { Tone } from "@/components/ui/styles";
 import { formatDateOnly, formatDayMonthWeekday } from "./format";
 import { formatCents } from "./money";
+import { canAccess, type BandModule, type ModuleAccess } from "./permissions";
 
 /**
  * Central de notificações — catálogo e textos (funções puras, com teste).
- * Quem recebe: `members` = todos os integrantes com conta; `admins` = só administradores da banda.
+ * Quem recebe (`receivesNotification`): `members` = quem vê o módulo do aviso; `admins` = quem edita o
+ * módulo (administradores e perfis com "Editar") — ver NOTIFICATION_MODULE e lib/permissions.ts.
  * Quem causou a ação nunca recebe a própria notificação (o disparo passa `excludeUserId`).
  * Detalhes de cada tipo (gatilho, momento, deduplicação): docs/notificacoes.md.
  */
@@ -25,6 +27,34 @@ export const NOTIFICATION_AUDIENCE: Record<NotificationType, NotificationAudienc
   PAYMENT_OVERDUE: "admins",
   MEMBER_JOINED: "admins",
 };
+
+/** Módulo de cada aviso (perfis de acesso). `null` = só administradores da banda (gestão de integrantes). */
+export const NOTIFICATION_MODULE: Record<NotificationType, BandModule | null> = {
+  LEAD_RECEIVED: "marketing",
+  REHEARSAL_CREATED: "administrativo",
+  REHEARSAL_CHANGED: "administrativo",
+  REHEARSAL_DECLINED: "administrativo",
+  REHEARSAL_REMINDER: "administrativo",
+  SHOW_CREATED: "administrativo",
+  SHOW_CHANGED: "administrativo",
+  SHOW_CANCELLED: "administrativo",
+  SHOW_REMINDER: "administrativo",
+  PAYMENT_OVERDUE: "financeiro",
+  MEMBER_JOINED: null,
+};
+
+/**
+ * Recebe o aviso? `members` = quem VÊ o módulo; `admins` = quem EDITA o módulo (administradores e
+ * perfis com "Editar"). Sem módulo (entrou na banda) = só administradores.
+ */
+export function receivesNotification(
+  type: NotificationType,
+  member: { isAdmin: boolean; access: ModuleAccess },
+): boolean {
+  const bandModule = NOTIFICATION_MODULE[type];
+  if (!bandModule) return member.isAdmin;
+  return canAccess(member.access, bandModule, NOTIFICATION_AUDIENCE[type] === "admins" ? "edit" : "view");
+}
 
 /** Assunto (selo e ícone na central). */
 export type NotificationTopic = "lead" | "rehearsal" | "show" | "finance" | "band";

@@ -13,4 +13,4 @@ export const PATCH = withBand(async (request, { bandId }) => {
     select: { id: true, name: true, responsible: true, phone: true },
   });
   return NextResponse.json(band);
-});
+}, "configuracoes");

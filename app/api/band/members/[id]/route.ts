@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { jsonError, parseBody, withBand } from "@/lib/api";
+import { PROFILE_NOT_FOUND, resolveMemberAccess } from "@/lib/band-profiles";
 import { lastAdminBlock } from "@/lib/members";
 import { prisma } from "@/lib/prisma";
 import { bandMemberUpdateSchema } from "@/lib/validations";
@@ -10,21 +11,26 @@ async function loadMembers(bandId: string) {
   return prisma.bandMember.findMany({ where: { bandId }, select: memberRef });
 }
 
-/** Administrador muda nome/papel de um integrante (nunca deixa a banda sem administrador). */
+/** Administrador muda nome/acesso (papel + perfil) de um integrante (nunca deixa a banda sem administrador). */
 export const PATCH = withBand<{ id: string }>(async (request, { bandId, params: { id } }) => {
   const parsed = await parseBody(request, bandMemberUpdateSchema);
   if (!parsed.ok) return parsed.response;
   const members = await loadMembers(bandId);
   const target = members.find((m) => m.id === id);
   if (!target) return jsonError(404, "Integrante não encontrado");
-  if (parsed.data.role) {
-    const block = lastAdminBlock(members, target, { type: "role", role: parsed.data.role });
+  const { profileId, ...data } = parsed.data;
+  let access = {};
+  if (data.role) {
+    const block = lastAdminBlock(members, target, { type: "role", role: data.role });
     if (block) return jsonError(409, block);
+    const resolved = await resolveMemberAccess(bandId, data.role, profileId);
+    if (!resolved) return jsonError(400, PROFILE_NOT_FOUND);
+    access = resolved;
   }
-  const { count } = await prisma.bandMember.updateMany({ where: { id, bandId }, data: parsed.data });
+  const { count } = await prisma.bandMember.updateMany({ where: { id, bandId }, data: { ...data, ...access } });
   if (count === 0) return jsonError(404, "Integrante não encontrado");
   return NextResponse.json({ id });
-});
+}, "admin");
 
 /** Administrador remove um integrante (ou cancela o convite). O acesso dele à banda acaba na hora. */
 export const DELETE = withBand<{ id: string }>(async (_request, { bandId, params: { id } }) => {
@@ -36,4 +42,4 @@ export const DELETE = withBand<{ id: string }>(async (_request, { bandId, params
   const { count } = await prisma.bandMember.deleteMany({ where: { id, bandId } });
   if (count === 0) return jsonError(404, "Integrante não encontrado");
   return NextResponse.json({ id });
-});
+}, "admin");

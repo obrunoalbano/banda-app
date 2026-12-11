@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass } from "@/components/ui/styles";
 import { showOptions } from "@/lib/finance-query";
 import { prisma } from "@/lib/prisma";
-import { requireBandEditor } from "@/lib/session";
+import { requireBandModule } from "@/lib/session";
 import { toDateOnlyString, todayDateOnly } from "@/lib/shows";
 import type { Metadata } from "next";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Novo lançamento" };
 type PageProps = { searchParams: Promise<{ showId?: string; tipo?: string }> };
 
 export default async function NovoLancamentoPage({ searchParams }: PageProps) {
-  const { bandId } = await requireBandEditor("/financeiro/lancamentos");
+  const { bandId } = await requireBandModule("financeiro", "edit", "/financeiro/lancamentos");
   const sp = await searchParams;
   const [shows, show] = await Promise.all([
     showOptions(bandId),

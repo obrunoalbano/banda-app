@@ -5,11 +5,11 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useJsonSubmit } from "@/hooks/useJsonSubmit";
 import type { BandRole } from "@/app/generated/prisma/enums";
-import { BAND_ROLE_SHORT, BAND_ROLE_TONES } from "@/lib/band-roles";
+import { BAND_ROLE_TONES, accessLabel } from "@/lib/band-roles";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type Item = { bandId: string; bandName: string; role: BandRole };
+type Item = { bandId: string; bandName: string; role: BandRole; profileName: string | null };
 
 /** Lista das bandas do usuário com a ação de passar a usar uma delas. */
 export function BandPicker({ bands, activeBandId }: { bands: Item[]; activeBandId: string | null }) {
@@ -37,7 +37,7 @@ export function BandPicker({ bands, activeBandId }: { bands: Item[]; activeBandI
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-fg">{b.bandName}</span>
                 <span className="mt-1 flex flex-wrap gap-2">
-                  <Badge tone={BAND_ROLE_TONES[b.role]}>{BAND_ROLE_SHORT[b.role]}</Badge>
+                  <Badge tone={BAND_ROLE_TONES[b.role]}>{accessLabel(b.role, b.profileName)}</Badge>
                   {active ? <Badge tone="success">Em uso</Badge> : null}
                 </span>
               </span>

@@ -37,7 +37,11 @@ export default async function ConviteBandaPage({ params }: PageProps) {
     );
   }
 
-  const description = `Você foi convidado(a) para a ${band.name} com acesso de ${BAND_ROLE_SHORT[band.inviteLinkRole].toLowerCase()}.`;
+  const accessText =
+    band.inviteLinkRole === "VIEWER" && band.inviteLinkProfile
+      ? `com o perfil de acesso ${band.inviteLinkProfile.name}`
+      : `com acesso de ${BAND_ROLE_SHORT[band.inviteLinkRole].toLowerCase()}`;
+  const description = `Você foi convidado(a) para a ${band.name} ${accessText}.`;
   const session = await getSession();
   if (session?.user?.role === "user") {
     return (

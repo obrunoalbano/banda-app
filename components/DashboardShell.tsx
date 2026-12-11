@@ -29,6 +29,7 @@ import {
   type Icon,
 } from "@/components/ui/icons";
 import { cx, iconButtonClass } from "@/components/ui/styles";
+import { canAccess, moduleForPath, type ModuleAccess } from "@/lib/permissions";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -40,13 +41,16 @@ type NavItem = {
   /** `false` evita marcar ativo em `/x/nova` ou `/x/novo` (a página de criar não pertence ao item). */
   matchNova?: boolean;
   /** Submenu (ex.: Integrações → Agenda, Contatos). O pai fica marcado quando um filho está ativo. */
-  children?: { href: string; label: string; exact?: boolean }[];
+  children?: { href: string; label: string; exact?: boolean; adminOnly?: boolean }[];
   /** Ainda não disponível: não vira item; o módulo lista os nomes numa linha "Em breve: …" (só com o menu expandido). */
   soon?: boolean;
   /** Ativo só na própria URL (quando outro item do menu é sub-rota dele, ex.: /financeiro × /financeiro/lancamentos). */
   exact?: boolean;
-  /** Só para administradores da banda (visualizador não vê o item). */
-  adminOnly?: boolean;
+  /**
+   * Nível exigido no módulo da URL (`moduleForPath`) para o item aparecer. Padrão: visualizar.
+   * Ex.: Integrações = "edit" (só quem edita Configurações).
+   */
+  need?: "view" | "edit";
 };
 
 type NavGroup = {
@@ -97,7 +101,7 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/integracoes",
         label: "Integrações",
         icon: IntegrationIcon,
-        adminOnly: true,
+        need: "edit",
         children: [
           { href: "/integracoes/agenda", label: "Agenda" },
           { href: "/integracoes/contato", label: "Contatos" },
@@ -111,6 +115,7 @@ const NAV_GROUPS: NavGroup[] = [
           // `exact`: /banda/integrantes também começa com /banda.
           { href: "/banda", label: "Dados da banda", exact: true },
           { href: "/banda/integrantes", label: "Integrantes" },
+          { href: "/banda/perfis", label: "Perfis de acesso", adminOnly: true },
         ],
       },
     ],
@@ -153,6 +158,35 @@ const MOBILE_TABS: { href: string; label: string; icon: Icon; match: string[] }[
   { href: "/financeiro", label: "Financeiro", icon: FinanceIcon, match: ["/financeiro"] },
   { href: "/contatos", label: "Contatos", icon: LeadIcon, match: ["/contatos", "/fluxo"] },
 ];
+
+/** Colunas da barra de abas: abas visíveis pelo perfil + "Menu". */
+const TAB_COLS: Record<number, string> = {
+  1: "grid-cols-1",
+  2: "grid-cols-2",
+  3: "grid-cols-3",
+  4: "grid-cols-4",
+  5: "grid-cols-5",
+};
+
+/** URL visível para o perfil de acesso (módulo da URL; Início e conta são de todos). */
+function pathVisible(href: string, access: ModuleAccess, need: "view" | "edit" = "view"): boolean {
+  const bandModule = moduleForPath(href);
+  return !bandModule || canAccess(access, bandModule, need);
+}
+
+/** Menu da banda filtrado pelo perfil: itens sem acesso somem; módulo sem nenhum item visível some inteiro. */
+function visibleBandGroups(groups: NavGroup[], band: NonNullable<ShellBand>): NavGroup[] {
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items
+        .filter((item) => item.soon || pathVisible(item.href, band.access, item.need))
+        .map((item) =>
+          item.children ? { ...item, children: item.children.filter((c) => !c.adminOnly || band.isAdmin) } : item,
+        ),
+    }))
+    .filter((group) => group.soon || group.items.some((item) => !item.soon));
+}
 
 function tabActive(pathname: string, match: string[]): boolean {
   return match.some((m) => pathname === m || pathname.startsWith(`${m}/`));
@@ -212,7 +246,10 @@ function subscribe(listener: () => void) {
 export type ShellBand = {
   name: string;
   roleLabel: string;
-  canEdit: boolean;
+  /** Administrador da banda (itens `adminOnly`, ex.: Perfis de acesso). */
+  isAdmin: boolean;
+  /** Acesso por módulo: o menu e as abas mostram só os módulos que a pessoa pode ver. */
+  access: ModuleAccess;
   /** Selos numéricos por item do menu (href → quantidade), ex.: ensaios sem resposta. */
   badges?: Record<string, number>;
 } | null;
@@ -307,6 +344,8 @@ export function DashboardShell({
   const expanded = mobileOpen || !collapsed;
   // Abas inferiores no celular: app da banda com banda ativa (o painel /admin tem poucos itens).
   const showTabs = isBandApp && !!band;
+  const navGroups = isBandApp ? (band ? visibleBandGroups(NAV_GROUPS, band) : []) : config.groups;
+  const tabs = band ? MOBILE_TABS.filter((tab) => pathVisible(tab.href, band.access)) : [];
 
   return (
     <div className="flex min-h-dvh">
@@ -380,7 +419,7 @@ export function DashboardShell({
             </p>
           ) : null}
           {isBandApp ? <BandSwitcher band={band} expanded={expanded} /> : null}
-          {(isBandApp && !band ? [] : config.groups).map((group) => (
+          {navGroups.map((group) => (
             <div key={group.label ?? "topo"}>
               {group.soon ? (
                 expanded ? (
@@ -411,7 +450,7 @@ export function DashboardShell({
               )}
               <ul className="flex flex-col gap-0.5">
                 {group.items
-                  .filter((item) => !item.soon && (!item.adminOnly || !isBandApp || band?.canEdit))
+                  .filter((item) => !item.soon)
                   .map((item) => {
                     const active = navActive(pathname, item);
                     const ItemIcon = item.icon;
@@ -543,8 +582,8 @@ export function DashboardShell({
           aria-label="Atalhos"
           className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-canvas pb-[env(safe-area-inset-bottom)] md:hidden"
         >
-          <ul className="mx-auto grid h-16 max-w-lg grid-cols-5">
-            {MOBILE_TABS.map((tab) => {
+          <ul className={cx("mx-auto grid h-16 max-w-lg", TAB_COLS[tabs.length + 1])}>
+            {tabs.map((tab) => {
               const active = tabActive(pathname, tab.match);
               const TabIcon = tab.icon;
               return (

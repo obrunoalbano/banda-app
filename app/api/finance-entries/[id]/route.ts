@@ -44,10 +44,10 @@ export const PATCH = withBand<Params>(async (request, { bandId, params: { id } }
   });
   if (count === 0) return jsonError(404, "Lançamento não encontrado");
   return NextResponse.json({ id });
-});
+}, "financeiro");
 
 export const DELETE = withBand<Params>(async (_request, { bandId, params: { id } }) => {
   const { count } = await prisma.financeEntry.deleteMany({ where: { id, bandId } });
   if (count === 0) return jsonError(404, "Lançamento não encontrado");
   return NextResponse.json({ ok: true });
-});
+}, "financeiro");

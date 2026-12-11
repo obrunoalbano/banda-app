@@ -50,4 +50,4 @@ export const POST = withBand(async (request, { bandId }) => {
   });
   if (!venue) return jsonError(409, "Esta negociação já virou casa.");
   return NextResponse.json(venue, { status: linked ? 200 : 201 });
-});
+}, "administrativo");

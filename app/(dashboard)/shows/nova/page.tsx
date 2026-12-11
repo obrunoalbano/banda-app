@@ -2,13 +2,13 @@ import { ShowForm } from "@/components/ShowForm";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass } from "@/components/ui/styles";
 import { prisma } from "@/lib/prisma";
-import { requireBandEditor } from "@/lib/session";
+import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Novo show" };
 
 export default async function NovoShowPage() {
-  const { bandId } = await requireBandEditor("/shows");
+  const { bandId } = await requireBandModule("administrativo", "edit", "/shows");
   const [venues, repertoires] = await Promise.all([
     prisma.venue.findMany({
       where: { bandId },

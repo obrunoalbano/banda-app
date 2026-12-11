@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass } from "@/components/ui/styles";
 import { showOptions } from "@/lib/finance-query";
 import { prisma } from "@/lib/prisma";
-import { requireBandEditor } from "@/lib/session";
+import { requireBandModule } from "@/lib/session";
 import { toDateOnlyString } from "@/lib/shows";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Alterar lançamento" };
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function EditarLancamentoPage({ params }: PageProps) {
-  const { bandId } = await requireBandEditor("/financeiro/lancamentos");
+  const { bandId } = await requireBandModule("financeiro", "edit", "/financeiro/lancamentos");
   const { id } = await params;
   const [entry, shows] = await Promise.all([
     prisma.financeEntry.findFirst({

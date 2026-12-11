@@ -57,4 +57,4 @@ export const POST = withBand<{ id: string }>(async (request, { bandId, params: {
     });
   }
   return NextResponse.json({ songId, status });
-});
+}, "administrativo");

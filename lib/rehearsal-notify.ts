@@ -1,6 +1,7 @@
 import type { RehearsalRecurrence } from "@/app/generated/prisma/enums";
 import { sendEmailResult } from "@/lib/email";
 import { formatDateOnly } from "@/lib/format";
+import { moduleViewersWhere } from "@/lib/band-profiles";
 import { prisma } from "@/lib/prisma";
 import { recurrenceDescription, rehearsalInviteEmail, weekdayName } from "@/lib/rehearsals";
 
@@ -34,7 +35,14 @@ export async function notifyRehearsalCreated({
   const [band, members] = await Promise.all([
     prisma.band.findUnique({ where: { id: bandId }, select: { name: true } }),
     prisma.bandMember.findMany({
-      where: { bandId, userId: { not: null }, NOT: { userId: creatorUserId }, user: { disabledAt: null } },
+      where: {
+        bandId,
+        userId: { not: null },
+        NOT: { userId: creatorUserId },
+        user: { disabledAt: null },
+        // Só quem vê ensaios (perfil de acesso com o módulo Administrativo).
+        ...moduleViewersWhere("administrativo"),
+      },
       select: { user: { select: { email: true } } },
     }),
   ]);

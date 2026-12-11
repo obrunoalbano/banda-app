@@ -10,7 +10,7 @@ import {
   type VenuePrefill,
 } from "@/lib/deals";
 import { prisma } from "@/lib/prisma";
-import { requireBandEditor } from "@/lib/session";
+import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -54,7 +54,7 @@ async function loadDeal(bandId: string, dealId: string) {
 
 export default async function NovaCasaPage({ searchParams }: PageProps) {
   const dealId = (await searchParams).negociacao;
-  const { bandId } = await requireBandEditor("/casas");
+  const { bandId } = await requireBandModule("administrativo", "edit", "/casas");
   const deal = dealId ? await loadDeal(bandId, dealId) : null;
   const usable = deal && canAddToVenues(deal);
 

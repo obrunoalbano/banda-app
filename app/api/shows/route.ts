@@ -91,4 +91,4 @@ export const POST = withBand(async (request, { bandId, userId }) => {
     });
   }
   return NextResponse.json(show, { status: 201 });
-});
+}, "administrativo");

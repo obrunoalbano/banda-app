@@ -124,10 +124,10 @@ export const PATCH = withBand<Params>(async (request, { bandId, userId, params: 
     });
   }
   return NextResponse.json(show);
-});
+}, "administrativo");
 
 export const DELETE = withBand<Params>(async (_request, { bandId, params: { id } }) => {
   const { count } = await prisma.show.deleteMany({ where: { id, bandId } });
   if (count === 0) return jsonError(404, "Show não encontrado");
   return NextResponse.json({ ok: true });
-});
+}, "administrativo");

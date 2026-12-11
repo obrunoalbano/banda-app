@@ -2,6 +2,7 @@ import { DashboardShell } from "@/components/DashboardShell";
 import { LogoutButton } from "@/components/LogoutButton";
 import { BAND_ROLE_SHORT } from "@/lib/band-roles";
 import { getNotificationSummary } from "@/lib/notification-query";
+import { canAccess } from "@/lib/permissions";
 import { pendingRehearsalCount } from "@/lib/rehearsal-query";
 import { todayDateOnly } from "@/lib/shows";
 import { getBandContext, getMemberships, getSession } from "@/lib/session";
@@ -12,7 +13,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Ensaios sem resposta do usuário (selo no menu). Falha aqui não pode derrubar o app inteiro.
   const userId = "reason" in ctx ? (session?.user?.role === "user" ? session.user.id : null) : ctx.userId;
   const [pendingRehearsals, summary] = await Promise.all([
-    "reason" in ctx ? 0 : pendingRehearsalCount(ctx.bandId, ctx.userId, todayDateOnly()).catch(() => 0),
+    "reason" in ctx || !canAccess(ctx.access, "administrativo")
+      ? 0
+      : pendingRehearsalCount(ctx.bandId, ctx.userId, todayDateOnly()).catch(() => 0),
     // Sino do header (todas as bandas da pessoa).
     userId ? getNotificationSummary(userId).catch(() => null) : null,
   ]);
@@ -36,8 +39,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
       ? null
       : {
           name: ctx.bandName,
-          roleLabel: BAND_ROLE_SHORT[ctx.role],
-          canEdit: ctx.canEdit,
+          roleLabel: ctx.profileName ?? BAND_ROLE_SHORT[ctx.role],
+          isAdmin: ctx.isAdmin,
+          access: ctx.access,
           badges: pendingRehearsals ? { "/ensaios": pendingRehearsals } : undefined,
         };
 

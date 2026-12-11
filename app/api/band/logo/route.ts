@@ -32,9 +32,9 @@ export const POST = withBand(async (request, { bandId }) => {
     select: { updatedAt: true },
   });
   return NextResponse.json({ updatedAt: logo.updatedAt.toISOString(), width, height });
-});
+}, "configuracoes");
 
 export const DELETE = withBand(async (_request, { bandId }) => {
   await prisma.bandLogo.deleteMany({ where: { bandId } });
   return NextResponse.json({ ok: true });
-});
+}, "configuracoes");

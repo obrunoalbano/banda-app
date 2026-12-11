@@ -6,7 +6,7 @@ import { DetailItem, DetailList } from "@/components/ui/DetailList";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass } from "@/components/ui/styles";
 import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
-import { BAND_ROLE_SHORT, BAND_ROLE_TONES } from "@/lib/band-roles";
+import { BAND_ROLE_TONES, accessLabel } from "@/lib/band-roles";
 import { formatDateTimeShort } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { requireAdminId } from "@/lib/session";
@@ -33,7 +33,7 @@ export default async function AdminContaDetalhePage({ params }: PageProps) {
       mustChangePassword: true,
       memberships: {
         orderBy: { joinedAt: "asc" },
-        select: { id: true, role: true, band: { select: { id: true, name: true, disabledAt: true } } },
+        select: { id: true, role: true, profile: { select: { name: true } }, band: { select: { id: true, name: true, disabledAt: true } } },
       },
     },
   });
@@ -73,7 +73,7 @@ export default async function AdminContaDetalhePage({ params }: PageProps) {
                 </RowLink>
               </Td>
               <Td label="Acesso">
-                <Badge tone={BAND_ROLE_TONES[m.role]}>{BAND_ROLE_SHORT[m.role]}</Badge>
+                <Badge tone={BAND_ROLE_TONES[m.role]}>{accessLabel(m.role, m.profile?.name)}</Badge>
               </Td>
               <Td label="Situação">
                 {m.band.disabledAt ? (

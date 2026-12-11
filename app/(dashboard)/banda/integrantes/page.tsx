@@ -7,11 +7,12 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass } from "@/components/ui/styles";
 import { Table, Td, Tr } from "@/components/ui/Table";
 import { bandLinkUrl } from "@/lib/band-link";
-import { BAND_ROLE_SHORT, BAND_ROLE_TONES } from "@/lib/band-roles";
+import { listBandProfiles } from "@/lib/band-profiles";
+import { BAND_ROLE_TONES, accessLabel } from "@/lib/band-roles";
 import { lastAdminBlock, memberStatus } from "@/lib/members";
 import { prisma } from "@/lib/prisma";
 import { getPublicBaseUrl } from "@/lib/public-base-url";
-import { requireBandContext } from "@/lib/session";
+import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Integrantes" };
@@ -23,7 +24,8 @@ const STATUS = {
 } as const;
 
 export default async function IntegrantesPage() {
-  const { bandId, userId, canEdit } = await requireBandContext();
+  // Lista: quem vê Configurações. Gerenciar (convidar, mudar acesso, remover, link): só administradores.
+  const { bandId, userId, isAdmin: canEdit } = await requireBandModule("configuracoes");
   const members = await prisma.bandMember.findMany({
     where: { bandId },
     orderBy: [{ role: "asc" }, { name: "asc" }],
@@ -32,15 +34,23 @@ export default async function IntegrantesPage() {
       name: true,
       email: true,
       role: true,
+      profileId: true,
+      profile: { select: { name: true } },
       userId: true,
       inviteExpiresAt: true,
       user: { select: { name: true, email: true } },
     },
   });
   const now = new Date();
-  const link = canEdit
-    ? await prisma.band.findUnique({ where: { id: bandId }, select: { inviteLinkNonce: true, inviteLinkRole: true } })
-    : null;
+  const [link, profiles] = canEdit
+    ? await Promise.all([
+        prisma.band.findUnique({
+          where: { id: bandId },
+          select: { inviteLinkNonce: true, inviteLinkRole: true, inviteLinkProfileId: true },
+        }),
+        listBandProfiles(bandId),
+      ])
+    : [null, []];
   const linkUrl = link?.inviteLinkNonce ? bandLinkUrl(await getPublicBaseUrl(), link.inviteLinkNonce) : null;
 
   return (
@@ -79,7 +89,7 @@ export default async function IntegrantesPage() {
                 </Td>
                 <Td label="Email">{m.user?.email ?? m.email}</Td>
                 <Td label="Acesso">
-                  <Badge tone={BAND_ROLE_TONES[m.role]}>{BAND_ROLE_SHORT[m.role]}</Badge>
+                  <Badge tone={BAND_ROLE_TONES[m.role]}>{accessLabel(m.role, m.profile?.name)}</Badge>
                 </Td>
                 <Td label="Situação">
                   <Badge tone={STATUS[status].tone}>{STATUS[status].label}</Badge>
@@ -92,8 +102,10 @@ export default async function IntegrantesPage() {
                         name: m.user?.name ?? m.name,
                         email: m.email,
                         role: m.role,
+                        profileId: m.profileId,
                         pending: !m.userId,
                       }}
+                      profiles={profiles}
                       isSelf={isSelf}
                       blockReason={lastAdminBlock(members, m, {
                         type: "remove",
@@ -111,7 +123,12 @@ export default async function IntegrantesPage() {
             title="Link de convite da banda"
             description="Um link só para mandar no grupo da banda: cada pessoa cria a conta (ou entra) e já vira integrante."
           >
-            <BandInviteLinkPanel url={linkUrl} role={link.inviteLinkRole} />
+            <BandInviteLinkPanel
+              url={linkUrl}
+              role={link.inviteLinkRole}
+              profileId={link.inviteLinkProfileId}
+              profiles={profiles}
+            />
           </Card>
         ) : null}
 
@@ -120,7 +137,7 @@ export default async function IntegrantesPage() {
             title="Adicionar integrante"
             description="Informe o email que a pessoa usa (ou vai usar) para entrar no app."
           >
-            <AddMemberForm />
+            <AddMemberForm profiles={profiles} />
           </Card>
         ) : null}
       </div>

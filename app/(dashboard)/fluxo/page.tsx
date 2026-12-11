@@ -8,7 +8,8 @@ import { containerWideClass, linkClass } from "@/components/ui/styles";
 import { DEAL_COLUMN_LIMIT, DEAL_STEPS } from "@/lib/deals";
 import { formatDateTimeShort, formatMonthYear, formatRelative } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
-import { requireBandContext } from "@/lib/session";
+import { canAccess } from "@/lib/permissions";
+import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -60,7 +61,8 @@ const dealSelect = {
 } as const;
 
 export default async function FluxoPage() {
-  const { bandId, canEdit } = await requireBandContext();
+  const { bandId, access } = await requireBandModule("marketing");
+  const canEdit = canAccess(access, "marketing", "edit");
 
   const [counts, ...columns] = await Promise.all([
     prisma.deal.groupBy({

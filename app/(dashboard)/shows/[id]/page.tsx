@@ -21,7 +21,8 @@ import { containerClass, linkClass } from "@/components/ui/styles";
 import { formatDateOnly, formatDateOnlyLong } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
-import { requireBandContext } from "@/lib/session";
+import { canAccess } from "@/lib/permissions";
+import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -31,7 +32,11 @@ import { notFound } from "next/navigation";
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function ShowDetalhePage({ params }: PageProps) {
-  const { bandId, bandName, canEdit } = await requireBandContext();
+  const { bandId, bandName, access } = await requireBandModule("administrativo");
+  const canEdit = canAccess(access, "administrativo", "edit");
+  // Lançamentos do show são do módulo Financeiro (o cachê é do show e aparece para quem vê Shows).
+  const canSeeFinance = canAccess(access, "financeiro");
+  const canEditFinance = canAccess(access, "financeiro", "edit");
   const logoUrl = await getBandLogoUrl(bandId);
   const { id } = await params;
   const show = await prisma.show.findFirst({
@@ -178,83 +183,87 @@ export default async function ShowDetalhePage({ params }: PageProps) {
         </section>
       ) : null}
 
-      <Card
-        title="Financeiro do show"
-        description="Despesas e receitas extras deste show. O resultado entra na visão geral do Financeiro."
-        className="mt-8"
-        actions={
-          canEdit ? (
-            <>
-              <ButtonLink
-                href={`/financeiro/lancamentos/nova?showId=${show.id}&tipo=RECEITA`}
-                variant="secondary"
-                size="sm"
-                icon={AddIcon}
-              >
-                Receita
-              </ButtonLink>
-              <ButtonLink
-                href={`/financeiro/lancamentos/nova?showId=${show.id}&tipo=DESPESA`}
-                variant="secondary"
-                size="sm"
-                icon={AddIcon}
-              >
-                Despesa
-              </ButtonLink>
-            </>
-          ) : null
-        }
-      >
-        {entries.length === 0 ? (
-          <p className="text-sm text-fg-muted">
-            Nenhuma despesa lançada. Adicione transporte, som, freelancer… para ver quanto o show rendeu de verdade.
-          </p>
-        ) : (
-          <Table
-            caption="Lançamentos do show"
-            headers={[{ label: "Descrição" }, { label: "Categoria" }, { label: "Valor" }, { label: "Situação" }]}
-          >
-            {entries.map((e) => (
-              <Tr key={e.id}>
-                <Td label="Descrição" strong>
-                  {canEdit ? (
-                    <RowLink href={`/financeiro/lancamentos/${e.id}/editar`}>{e.description}</RowLink>
-                  ) : (
-                    e.description
-                  )}
-                </Td>
-                <Td label="Categoria">
-                  {FINANCE_TYPE_LABELS[e.type]} · {FINANCE_CATEGORY_LABELS[e.category]}
-                </Td>
-                <Td label="Valor" numeric>
-                  <span className={`whitespace-nowrap ${e.type === "DESPESA" ? "text-danger-fg" : "text-success-fg"}`}>
-                    {e.type === "DESPESA" ? "−" : "+"} {formatCents(e.amountCents)}
-                  </span>
-                </Td>
-                <Td label="Situação">
-                  <FinanceEntryStatusBadge status={entryStatus(e, today)} />
-                </Td>
-              </Tr>
-            ))}
-          </Table>
-        )}
-        <dl className="mt-4 flex flex-wrap items-baseline justify-end gap-x-6 gap-y-1 border-t border-line pt-4 text-sm">
-          <div className="flex gap-2">
-            <dt className="text-fg-muted">Cachê</dt>
-            <dd className="tabular text-fg">
-              {show.cancelledAt ? "— (cancelado)" : formatCents(show.cacheCents ?? 0)}
-            </dd>
-          </div>
-          <div className="flex gap-2">
-            <dt className="font-medium text-fg">Resultado</dt>
-            <dd
-              className={`tabular font-semibold ${showResultCents(show, entries) < 0 ? "text-danger-fg" : "text-fg"}`}
+      {canSeeFinance ? (
+        <Card
+          title="Financeiro do show"
+          description="Despesas e receitas extras deste show. O resultado entra na visão geral do Financeiro."
+          className="mt-8"
+          actions={
+            canEditFinance ? (
+              <>
+                <ButtonLink
+                  href={`/financeiro/lancamentos/nova?showId=${show.id}&tipo=RECEITA`}
+                  variant="secondary"
+                  size="sm"
+                  icon={AddIcon}
+                >
+                  Receita
+                </ButtonLink>
+                <ButtonLink
+                  href={`/financeiro/lancamentos/nova?showId=${show.id}&tipo=DESPESA`}
+                  variant="secondary"
+                  size="sm"
+                  icon={AddIcon}
+                >
+                  Despesa
+                </ButtonLink>
+              </>
+            ) : null
+          }
+        >
+          {entries.length === 0 ? (
+            <p className="text-sm text-fg-muted">
+              Nenhuma despesa lançada. Adicione transporte, som, freelancer… para ver quanto o show rendeu de verdade.
+            </p>
+          ) : (
+            <Table
+              caption="Lançamentos do show"
+              headers={[{ label: "Descrição" }, { label: "Categoria" }, { label: "Valor" }, { label: "Situação" }]}
             >
-              {formatCents(showResultCents(show, entries))}
-            </dd>
-          </div>
-        </dl>
-      </Card>
+              {entries.map((e) => (
+                <Tr key={e.id}>
+                  <Td label="Descrição" strong>
+                    {canEditFinance ? (
+                      <RowLink href={`/financeiro/lancamentos/${e.id}/editar`}>{e.description}</RowLink>
+                    ) : (
+                      e.description
+                    )}
+                  </Td>
+                  <Td label="Categoria">
+                    {FINANCE_TYPE_LABELS[e.type]} · {FINANCE_CATEGORY_LABELS[e.category]}
+                  </Td>
+                  <Td label="Valor" numeric>
+                    <span
+                      className={`whitespace-nowrap ${e.type === "DESPESA" ? "text-danger-fg" : "text-success-fg"}`}
+                    >
+                      {e.type === "DESPESA" ? "−" : "+"} {formatCents(e.amountCents)}
+                    </span>
+                  </Td>
+                  <Td label="Situação">
+                    <FinanceEntryStatusBadge status={entryStatus(e, today)} />
+                  </Td>
+                </Tr>
+              ))}
+            </Table>
+          )}
+          <dl className="mt-4 flex flex-wrap items-baseline justify-end gap-x-6 gap-y-1 border-t border-line pt-4 text-sm">
+            <div className="flex gap-2">
+              <dt className="text-fg-muted">Cachê</dt>
+              <dd className="tabular text-fg">
+                {show.cancelledAt ? "— (cancelado)" : formatCents(show.cacheCents ?? 0)}
+              </dd>
+            </div>
+            <div className="flex gap-2">
+              <dt className="font-medium text-fg">Resultado</dt>
+              <dd
+                className={`tabular font-semibold ${showResultCents(show, entries) < 0 ? "text-danger-fg" : "text-fg"}`}
+              >
+                {formatCents(showResultCents(show, entries))}
+              </dd>
+            </div>
+          </dl>
+        </Card>
+      ) : null}
 
       {canEdit ? (
         <DangerZone

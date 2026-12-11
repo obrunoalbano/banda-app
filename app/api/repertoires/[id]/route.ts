@@ -59,7 +59,7 @@ export const PATCH = withBand<{ id: string }>(async (request, { bandId, params: 
   );
   if (!updated) return jsonError(404, "Repertório não encontrado");
   return NextResponse.json({ id });
-});
+}, "administrativo");
 
 /** Exclui o repertório (os ensaios que o usavam ficam sem repertório). */
 export const DELETE = withBand<{ id: string }>(async (_request, { bandId, params: { id } }) => {
@@ -68,4 +68,4 @@ export const DELETE = withBand<{ id: string }>(async (_request, { bandId, params
   });
   if (count === 0) return jsonError(404, "Repertório não encontrado");
   return NextResponse.json({ id });
-});
+}, "administrativo");

@@ -22,7 +22,8 @@ import { entryMoneySelect, fetchPeriodMoney, financeYears, showLabel, showMoneyS
 import { formatDateOnly, monthLabel } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
-import { requireBandContext } from "@/lib/session";
+import { canAccess } from "@/lib/permissions";
+import { requireBandModule } from "@/lib/session";
 import { todayDateOnly } from "@/lib/shows";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -120,7 +121,8 @@ function ReceivableTable({ caption, rows, empty }: { caption: string; rows: Rece
 }
 
 export default async function FinanceiroPage({ searchParams }: PageProps) {
-  const { bandId, canEdit } = await requireBandContext();
+  const { bandId, access } = await requireBandModule("financeiro");
+  const canEdit = canAccess(access, "financeiro", "edit");
   const today = todayDateOnly();
   const period = parseFinancePeriod(await searchParams, today);
 

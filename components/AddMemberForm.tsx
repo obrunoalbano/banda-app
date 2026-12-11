@@ -6,8 +6,8 @@ import { CodeBlock } from "@/components/ui/CodeBlock";
 import { SelectField, TextField } from "@/components/ui/fields";
 import { InviteIcon } from "@/components/ui/icons";
 import { useJsonSubmit } from "@/hooks/useJsonSubmit";
-import type { BandRole } from "@/app/generated/prisma/enums";
-import { BAND_ROLE_OPTIONS } from "@/lib/band-roles";
+import { accessOptions } from "@/lib/band-roles";
+import { parseAccessChoice } from "@/lib/permissions";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -43,11 +43,11 @@ export function InviteResultAlert({ result, email }: { result: InviteResult; ema
   );
 }
 
-/** Administrador adiciona integrante (nome, email, papel). */
-export function AddMemberForm() {
+/** Administrador adiciona integrante (nome, email, acesso: papel ou perfil). */
+export function AddMemberForm({ profiles }: { profiles: { id: string; name: string }[] }) {
   const router = useRouter();
   const { submit, loading, error } = useJsonSubmit();
-  const empty = { name: "", email: "", role: "VIEWER" as BandRole };
+  const empty = { name: "", email: "", access: "VIEWER" };
   const [form, setForm] = useState(empty);
   const [result, setResult] = useState<{ result: InviteResult; email: string } | null>(null);
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
@@ -55,7 +55,8 @@ export function AddMemberForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setResult(null);
-    const data = await submit<InviteResult>("/api/band/members", "POST", form, "Não foi possível adicionar.");
+    const body = { name: form.name, email: form.email, ...parseAccessChoice(form.access) };
+    const data = await submit<InviteResult>("/api/band/members", "POST", body, "Não foi possível adicionar.");
     if (!data) return;
     setResult({ result: data, email: form.email.trim().toLowerCase() });
     setForm(empty);
@@ -84,11 +85,11 @@ export function AddMemberForm() {
         <SelectField
           label="Acesso"
           className="sm:col-span-2"
-          value={form.role}
-          onChange={(e) => set({ role: e.target.value as BandRole })}
-          hint="Administrador cria, altera e exclui tudo (inclusive integrantes). Visualizador só consulta."
+          value={form.access}
+          onChange={(e) => set({ access: e.target.value })}
+          hint="Administrador cria, altera e exclui tudo (inclusive integrantes). Visualizador só consulta. Perfis limitam o acesso por módulo (Minha banda → Perfis de acesso)."
         >
-          {BAND_ROLE_OPTIONS.map((o) => (
+          {accessOptions(profiles).map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>

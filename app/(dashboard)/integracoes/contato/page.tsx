@@ -5,7 +5,7 @@ import { containerClass } from "@/components/ui/styles";
 import { formatRelative } from "@/lib/format";
 import { getPublicBaseUrl } from "@/lib/public-base-url";
 import { prisma } from "@/lib/prisma";
-import { requireBandEditor } from "@/lib/session";
+import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Contatos · Integrações" };
 const DAY_MS = 24 * 60 * 60_000;
 
 export default async function IntegracaoContatoPage() {
-  const { bandId } = await requireBandEditor("/casas");
+  const { bandId } = await requireBandModule("configuracoes", "edit");
   const now = new Date();
   const [band, lastLead, last30Days, baseUrl] = await Promise.all([
     prisma.band.findUnique({

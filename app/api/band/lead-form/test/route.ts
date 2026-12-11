@@ -23,4 +23,4 @@ export const POST = withBand(async (_request, { bandId }) => {
     select: { id: true },
   });
   return NextResponse.json(lead, { status: 201 });
-});
+}, "configuracoes");

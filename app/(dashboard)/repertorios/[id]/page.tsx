@@ -10,7 +10,8 @@ import { Badge } from "@/components/ui/Badge";
 import { containerClass, linkClass } from "@/components/ui/styles";
 import { formatDuration } from "@/lib/spotify";
 import { prisma } from "@/lib/prisma";
-import { requireBandContext } from "@/lib/session";
+import { canAccess } from "@/lib/permissions";
+import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -20,7 +21,8 @@ export const metadata: Metadata = { title: "Repertório" };
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function RepertorioPage({ params }: PageProps) {
-  const { bandId, bandName, canEdit } = await requireBandContext();
+  const { bandId, bandName, access } = await requireBandModule("administrativo");
+  const canEdit = canAccess(access, "administrativo", "edit");
   const logoUrl = await getBandLogoUrl(bandId);
   const { id } = await params;
   const repertoire = await prisma.repertoire.findFirst({

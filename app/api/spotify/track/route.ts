@@ -22,4 +22,4 @@ export const POST = withBand(async (request, { bandId }) => {
   } catch {
     return jsonError(502, "Não foi possível falar com o Spotify agora. Preencha os dados à mão.");
   }
-});
+}, "administrativo");
