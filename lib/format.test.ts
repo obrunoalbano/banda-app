@@ -5,6 +5,8 @@ import {
   formatMonthYear,
   formatRelative,
   formatDateOnly,
+  formatDateOnlyLong,
+  formatDateOnlyWeekday,
   formatDateTimeShort,
   initials,
   instagramHref,
@@ -16,6 +18,11 @@ import {
 describe("datas", () => {
   it("data pura (UTC 00:00) não volta um dia", () => {
     expect(formatDateOnly(new Date(Date.UTC(2026, 11, 15)))).toBe("15/12/2026");
+  });
+  it("data pura com dia da semana e por extenso", () => {
+    const d = new Date(Date.UTC(2026, 11, 15));
+    expect(formatDateOnlyWeekday(d)).toBe("ter, 15/12/2026");
+    expect(formatDateOnlyLong(d)).toBe("terça-feira, 15 de dezembro de 2026");
   });
   it("timestamp é exibido no fuso de São Paulo", () => {
     // 02:30 UTC = 23:30 do dia anterior em São Paulo (UTC-3)
@@ -56,7 +63,6 @@ describe("links", () => {
     expect(instagramHref("nome com espaço")).toBeNull();
   });
 });
-
 
 describe("dateParts (bloco de data da agenda)", () => {
   it("partes em pt-BR sem ponto final", () => {

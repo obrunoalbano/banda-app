@@ -7,8 +7,8 @@ import { FilterBar, FilterField } from "@/components/ui/FilterBar";
 import { AddIcon, BandIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination, pageArgs, parsePage } from "@/components/ui/Pagination";
-import { containerClass, inputSmClass, linkClass, rowLinkClass } from "@/components/ui/styles";
-import { Table, Td, Tr } from "@/components/ui/Table";
+import { containerClass, inputSmClass, linkClass } from "@/components/ui/styles";
+import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { formatDateOnly } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { requireAdminId } from "@/lib/session";
@@ -116,9 +116,9 @@ export default async function AdminBandasPage({ searchParams }: PageProps) {
             {bands.map((b) => (
               <Tr key={b.id}>
                 <Td label="Nome" strong>
-                  <Link href={`/admin/usuarios/bandas/${b.id}`} className={rowLinkClass}>
+                  <RowLink href={`/admin/usuarios/bandas/${b.id}`}>
                     {b.name}
-                  </Link>
+                  </RowLink>
                 </Td>
                 <Td label="Administradores">{b.members.map((m) => m.email).join(", ")}</Td>
                 <Td label="Integrantes" numeric>
@@ -130,8 +130,8 @@ export default async function AdminBandasPage({ searchParams }: PageProps) {
                 <Td label="Situação">
                   <AccountStatus disabled={!!b.disabledAt} provisional={false} />
                 </Td>
-                <Td label="Ações" align="right">
-                  <Link href={`/admin/usuarios/bandas/${b.id}`} className={linkClass}>
+                <Td label="Ações" align="right" cardHidden>
+                  <Link href={`/admin/usuarios/bandas/${b.id}`} className={linkClass} tabIndex={-1}>
                     Detalhes
                   </Link>
                 </Td>

@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
+import { DangerZone } from "@/components/ui/DangerZone";
 import { DetailItem, DetailList } from "@/components/ui/DetailList";
 import { EditIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -113,16 +114,9 @@ export default async function EnsaioPage({ params, searchParams }: PageProps) {
         back={{ href: "/ensaios", label: "Voltar à listagem" }}
         actions={
           canEdit ? (
-            <>
-              <ButtonLink href={`/ensaios/${rehearsal.id}/editar`} icon={EditIcon}>
-                Alterar
-              </ButtonLink>
-              <ConfirmDeleteButton
-                endpoint={`/api/rehearsals/${rehearsal.id}`}
-                redirectTo="/ensaios"
-                itemLabel={`o ensaio "${rehearsal.name}"${recurring ? " e todas as datas dele" : ""}`}
-              />
-            </>
+            <ButtonLink href={`/ensaios/${rehearsal.id}/editar`} icon={EditIcon}>
+              Alterar
+            </ButtonLink>
           ) : null
         }
       >
@@ -239,6 +233,18 @@ export default async function EnsaioPage({ params, searchParams }: PageProps) {
             }}
           />
         </section>
+      ) : null}
+      {canEdit ? (
+        <DangerZone
+          title="Remover ensaio"
+          description="As respostas de presença e as marcações das músicas também são removidas. Esta ação não pode ser desfeita."
+        >
+          <ConfirmDeleteButton
+            endpoint={`/api/rehearsals/${rehearsal.id}`}
+            redirectTo="/ensaios"
+            itemLabel={`o ensaio "${rehearsal.name}"${recurring ? " e todas as datas dele" : ""}`}
+          />
+        </DangerZone>
       ) : null}
     </div>
   );

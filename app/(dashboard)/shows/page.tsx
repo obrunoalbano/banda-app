@@ -6,10 +6,11 @@ import { Pagination, pageArgs, parsePage } from "@/components/ui/Pagination";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { AddIcon, ShowIcon } from "@/components/ui/icons";
-import { containerClass, linkClass, rowLinkClass } from "@/components/ui/styles";
-import { Table, Td, Tr } from "@/components/ui/Table";
+import { SegmentedLinks } from "@/components/ui/SegmentedLinks";
+import { containerClass, linkClass } from "@/components/ui/styles";
+import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { isShowOverdue } from "@/lib/finance";
-import { formatDateOnly, monthLabel } from "@/lib/format";
+import { formatDateOnlyWeekday } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import { requireBandContext } from "@/lib/session";
@@ -33,6 +34,7 @@ type PageProps = {
     ano?: string;
     mes?: string;
     pagina?: string;
+    quando?: string;
   }>;
 };
 
@@ -62,6 +64,8 @@ export default async function ShowsPage({ searchParams }: PageProps) {
   const anoNum = /^\d{4}$/.test(anoRaw) ? Number.parseInt(anoRaw, 10) : null;
   const mesNum = parseMesQuery(sp.mes);
   const page = parsePage(sp.pagina);
+  // Sem filtro de período: "Próximos" (padrão, do mais perto para o mais longe) ou "Anteriores" (mais recente primeiro).
+  const quando = sp.quando === "anteriores" ? "anteriores" : "proximos";
 
   const [venues, yearMonths] = await Promise.all([
     prisma.venue.findMany({
@@ -81,18 +85,6 @@ export default async function ShowsPage({ searchParams }: PageProps) {
       ? mesNum
       : null;
 
-  const yearOptions = [
-    { value: "", label: "Todos os anos" },
-    ...years.map((y) => ({ value: String(y), label: String(y) })),
-  ];
-  const monthOptions = [
-    { value: "", label: "Todos os meses" },
-    ...(effectiveAno === null ? [] : (monthsByYear.get(effectiveAno) ?? [])).map((m) => ({
-      value: padMonth(m),
-      label: monthLabel(m),
-    })),
-  ];
-
   const dateWhere =
     effectiveAno === null
       ? undefined
@@ -108,12 +100,16 @@ export default async function ShowsPage({ searchParams }: PageProps) {
     mes: padMonth(now.month),
   });
 
-  const where = {
+  const baseWhere = {
     bandId,
     ...(casaIdFilter ? { venueId: casaIdFilter } : {}),
-    ...(dateWhere ? { date: dateWhere } : {}),
   };
-  const [filteredTotal, shows] = hasShows
+  const upcomingWhere = { ...baseWhere, date: { gte: today } };
+  const pastWhere = { ...baseWhere, date: { lt: today } };
+  const where = dateWhere ? { ...baseWhere, date: dateWhere } : quando === "anteriores" ? pastWhere : upcomingWhere;
+  const newestFirst = !dateWhere && quando === "anteriores";
+
+  const [filteredTotal, shows, upcomingCount, pastCount] = hasShows
     ? await Promise.all([
         prisma.show.count({ where }),
         prisma.show.findMany({
@@ -130,11 +126,13 @@ export default async function ShowsPage({ searchParams }: PageProps) {
             privateState: true,
             venue: { select: { name: true, city: true, state: true } },
           },
-          orderBy: [{ date: "desc" }, { time: "desc" }],
+          orderBy: newestFirst ? [{ date: "desc" }, { time: "desc" }] : [{ date: "asc" }, { time: "asc" }],
           ...pageArgs(page),
         }),
+        dateWhere ? null : prisma.show.count({ where: upcomingWhere }),
+        dateWhere ? null : prisma.show.count({ where: pastWhere }),
       ])
-    : [0, []];
+    : [0, [], null, null];
 
   const defaultAno = effectiveAno !== null ? String(effectiveAno) : "";
   const defaultMes = effectiveMes !== null ? padMonth(effectiveMes) : "";
@@ -142,13 +140,21 @@ export default async function ShowsPage({ searchParams }: PageProps) {
     ...(casaIdFilter && { casaId: casaIdFilter }),
     ...(defaultAno && { ano: defaultAno }),
     ...(defaultMes && { mes: defaultMes }),
+    ...(!dateWhere && quando === "anteriores" && { quando }),
+  };
+  const quandoHref = (q: "proximos" | "anteriores") => {
+    const params = new URLSearchParams({
+      ...(casaIdFilter && { casaId: casaIdFilter }),
+      ...(q === "anteriores" && { quando: q }),
+    });
+    return params.size ? `/shows?${params}` : "/shows";
   };
 
   return (
     <div className={containerClass}>
       <PageHeader
         title="Shows"
-        description="Por padrão lista todos os shows. Ano e mês listam só períodos com cadastro."
+        description="Os próximos shows aparecem primeiro. Para ver um mês ou ano inteiro, use os filtros."
         actions={
           canEdit ? (
             <ButtonLink href="/shows/nova" icon={AddIcon}>
@@ -162,14 +168,34 @@ export default async function ShowsPage({ searchParams }: PageProps) {
         <ShowsFilterForm
           key={`${casaIdFilter}-${defaultAno}-${defaultMes}`}
           venues={venues}
-          yearOptions={yearOptions}
-          monthOptions={monthOptions}
+          years={years}
+          monthsByYear={Object.fromEntries(monthsByYear)}
           defaultVenueId={casaIdFilter}
           defaultAno={defaultAno}
           defaultMes={defaultMes}
           mesShortcutHref={`/shows?${shortcutParams.toString()}`}
         />
       )}
+
+      {hasShows && !dateWhere ? (
+        <SegmentedLinks
+          label="Período dos shows"
+          options={[
+            {
+              href: quandoHref("proximos"),
+              label: "Próximos",
+              count: upcomingCount ?? 0,
+              current: quando === "proximos",
+            },
+            {
+              href: quandoHref("anteriores"),
+              label: "Anteriores",
+              count: pastCount ?? 0,
+              current: quando === "anteriores",
+            },
+          ]}
+        />
+      ) : null}
 
       {!hasShows ? (
         <EmptyState
@@ -186,56 +212,64 @@ export default async function ShowsPage({ searchParams }: PageProps) {
               : undefined
           }
         />
+      ) : shows.length === 0 && !dateWhere && !casaIdFilter && quando === "proximos" ? (
+        <EmptyState
+          icon={ShowIcon}
+          title="Nenhum show marcado daqui para frente"
+          description="Os shows que já aconteceram estão em Anteriores."
+          action={
+            canEdit
+              ? { href: "/shows/nova", label: "Cadastrar show", primary: true }
+              : { href: quandoHref("anteriores"), label: "Ver anteriores" }
+          }
+        />
       ) : shows.length === 0 ? (
         <EmptyState title="Nenhum show corresponde aos filtros" action={{ href: "/shows", label: "Limpar filtros" }} />
       ) : (
         <>
           <Table
-            caption="Shows cadastrados"
+            caption="Shows"
             headers={[
+              { label: "Data" },
               { label: "Casa" },
               { label: "Cidade" },
-              { label: "UF" },
               { label: "Cachê" },
-              { label: "Data" },
-              { label: "Horário" },
               { label: "Pagamento" },
               { label: "Ações", align: "right" },
             ]}
           >
-            {shows.map((show) => (
-              <Tr key={show.id}>
-                <Td label="Casa" strong>
-                  <Link href={`/shows/${show.id}`} className={rowLinkClass}>
-                    {show.venue?.name ?? "Evento Particular"}
-                  </Link>
-                  {show.cancelledAt ? (
-                    <span className="ml-2 align-middle">
-                      <Badge tone="danger">Cancelado</Badge>
-                    </span>
-                  ) : null}
-                </Td>
-                <Td label="Cidade">{show.venue?.city ?? show.privateCity}</Td>
-                <Td label="UF">{show.venue?.state ?? show.privateState}</Td>
-                <Td label="Cachê" numeric>
-                  {formatCents(show.cacheCents)}
-                </Td>
-                <Td label="Data" numeric>
-                  {formatDateOnly(show.date)}
-                </Td>
-                <Td label="Horário" numeric>
-                  {show.time}
-                </Td>
-                <Td label="Pagamento">
-                  <ShowPaymentBadge status={show.paymentStatus} overdue={isShowOverdue(show, today)} />
-                </Td>
-                <Td label="Ações" align="right">
-                  <Link href={`/shows/${show.id}`} className={linkClass}>
-                    Detalhes
-                  </Link>
-                </Td>
-              </Tr>
-            ))}
+            {shows.map((show) => {
+              const city = show.venue?.city ?? show.privateCity;
+              const state = show.venue?.state ?? show.privateState;
+              return (
+                <Tr key={show.id}>
+                  <Td label="Data" strong numeric>
+                    <span className="whitespace-nowrap">{formatDateOnlyWeekday(show.date)}</span>
+                    <span className="font-normal text-fg-muted"> · {show.time}</span>
+                  </Td>
+                  <Td label="Casa" strong>
+                    <RowLink href={`/shows/${show.id}`}>{show.venue?.name ?? "Evento Particular"}</RowLink>
+                    {show.cancelledAt ? (
+                      <span className="ml-2 align-middle">
+                        <Badge tone="danger">Cancelado</Badge>
+                      </span>
+                    ) : null}
+                  </Td>
+                  <Td label="Cidade">{city ? `${city}${state ? `/${state}` : ""}` : null}</Td>
+                  <Td label="Cachê" numeric>
+                    {formatCents(show.cacheCents)}
+                  </Td>
+                  <Td label="Pagamento">
+                    <ShowPaymentBadge status={show.paymentStatus} overdue={isShowOverdue(show, today)} />
+                  </Td>
+                  <Td label="Ações" align="right" cardHidden>
+                    <Link href={`/shows/${show.id}`} className={linkClass} tabIndex={-1}>
+                      Detalhes
+                    </Link>
+                  </Td>
+                </Tr>
+              );
+            })}
           </Table>
           <Pagination page={page} total={filteredTotal} basePath="/shows" searchParams={filterParams} />
         </>

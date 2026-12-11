@@ -6,8 +6,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination, pageArgs, parsePage } from "@/components/ui/Pagination";
 import { ButtonLink } from "@/components/ui/Button";
 import { AddIcon, VenueIcon } from "@/components/ui/icons";
-import { containerClass, linkClass, rowLinkClass } from "@/components/ui/styles";
-import { Table, Td, Tr } from "@/components/ui/Table";
+import { containerClass, linkClass } from "@/components/ui/styles";
+import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import { requireBandContext } from "@/lib/session";
@@ -116,7 +116,6 @@ export default async function CasasPage({ searchParams }: PageProps) {
             headers={[
               { label: "Nome" },
               { label: "Cidade" },
-              { label: "UF" },
               { label: "Cachê ref." },
               { label: "Status" },
               { label: "Ações", align: "right" },
@@ -125,20 +124,17 @@ export default async function CasasPage({ searchParams }: PageProps) {
             {venues.map((v) => (
               <Tr key={v.id}>
                 <Td label="Nome" strong>
-                  <Link href={`/casas/${v.id}`} className={rowLinkClass}>
-                    {v.name}
-                  </Link>
+                  <RowLink href={`/casas/${v.id}`}>{v.name}</RowLink>
                 </Td>
-                <Td label="Cidade">{v.city}</Td>
-                <Td label="UF">{v.state}</Td>
+                <Td label="Cidade">{v.city ? `${v.city}/${v.state}` : v.state}</Td>
                 <Td label="Cachê ref." numeric>
                   {formatCents(v.valorCacheCents)}
                 </Td>
                 <Td label="Status">
                   <StatusBadge status={v.sendStatus} />
                 </Td>
-                <Td label="Ações" align="right">
-                  <Link href={`/casas/${v.id}`} className={linkClass}>
+                <Td label="Ações" align="right" cardHidden>
+                  <Link href={`/casas/${v.id}`} className={linkClass} tabIndex={-1}>
                     Detalhes
                   </Link>
                 </Td>

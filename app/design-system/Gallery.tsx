@@ -11,17 +11,19 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { CodeBlock } from "@/components/ui/CodeBlock";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
+import { DangerZone } from "@/components/ui/DangerZone";
 import { DetailItem, DetailList, ExternalLink } from "@/components/ui/DetailList";
 import { DropdownMenu, DropdownMenuHeader, DropdownMenuLink, DropdownMenuSeparator } from "@/components/ui/DropdownMenu";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { CheckboxField, CurrencyField, PasswordField, PhoneField, SelectField, TextAreaField, TextField } from "@/components/ui/fields";
-import { AccountIcon, AddIcon, EditIcon, EmailIcon, KeyIcon, LogoutIcon, ShowIcon, WhatsappIcon } from "@/components/ui/icons";
+import { AccountIcon, AddIcon, DeleteIcon, EditIcon, EmailIcon, KeyIcon, LogoutIcon, ShowIcon, WhatsappIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { Sheet } from "@/components/ui/Sheet";
 import { Stat } from "@/components/ui/Stat";
 import { containerClass, menuItemClass, type ButtonVariant } from "@/components/ui/styles";
-import { Table, Td, Tr } from "@/components/ui/Table";
+import { SegmentedLinks } from "@/components/ui/SegmentedLinks";
+import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { formatCents } from "@/lib/money";
 import { useState } from "react";
 
@@ -230,6 +232,11 @@ export function Gallery() {
           </DetailItem>
           <DetailItem label="Instagram">{null}</DetailItem>
         </DetailList>
+        <DangerZone title="Remover casa">
+          <Button variant="danger" icon={DeleteIcon}>
+            Remover
+          </Button>
+        </DangerZone>
       </Section>
 
       <Section id="indicadores" title="Indicadores (Stat)">
@@ -247,6 +254,13 @@ export function Gallery() {
       </Section>
 
       <Section id="tabela" title="Tabela (vira cards no mobile)">
+        <SegmentedLinks
+          label="Período"
+          options={[
+            { href: "#tabela", label: "Próximos", count: 2, current: true },
+            { href: "#tabela-anteriores", label: "Anteriores", count: 14, current: false },
+          ]}
+        />
         <Table
           caption="Exemplo"
           headers={[{ label: "Casa" }, { label: "Cachê" }, { label: "Pagamento" }, { label: "Ações", align: "right" }]}
@@ -257,7 +271,7 @@ export function Gallery() {
           ].map(([name, value, status]) => (
             <Tr key={String(name)}>
               <Td label="Casa" strong>
-                {name}
+                <RowLink href="#tabela">{name}</RowLink>
               </Td>
               <Td label="Cachê" numeric>
                 {formatCents(value as number | null)}
@@ -265,8 +279,8 @@ export function Gallery() {
               <Td label="Pagamento">
                 <ShowPaymentBadge status={status as "PAGO" | "AGUARDANDO_PAGAMENTO"} />
               </Td>
-              <Td label="Ações" align="right">
-                <ButtonLink href="#tabela" variant="ghost" size="sm" icon={EditIcon}>
+              <Td label="Ações" align="right" cardHidden>
+                <ButtonLink href="#tabela" variant="ghost" size="sm" icon={EditIcon} tabIndex={-1}>
                   Detalhes
                 </ButtonLink>
               </Td>

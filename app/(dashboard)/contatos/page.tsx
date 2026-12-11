@@ -3,8 +3,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination, pageArgs, parsePage } from "@/components/ui/Pagination";
 import { LeadIcon } from "@/components/ui/icons";
-import { containerClass, linkClass, rowLinkClass } from "@/components/ui/styles";
-import { Table, Td, Tr } from "@/components/ui/Table";
+import { containerClass, linkClass } from "@/components/ui/styles";
+import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { formatDateTimeShort } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { requireBandContext } from "@/lib/session";
@@ -83,9 +83,9 @@ export default async function ContatosPage({ searchParams }: PageProps) {
             {leads.map((lead) => (
               <Tr key={lead.id}>
                 <Td label="Nome" strong>
-                  <Link href={`/contatos/${lead.id}`} className={rowLinkClass}>
+                  <RowLink href={`/contatos/${lead.id}`}>
                     {lead.name}
-                  </Link>
+                  </RowLink>
                 </Td>
                 <Td label="Email">{lead.email}</Td>
                 <Td label="WhatsApp">{lead.whatsapp}</Td>
@@ -94,8 +94,8 @@ export default async function ContatosPage({ searchParams }: PageProps) {
                 <Td label="Recebido em" numeric>
                   {formatDateTimeShort(lead.createdAt)}
                 </Td>
-                <Td label="Ações" align="right">
-                  <Link href={`/contatos/${lead.id}`} className={linkClass}>
+                <Td label="Ações" align="right" cardHidden>
+                  <Link href={`/contatos/${lead.id}`} className={linkClass} tabIndex={-1}>
                     Detalhes
                   </Link>
                 </Td>

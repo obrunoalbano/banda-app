@@ -1,4 +1,5 @@
-import { cx } from "./styles";
+import Link from "next/link";
+import { cx, rowLinkClass } from "./styles";
 
 /*
  * Tabela de listagem responsiva, pelo ESPAÇO DISPONÍVEL (container query), não pela janela:
@@ -6,6 +7,10 @@ import { cx } from "./styles";
  * - menor (celular, tablet, notebook com o menu lateral aberto): cada linha vira um card
  *   empilhado; cada célula mostra seu `label` (passe sempre!).
  * `overflow-x-auto` é a garantia: uma tabela mais larga que o espaço rola, nunca esconde colunas.
+ *
+ * Linha que abre um registro: use `<RowLink>` no nome (a linha/card inteiro vira área de clique) e
+ * marque a coluna "Detalhes" com `cardHidden` (redundante no card). Outros links/botões na mesma linha
+ * precisam de `relative z-10` para ficarem acima da área de clique.
  */
 
 export function Table({
@@ -43,7 +48,7 @@ export function Table({
 
 export function Tr({ children }: { children: React.ReactNode }) {
   return (
-    <tr className="grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 hover:bg-surface-muted @3xl:table-row @3xl:p-0">
+    <tr className="relative grid grid-cols-2 gap-x-4 gap-y-2 px-4 py-3 hover:bg-surface-muted @3xl:table-row @3xl:p-0">
       {children}
     </tr>
   );
@@ -55,6 +60,7 @@ export function Td({
   strong,
   align,
   numeric,
+  cardHidden,
 }: {
   /** Nome da coluna — exibido como rótulo no layout de card (mobile). */
   label: string;
@@ -64,6 +70,8 @@ export function Td({
   align?: "right";
   /** Dinheiro, datas, horários: algarismos alinhados. */
   numeric?: boolean;
+  /** Só na tabela (some no card) — ex.: "Detalhes" quando a linha tem `RowLink`. */
+  cardHidden?: boolean;
 }) {
   const empty = children === null || children === undefined || children === "";
   return (
@@ -77,9 +85,30 @@ export function Td({
           "before:block before:text-xs before:font-medium before:text-fg-subtle before:content-[attr(data-label)] @3xl:before:hidden",
         align === "right" && "col-span-2 @3xl:col-auto @3xl:text-right",
         numeric && "tabular",
+        cardHidden && "hidden @3xl:table-cell",
       )}
     >
       {empty ? "—" : children}
     </td>
+  );
+}
+
+/**
+ * Link principal da linha (nome do registro): estica a área de clique para a linha inteira
+ * (card no celular, linha na tabela) com um `::after` absoluto sobre o `<tr className="relative">`.
+ */
+export function RowLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link href={href} className={cx(rowLinkClass, "after:absolute after:inset-0 after:content-['']", className)}>
+      {children}
+    </Link>
   );
 }
