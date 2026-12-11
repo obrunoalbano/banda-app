@@ -5,15 +5,12 @@ import { NotificationBell, type BellNotification } from "@/components/Notificati
 import { USER_MENU_LINKS, UserMenu } from "@/components/UserMenu";
 import { Brand } from "@/components/ui/Brand";
 import {
-  AiIcon,
   BandIcon,
   CloseIcon,
-  EpkIcon,
   ExploreIcon,
   FinanceEntryIcon,
   FinanceIcon,
   ShieldIcon,
-  SocialIcon,
   CollapseIcon,
   ExpandIcon,
   IntegrationIcon,
@@ -42,8 +39,6 @@ type NavItem = {
   matchNova?: boolean;
   /** Submenu (ex.: Integrações → Agenda, Contatos). O pai fica marcado quando um filho está ativo. */
   children?: { href: string; label: string; exact?: boolean; adminOnly?: boolean }[];
-  /** Ainda não disponível: não vira item; o módulo lista os nomes numa linha "Em breve: …" (só com o menu expandido). */
-  soon?: boolean;
   /** Ativo só na própria URL (quando outro item do menu é sub-rota dele, ex.: /financeiro × /financeiro/lancamentos). */
   exact?: boolean;
   /**
@@ -63,7 +58,7 @@ type NavGroup = {
 
 /**
  * Navegação por módulos do produto. URLs não mudam com o módulo (só o agrupamento).
- * Recurso novo ainda não construído → `soon: true` (só citado em "Em breve: …" no módulo). Ao lançar, remova o `soon`.
+ * Recurso ainda não construído não entra no menu (nem como aviso "Em breve").
  */
 const NAV_GROUPS: NavGroup[] = [
   { items: [{ href: "/inicio", label: "Início", icon: HomeIcon }] },
@@ -88,10 +83,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/contatos", label: "Contatos", icon: LeadIcon },
       { href: "/fluxo", label: "Fluxo de contatos", icon: DealIcon },
-      { href: "/redes-sociais", label: "Redes Sociais", icon: SocialIcon, soon: true },
-      { href: "/epk", label: "EPK Profissional", icon: EpkIcon, soon: true },
       { href: "/explorar", label: "Explorar Palcos", icon: ExploreIcon },
-      { href: "/abordagem", label: "Abordagem com IA", icon: AiIcon, soon: true },
     ],
   },
   {
@@ -156,7 +148,7 @@ const MOBILE_TABS: { href: string; label: string; icon: Icon; match: string[] }[
   { href: "/inicio", label: "Início", icon: HomeIcon, match: ["/inicio"] },
   { href: "/shows", label: "Shows", icon: ShowIcon, match: ["/shows"] },
   { href: "/financeiro", label: "Financeiro", icon: FinanceIcon, match: ["/financeiro"] },
-  { href: "/contatos", label: "Contatos", icon: LeadIcon, match: ["/contatos", "/fluxo"] },
+  { href: "/ensaios", label: "Ensaios", icon: RehearsalIcon, match: ["/ensaios"] },
 ];
 
 /** Colunas da barra de abas: abas visíveis pelo perfil + "Menu". */
@@ -180,12 +172,12 @@ function visibleBandGroups(groups: NavGroup[], band: NonNullable<ShellBand>): Na
     .map((group) => ({
       ...group,
       items: group.items
-        .filter((item) => item.soon || pathVisible(item.href, band.access, item.need))
+        .filter((item) => pathVisible(item.href, band.access, item.need))
         .map((item) =>
           item.children ? { ...item, children: item.children.filter((c) => !c.adminOnly || band.isAdmin) } : item,
         ),
     }))
-    .filter((group) => group.soon || group.items.some((item) => !item.soon));
+    .filter((group) => group.soon || group.items.length > 0);
 }
 
 function tabActive(pathname: string, match: string[]): boolean {
@@ -449,90 +441,75 @@ export function DashboardShell({
                 <hr className="mx-2 mb-2 border-line" aria-hidden />
               )}
               <ul className="flex flex-col gap-0.5">
-                {group.items
-                  .filter((item) => !item.soon)
-                  .map((item) => {
-                    const active = navActive(pathname, item);
-                    const ItemIcon = item.icon;
-                    const hasChildren = !!item.children?.length;
-                    const badge = isBandApp ? band?.badges?.[item.href] : undefined;
-                    return (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          title={expanded ? undefined : item.label}
-                          // Com submenu, quem recebe aria-current é o filho (a página); o pai só destaca a seção.
-                          aria-current={active && (!hasChildren || !expanded) ? "page" : undefined}
-                          className={cx(
-                            "flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors",
-                            active && (!hasChildren || !expanded)
-                              ? "bg-surface-sunken font-medium text-fg"
-                              : active
-                                ? "font-medium text-fg hover:bg-surface-sunken"
-                                : "text-fg-muted hover:bg-surface-sunken hover:text-fg",
-                            !expanded && "justify-center px-0",
-                          )}
-                        >
-                          <span className="relative shrink-0">
-                            <ItemIcon className={cx("size-5", active ? "text-fg" : "text-fg-subtle")} aria-hidden />
-                            {!expanded && badge ? (
-                              <span
-                                className="absolute -right-1 -top-1 size-2 rounded-full bg-warning-fg"
-                                aria-hidden
-                              />
-                            ) : null}
-                          </span>
-                          <span className={expanded ? "truncate" : "sr-only"}>{item.label}</span>
-                          {badge ? (
-                            <span
-                              className={cx(
-                                "ml-auto rounded-full bg-warning-bg px-1.5 text-xs font-semibold leading-5 text-warning-fg",
-                                !expanded && "sr-only",
-                              )}
-                            >
-                              {badge}
-                              <span className="sr-only"> para responder</span>
-                            </span>
+                {group.items.map((item) => {
+                  const active = navActive(pathname, item);
+                  const ItemIcon = item.icon;
+                  const hasChildren = !!item.children?.length;
+                  const badge = isBandApp ? band?.badges?.[item.href] : undefined;
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        title={expanded ? undefined : item.label}
+                        // Com submenu, quem recebe aria-current é o filho (a página); o pai só destaca a seção.
+                        aria-current={active && (!hasChildren || !expanded) ? "page" : undefined}
+                        className={cx(
+                          "flex h-9 items-center gap-3 rounded-md px-2.5 text-sm transition-colors",
+                          active && (!hasChildren || !expanded)
+                            ? "bg-surface-sunken font-medium text-fg"
+                            : active
+                              ? "font-medium text-fg hover:bg-surface-sunken"
+                              : "text-fg-muted hover:bg-surface-sunken hover:text-fg",
+                          !expanded && "justify-center px-0",
+                        )}
+                      >
+                        <span className="relative shrink-0">
+                          <ItemIcon className={cx("size-5", active ? "text-fg" : "text-fg-subtle")} aria-hidden />
+                          {!expanded && badge ? (
+                            <span className="absolute -right-1 -top-1 size-2 rounded-full bg-warning-fg" aria-hidden />
                           ) : null}
-                        </Link>
-                        {hasChildren && expanded ? (
-                          <ul className="mb-1 ml-[1.375rem] mt-0.5 flex flex-col gap-0.5 border-l border-line pl-3">
-                            {item.children!.map((child) => {
-                              const childActive =
-                                pathname === child.href || (!child.exact && pathname.startsWith(`${child.href}/`));
-                              return (
-                                <li key={child.href}>
-                                  <Link
-                                    href={child.href}
-                                    aria-current={childActive ? "page" : undefined}
-                                    className={cx(
-                                      "flex h-8 items-center rounded-md px-2.5 text-sm transition-colors",
-                                      childActive
-                                        ? "bg-surface-sunken font-medium text-fg"
-                                        : "text-fg-muted hover:bg-surface-sunken hover:text-fg",
-                                    )}
-                                  >
-                                    {child.label}
-                                  </Link>
-                                </li>
-                              );
-                            })}
-                          </ul>
+                        </span>
+                        <span className={expanded ? "truncate" : "sr-only"}>{item.label}</span>
+                        {badge ? (
+                          <span
+                            className={cx(
+                              "ml-auto rounded-full bg-warning-bg px-1.5 text-xs font-semibold leading-5 text-warning-fg",
+                              !expanded && "sr-only",
+                            )}
+                          >
+                            {badge}
+                            <span className="sr-only"> para responder</span>
+                          </span>
                         ) : null}
-                      </li>
-                    );
-                  })}
+                      </Link>
+                      {hasChildren && expanded ? (
+                        <ul className="mb-1 ml-[1.375rem] mt-0.5 flex flex-col gap-0.5 border-l border-line pl-3">
+                          {item.children!.map((child) => {
+                            const childActive =
+                              pathname === child.href || (!child.exact && pathname.startsWith(`${child.href}/`));
+                            return (
+                              <li key={child.href}>
+                                <Link
+                                  href={child.href}
+                                  aria-current={childActive ? "page" : undefined}
+                                  className={cx(
+                                    "flex h-8 items-center rounded-md px-2.5 text-sm transition-colors",
+                                    childActive
+                                      ? "bg-surface-sunken font-medium text-fg"
+                                      : "text-fg-muted hover:bg-surface-sunken hover:text-fg",
+                                  )}
+                                >
+                                  {child.label}
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : null}
+                    </li>
+                  );
+                })}
               </ul>
-              {/* Recursos não lançados: uma linha discreta por módulo (não ocupam o menu como itens). */}
-              {expanded && group.items.some((item) => item.soon) ? (
-                <p className="mt-1.5 px-2.5 text-xs leading-snug text-fg-subtle">
-                  <span className="font-medium">Em breve:</span>{" "}
-                  {group.items
-                    .filter((item) => item.soon)
-                    .map((item) => item.label)
-                    .join(" · ")}
-                </p>
-              ) : null}
             </div>
           ))}
         </nav>
