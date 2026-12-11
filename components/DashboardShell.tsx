@@ -1,6 +1,7 @@
 "use client";
 
 import { InstallAppButton } from "@/components/InstallAppButton";
+import { NotificationBell, type BellNotification } from "@/components/NotificationBell";
 import { USER_MENU_LINKS, UserMenu } from "@/components/UserMenu";
 import { Brand } from "@/components/ui/Brand";
 import {
@@ -256,6 +257,8 @@ type DashboardShellProps = {
   band?: ShellBand;
   /** Item "Sair" do menu do avatar (<LogoutButton variant="menu" />, server action). */
   logout: React.ReactNode;
+  /** Central de notificações (sino no header). Ausente = sem sino (painel superadmin). */
+  notifications?: { unread: number; recent: BellNotification[] };
   children: React.ReactNode;
 };
 
@@ -265,6 +268,7 @@ export function DashboardShell({
   userEmail,
   band = null,
   logout,
+  notifications,
   children,
 }: DashboardShellProps) {
   const config = VARIANTS[variant];
@@ -502,8 +506,8 @@ export function DashboardShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Header: marca à esquerda (no celular, depois do botão que abre a gaveta do menu) e
-            avatar (menu da conta + Sair) à direita. */}
+        {/* Header: marca à esquerda (no celular, depois do botão que abre a gaveta do menu);
+            à direita, sino de notificações e avatar (menu da conta + Sair). */}
         <header className="sticky top-0 z-20 flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-line bg-canvas px-4 pt-[env(safe-area-inset-top)] md:px-6">
           <button
             type="button"
@@ -517,7 +521,8 @@ export function DashboardShell({
           </button>
           <Brand href={config.home} />
           {config.adminBadge ? <AdminBadge /> : null}
-          <div className="ml-auto">
+          <div className="ml-auto flex items-center gap-1">
+            {notifications ? <NotificationBell unread={notifications.unread} recent={notifications.recent} /> : null}
             <UserMenu name={userName} email={userEmail} links={USER_MENU_LINKS[variant]} logout={logout} />
           </div>
         </header>

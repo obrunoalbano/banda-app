@@ -18,6 +18,15 @@ O banda app é um **PWA** (Progressive Web App): a pessoa instala pelo navegador
 | Acesso | `lib/access.ts` | `/offline`, `/manifest.webmanifest`, `/sw.js`, `/apple-icon.png` são públicos (o navegador busca sem sessão) |
 | Cabeçalhos | `next.config.ts` | `/sw.js` sem cache (o navegador sempre pega a versão nova) |
 
+## Notificações push
+
+- O mesmo `public/sw.js` recebe o **Web Push** (`push` → `showNotification`; `notificationclick` → abre
+  `/notificacoes/<id>/abrir`). Detalhes, tipos e configuração em `docs/notificacoes.md`.
+- A pessoa ativa por aparelho em **Notificações → Notificações neste aparelho**. No **iPhone/iPad**, só
+  funciona com o app instalado (iOS 16.4+); no Safari o card explica e oferece "Instalar app".
+- O número de não lidas aparece no ícone do app instalado (App Badging API: Android/desktop e iOS instalado).
+- Ao mudar `sw.js`, suba `CACHE` (hoje `banda-app-v2`).
+
 ## Experiência mobile (UI)
 - **Barra de abas** fixa embaixo (Início, Shows, Financeiro, Contatos, Menu) no app da banda — `MOBILE_TABS` em `components/DashboardShell.tsx`. O conteúdo ganha `padding-bottom` para não ficar atrás dela.
 - **Topo fixo** (sticky) com o botão do menu; gaveta lateral com `overscroll-contain`.

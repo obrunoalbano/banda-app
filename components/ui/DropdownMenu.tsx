@@ -16,6 +16,7 @@ export function DropdownMenu({
   label,
   trigger,
   triggerClassName,
+  panelClassName,
   align = "start",
   children,
 }: {
@@ -24,6 +25,8 @@ export function DropdownMenu({
   /** Conteúdo visual do botão (ex.: avatar). */
   trigger: React.ReactNode;
   triggerClassName?: string;
+  /** Classes extras do painel (ex.: largura maior que a padrão w-64). */
+  panelClassName?: string;
   /** Lado em que o painel se alinha ao botão. */
   align?: "start" | "end";
   children: React.ReactNode;
@@ -127,6 +130,7 @@ export function DropdownMenu({
           className={cx(
             "absolute top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-line bg-surface p-1.5 shadow-lg",
             align === "end" ? "right-0" : "left-0",
+            panelClassName,
           )}
         >
           {children}

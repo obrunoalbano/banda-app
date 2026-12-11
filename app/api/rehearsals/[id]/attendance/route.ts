@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { jsonError, parseBody, withBand } from "@/lib/api";
+import { rehearsalDeclined } from "@/lib/notifications";
+import { notifyBand } from "@/lib/notify";
 import { prisma } from "@/lib/prisma";
 import { getMemberId } from "@/lib/rehearsal-query";
 import { isOccurrence } from "@/lib/rehearsals";
@@ -20,7 +22,7 @@ export const POST = withBand<{ id: string }>(
     const [rehearsal, memberId] = await Promise.all([
       prisma.rehearsal.findFirst({
         where: { id, bandId },
-        select: { date: true, recurrence: true, recurrenceUntil: true },
+        select: { name: true, time: true, location: true, date: true, recurrence: true, recurrenceUntil: true },
       }),
       getMemberId(bandId, userId),
     ]);
@@ -30,11 +32,33 @@ export const POST = withBand<{ id: string }>(
     if (occurrenceDate < todayDateOnly()) return jsonError(400, "Este ensaio já passou.");
 
     const { status } = parsed.data;
+    const key = { rehearsalId_memberId_occurrenceDate: { rehearsalId: id, memberId, occurrenceDate } };
+    const previous = await prisma.rehearsalAttendance.findUnique({ where: key, select: { status: true } });
     await prisma.rehearsalAttendance.upsert({
-      where: { rehearsalId_memberId_occurrenceDate: { rehearsalId: id, memberId, occurrenceDate } },
+      where: key,
       create: { rehearsalId: id, memberId, occurrenceDate, status },
       update: { status, respondedAt: new Date() },
     });
+    // "Não vou" avisa os administradores (só quando muda para não ir; repetir não avisa de novo).
+    if (status === "DECLINED" && previous?.status !== "DECLINED") {
+      after(async () => {
+        const member = await prisma.bandMember.findUnique({
+          where: { id: memberId },
+          select: { name: true, user: { select: { name: true } } },
+        });
+        await notifyBand(
+          bandId,
+          rehearsalDeclined({
+            id,
+            name: rehearsal.name,
+            date: occurrenceDate,
+            time: rehearsal.time,
+            memberName: member?.user?.name ?? member?.name ?? "Um integrante",
+          }),
+          { excludeUserId: userId },
+        );
+      });
+    }
     return NextResponse.json({ status });
   },
   { viewer: true },

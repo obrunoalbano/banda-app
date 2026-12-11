@@ -23,7 +23,14 @@ export const ADMIN_PASSWORD_PAGE = "/admin/senha";
 export const ADMIN_LOGIN_PAGE = "/admin/login";
 
 /** APIs sem sessão (cada uma tem sua própria proteção: token, rate limit, opt-in…). */
-const PUBLIC_API = new Set(["/api/register", "/api/leads/ingest", "/api/password/forgot", "/api/password/reset"]);
+const PUBLIC_API = new Set([
+  "/api/register",
+  "/api/leads/ingest",
+  "/api/password/forgot",
+  "/api/password/reset",
+  // Cron da Vercel (lembretes diários): protegido por CRON_SECRET na própria rota.
+  "/api/cron/notificacoes",
+]);
 
 /** Páginas públicas do app (sem sessão). */
 function isPublicPage(path: string, isProduction: boolean): boolean {

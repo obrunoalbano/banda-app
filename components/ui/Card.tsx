@@ -25,7 +25,7 @@ export function Card({ title, titleAs: Title = "h2", description, actions, muted
       )}
     >
       {title || actions ? (
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div className={cx("flex flex-wrap items-start justify-between gap-3", children ? "mb-4" : null)}>
           <div className="min-w-0">
             {title ? <Title className="text-base font-semibold text-fg">{title}</Title> : null}
             {description ? <p className="mt-1 text-sm text-fg-muted">{description}</p> : null}

@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { jsonError, parseBody } from "@/lib/api";
+import { leadReceived } from "@/lib/notifications";
+import { notifyBand } from "@/lib/notify";
 import { prisma } from "@/lib/prisma";
 import { getPublicBaseUrl } from "@/lib/public-base-url";
 import { classifyOrigin, defaultLeadSource, spamVerdict } from "@/lib/public-lead";
@@ -80,9 +82,11 @@ export async function POST(request: Request, context: Context) {
   }
   // "drop": responde como sucesso para não ensinar o robô a contornar.
   if (verdict === "accept") {
-    await prisma.lead.create({
+    const lead = await prisma.lead.create({
       data: { ...data, source: data.source ?? defaultLeadSource(originKind, origin!), bandId: band.id },
+      select: { id: true, name: true, eventType: true, city: true },
     });
+    after(() => notifyBand(band.id, leadReceived(lead)));
   }
 
   return NextResponse.json({ ok: true }, { status: 201, headers: cors });
