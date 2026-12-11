@@ -38,6 +38,16 @@ export function formatDateOnly(date: Date): string {
   return dateOnlyFmt.format(date);
 }
 
+/** Data pura com dia da semana: "ter, 15/12/2026" (listas em que a data é o destaque). */
+export function formatDateOnlyWeekday(date: Date): string {
+  return `${stripDot(weekdayShortFmt.format(date))}, ${dateOnlyFmt.format(date)}`;
+}
+
+/** Data pura por extenso: "terça-feira, 15 de dezembro de 2026". */
+export function formatDateOnlyLong(date: Date): string {
+  return dateLongFmt.format(date);
+}
+
 /** Timestamp → "15/12/2026 14:30" no fuso da app. */
 export function formatDateTimeShort(date: Date): string {
   return dateTimeShortFmt.format(date);

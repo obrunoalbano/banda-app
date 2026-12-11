@@ -3,6 +3,7 @@ import { getBandLogoUrl } from "@/lib/band-logo-query";
 import { SongList } from "@/components/repertoire/SongList";
 import { ButtonLink } from "@/components/ui/Button";
 import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
+import { DangerZone } from "@/components/ui/DangerZone";
 import { EditIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Badge } from "@/components/ui/Badge";
@@ -66,16 +67,9 @@ export default async function RepertorioPage({ params }: PageProps) {
               />
             ) : null}
             {canEdit ? (
-              <>
-                <ButtonLink href={`/repertorios/${repertoire.id}/editar`} icon={EditIcon}>
-                  Alterar
-                </ButtonLink>
-                <ConfirmDeleteButton
-                  endpoint={`/api/repertoires/${repertoire.id}`}
-                  redirectTo="/repertorios"
-                  itemLabel={`o repertório "${repertoire.name}"${repertoire.rehearsals.length ? " (os ensaios que o usam ficam sem repertório)" : ""}`}
-                />
-              </>
+              <ButtonLink href={`/repertorios/${repertoire.id}/editar`} icon={EditIcon}>
+                Alterar
+              </ButtonLink>
             ) : null}
           </>
         }
@@ -105,6 +99,18 @@ export default async function RepertorioPage({ params }: PageProps) {
             </span>
           ))}
         </p>
+      ) : null}
+      {canEdit ? (
+        <DangerZone
+          title="Remover repertório"
+          description="Ensaios e shows que usam este repertório ficam sem repertório. Esta ação não pode ser desfeita."
+        >
+          <ConfirmDeleteButton
+            endpoint={`/api/repertoires/${repertoire.id}`}
+            redirectTo="/repertorios"
+            itemLabel={`o repertório "${repertoire.name}"${repertoire.rehearsals.length ? " (os ensaios que o usam ficam sem repertório)" : ""}`}
+          />
+        </DangerZone>
       ) : null}
     </div>
   );

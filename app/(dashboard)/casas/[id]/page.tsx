@@ -1,5 +1,6 @@
 import { StatusBadge } from "@/components/StatusBadge";
 import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
+import { DangerZone } from "@/components/ui/DangerZone";
 import { DetailItem, DetailList, ExternalLink } from "@/components/ui/DetailList";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
@@ -42,21 +43,9 @@ export default async function CasaDetalhePage({ params }: PageProps) {
         back={{ href: "/casas", label: "Voltar à listagem" }}
         actions={
           canEdit ? (
-            <>
-              <ButtonLink href={`/casas/${venue.id}/editar`} icon={EditIcon}>
-                Alterar
-              </ButtonLink>
-              <ConfirmDeleteButton
-                endpoint={`/api/venues/${venue.id}`}
-                redirectTo="/casas"
-                itemLabel={`a casa "${venue.name}"`}
-                disabledReason={
-                  showCount > 0
-                    ? `Esta casa tem ${showCount} show(s) vinculado(s). Remova ou altere esses shows antes.`
-                    : undefined
-                }
-              />
-            </>
+            <ButtonLink href={`/casas/${venue.id}/editar`} icon={EditIcon}>
+              Alterar
+            </ButtonLink>
           ) : null
         }
       >
@@ -109,6 +98,20 @@ export default async function CasaDetalhePage({ params }: PageProps) {
           <DetailItem label="Origem">Explorar Palcos</DetailItem>
         ) : null}
       </DetailList>
+      {canEdit ? (
+        <DangerZone title="Remover casa">
+          <ConfirmDeleteButton
+            endpoint={`/api/venues/${venue.id}`}
+            redirectTo="/casas"
+            itemLabel={`a casa "${venue.name}"`}
+            disabledReason={
+              showCount > 0
+                ? `Esta casa tem ${showCount} show(s) vinculado(s). Remova ou altere esses shows antes.`
+                : undefined
+            }
+          />
+        </DangerZone>
+      ) : null}
     </div>
   );
 }

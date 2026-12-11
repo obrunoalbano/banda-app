@@ -8,7 +8,7 @@ import { AddIcon, ExploreIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination, pageArgs, parsePage } from "@/components/ui/Pagination";
 import { containerClass, inputSmClass, linkClass } from "@/components/ui/styles";
-import { Table, Td, Tr } from "@/components/ui/Table";
+import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { StageThumb } from "@/components/admin/StageThumb";
 import { BRAZIL_UFS } from "@/lib/brazil-states";
 import { formatDateOnly } from "@/lib/format";
@@ -150,10 +150,10 @@ export default async function AdminPalcosPage({ searchParams }: PageProps) {
             {stages.map((s) => (
               <Tr key={s.id}>
                 <Td label="Nome" strong>
-                  <Link href={`/admin/palcos/${s.id}`} className="flex items-center gap-3 hover:underline">
+                  <RowLink href={`/admin/palcos/${s.id}`} className="flex items-center gap-3">
                     <StageThumb src={s.imageThumbUrl} />
                     {s.name}
-                  </Link>
+                  </RowLink>
                 </Td>
                 <Td label="Tipo">{STAGE_TYPE_LABELS[s.type]}</Td>
                 <Td label="Cidade">
@@ -171,8 +171,8 @@ export default async function AdminPalcosPage({ searchParams }: PageProps) {
                     </span>
                   ) : null}
                 </Td>
-                <Td label="Ações" align="right">
-                  <Link href={`/admin/palcos/${s.id}`} className={linkClass}>
+                <Td label="Ações" align="right" cardHidden>
+                  <Link href={`/admin/palcos/${s.id}`} className={linkClass} tabIndex={-1}>
                     Detalhes
                   </Link>
                 </Td>

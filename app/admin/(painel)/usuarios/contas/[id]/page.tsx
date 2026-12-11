@@ -4,14 +4,13 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { DetailItem, DetailList } from "@/components/ui/DetailList";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { containerClass, rowLinkClass } from "@/components/ui/styles";
-import { Table, Td, Tr } from "@/components/ui/Table";
+import { containerClass } from "@/components/ui/styles";
+import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { BAND_ROLE_SHORT, BAND_ROLE_TONES } from "@/lib/band-roles";
 import { formatDateTimeShort } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { requireAdminId } from "@/lib/session";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 export const metadata: Metadata = { title: "Conta" };
@@ -69,9 +68,9 @@ export default async function AdminContaDetalhePage({ params }: PageProps) {
           {user.memberships.map((m) => (
             <Tr key={m.id}>
               <Td label="Banda" strong>
-                <Link href={`/admin/usuarios/bandas/${m.band.id}`} className={rowLinkClass}>
+                <RowLink href={`/admin/usuarios/bandas/${m.band.id}`}>
                   {m.band.name}
-                </Link>
+                </RowLink>
               </Td>
               <Td label="Acesso">
                 <Badge tone={BAND_ROLE_TONES[m.role]}>{BAND_ROLE_SHORT[m.role]}</Badge>

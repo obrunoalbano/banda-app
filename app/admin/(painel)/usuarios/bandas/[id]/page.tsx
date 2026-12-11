@@ -4,15 +4,14 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { DetailItem, DetailList, ExternalLink } from "@/components/ui/DetailList";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { containerClass, rowLinkClass } from "@/components/ui/styles";
-import { Table, Td, Tr } from "@/components/ui/Table";
+import { containerClass } from "@/components/ui/styles";
+import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { BAND_ROLE_SHORT, BAND_ROLE_TONES } from "@/lib/band-roles";
 import { formatDateTimeShort } from "@/lib/format";
 import { memberStatus } from "@/lib/members";
 import { prisma } from "@/lib/prisma";
 import { requireAdminId } from "@/lib/session";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 export const metadata: Metadata = { title: "Banda" };
@@ -90,9 +89,9 @@ export default async function AdminBandaDetalhePage({ params }: PageProps) {
               <Tr key={m.id}>
                 <Td label="Nome" strong>
                   {m.userId ? (
-                    <Link href={`/admin/usuarios/contas/${m.userId}`} className={rowLinkClass}>
+                    <RowLink href={`/admin/usuarios/contas/${m.userId}`}>
                       {m.name}
-                    </Link>
+                    </RowLink>
                   ) : (
                     m.name
                   )}

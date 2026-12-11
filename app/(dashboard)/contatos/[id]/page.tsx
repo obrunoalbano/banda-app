@@ -1,5 +1,6 @@
 import { AddToFlowButton } from "@/components/deals/AddToFlowButton";
 import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
+import { DangerZone } from "@/components/ui/DangerZone";
 import { DetailItem, DetailList, ExternalLink } from "@/components/ui/DetailList";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
@@ -37,16 +38,9 @@ export default async function ContatoDetalhePage({ params }: PageProps) {
         back={{ href: "/contatos", label: "Voltar aos contatos" }}
         actions={
           canEdit ? (
-            <>
-              <ButtonLink href={`/contatos/${lead.id}/editar`} icon={EditIcon}>
-                Alterar
-              </ButtonLink>
-              <ConfirmDeleteButton
-                endpoint={`/api/leads/${lead.id}`}
-                redirectTo="/contatos"
-                itemLabel={`o contato "${lead.name}"`}
-              />
-            </>
+            <ButtonLink href={`/contatos/${lead.id}/editar`} icon={EditIcon}>
+              Alterar
+            </ButtonLink>
           ) : null
         }
       />
@@ -87,6 +81,15 @@ export default async function ContatoDetalhePage({ params }: PageProps) {
           </DetailItem>
         ) : null}
       </DetailList>
+      {canEdit ? (
+        <DangerZone title="Remover contato">
+          <ConfirmDeleteButton
+            endpoint={`/api/leads/${lead.id}`}
+            redirectTo="/contatos"
+            itemLabel={`o contato "${lead.name}"`}
+          />
+        </DangerZone>
+      ) : null}
     </div>
   );
 }

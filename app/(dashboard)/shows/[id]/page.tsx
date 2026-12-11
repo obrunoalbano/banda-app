@@ -5,19 +5,20 @@ import { getBandLogoUrl } from "@/lib/band-logo-query";
 import { orderSetlistSongs } from "@/lib/repertoire";
 import { ShowPaymentBadge } from "@/components/ShowPaymentBadge";
 import { Card } from "@/components/ui/Card";
-import { Table, Td, Tr } from "@/components/ui/Table";
+import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { entryStatus, isShowOverdue, showDueDate, showResultCents } from "@/lib/finance";
 import { FINANCE_CATEGORY_LABELS, FINANCE_TYPE_LABELS } from "@/lib/finance-categories";
 import { entryMoneySelect } from "@/lib/finance-query";
 import { todayDateOnly } from "@/lib/shows";
 import { Badge } from "@/components/ui/Badge";
 import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
+import { DangerZone } from "@/components/ui/DangerZone";
 import { DetailItem, DetailList, ExternalLink } from "@/components/ui/DetailList";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { AddIcon, EditIcon } from "@/components/ui/icons";
-import { containerClass, linkClass, rowLinkClass } from "@/components/ui/styles";
-import { formatDateOnly } from "@/lib/format";
+import { containerClass, linkClass } from "@/components/ui/styles";
+import { formatDateOnly, formatDateOnlyLong } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import { requireBandContext } from "@/lib/session";
@@ -75,20 +76,13 @@ export default async function ShowDetalhePage({ params }: PageProps) {
     <div className={containerClass}>
       <PageHeader
         title={title}
-        description={`${date} às ${show.time}`}
+        description={`${formatDateOnlyLong(show.date)} às ${show.time}`}
         back={{ href: "/shows", label: "Voltar à listagem" }}
         actions={
           canEdit ? (
-            <>
-              <ButtonLink href={`/shows/${show.id}/editar`} icon={EditIcon}>
-                Alterar
-              </ButtonLink>
-              <ConfirmDeleteButton
-                endpoint={`/api/shows/${show.id}`}
-                redirectTo="/shows"
-                itemLabel={`o show "${title} - ${date}"`}
-              />
-            </>
+            <ButtonLink href={`/shows/${show.id}/editar`} icon={EditIcon}>
+              Alterar
+            </ButtonLink>
           ) : null
         }
       >
@@ -110,8 +104,9 @@ export default async function ShowDetalhePage({ params }: PageProps) {
             "Evento Particular"
           )}
         </DetailItem>
-        <DetailItem label="Cidade">{show.venue?.city ?? show.privateCity}</DetailItem>
-        <DetailItem label="Estado">{show.venue?.state ?? show.privateState}</DetailItem>
+        <DetailItem label="Cidade">
+          {[show.venue?.city ?? show.privateCity, show.venue?.state ?? show.privateState].filter(Boolean).join("/")}
+        </DetailItem>
         <DetailItem label="Cachê" numeric>
           {show.cacheCents != null ? formatCents(show.cacheCents) : null}
         </DetailItem>
@@ -120,12 +115,6 @@ export default async function ShowDetalhePage({ params }: PageProps) {
             {show.privateEventDetails}
           </DetailItem>
         )}
-        <DetailItem label="Data" numeric>
-          {date}
-        </DetailItem>
-        <DetailItem label="Horário" numeric>
-          {show.time}
-        </DetailItem>
         <DetailItem label="Status de pagamento">
           <ShowPaymentBadge status={show.paymentStatus} overdue={overdue} />
         </DetailItem>
@@ -229,9 +218,7 @@ export default async function ShowDetalhePage({ params }: PageProps) {
               <Tr key={e.id}>
                 <Td label="Descrição" strong>
                   {canEdit ? (
-                    <Link href={`/financeiro/lancamentos/${e.id}/editar`} className={rowLinkClass}>
-                      {e.description}
-                    </Link>
+                    <RowLink href={`/financeiro/lancamentos/${e.id}/editar`}>{e.description}</RowLink>
                   ) : (
                     e.description
                   )}
@@ -268,6 +255,19 @@ export default async function ShowDetalhePage({ params }: PageProps) {
           </div>
         </dl>
       </Card>
+
+      {canEdit ? (
+        <DangerZone
+          title="Remover show"
+          description="Os lançamentos do show continuam no Financeiro, sem show vinculado. Esta ação não pode ser desfeita."
+        >
+          <ConfirmDeleteButton
+            endpoint={`/api/shows/${show.id}`}
+            redirectTo="/shows"
+            itemLabel={`o show "${title} - ${date}"`}
+          />
+        </DangerZone>
+      ) : null}
     </div>
   );
 }

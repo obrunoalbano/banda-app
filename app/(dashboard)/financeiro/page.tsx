@@ -5,8 +5,8 @@ import { Card } from "@/components/ui/Card";
 import { AddIcon, DownloadIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Stat } from "@/components/ui/Stat";
-import { containerClass, linkClass, rowLinkClass } from "@/components/ui/styles";
-import { Table, Td, Tr } from "@/components/ui/Table";
+import { containerClass, linkClass } from "@/components/ui/styles";
+import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { FINANCE_CATEGORY_LABELS } from "@/lib/finance-categories";
 import {
   addDays,
@@ -102,9 +102,9 @@ function ReceivableTable({ caption, rows, empty }: { caption: string; rows: Rece
       {rows.map((r) => (
         <Tr key={r.key}>
           <Td label="Descrição" strong>
-            <Link href={r.href} className={rowLinkClass}>
+            <RowLink href={r.href}>
               {r.label}
-            </Link>
+            </RowLink>
           </Td>
           <Td label="Origem">{r.isShow ? "Cachê de show" : "Lançamento"}</Td>
           <Td label="Vencimento" numeric>

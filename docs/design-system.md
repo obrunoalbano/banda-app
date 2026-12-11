@@ -142,6 +142,8 @@ Tamanhos: **16px** dentro de botões (automático), **20px** no menu, **24px** e
 | `ConfirmButton` | Qualquer ação que precise de confirmação (irreversível ou com efeito colateral). | `label`, `title`, `description`, `confirmLabel`, `tone` `primary`·`danger`, `onConfirm(): Promise<string \| null>` (retorne a mensagem de erro para manter aberto), `disabledReason`, `size`, `result` (conteúdo mostrado no próprio modal após confirmar — ex.: link gerado para copiar; com ele o modal troca a pergunta pelo resultado e um botão Fechar) |
 | `Sheet` | Painel lateral modal com detalhes de um item sem sair da tela (ex.: card do Fluxo de contatos). Controlado: `open`/`onClose`; Esc, X e clique fora passam pelo estado do pai; ao abrir, o foco vai para o título. | `open`, `onClose`, `title`, `description`, `children` |
 | `DropdownMenu` | Menu suspenso de ações a partir de um botão (ex.: avatar do header → conta e Sair). Padrão "menu button" do WAI-ARIA: abre com clique/Enter/Espaço/seta ↓ (foco no 1º item), setas/Home/End navegam, Esc fecha e devolve o foco, Tab/clique fora/escolher item fecham. Botão `type="submit"` dentro de `<form>` não fecha o menu ao ser escolhido (fechar desmontaria o form e cancelaria o envio). | `label` (nome acessível), `trigger`, `triggerClassName`, `align` `start`·`end`; itens `DropdownMenuLink` (`href`, `icon`), `DropdownMenuSeparator`, `DropdownMenuHeader`, ou botão com `role="menuitem"` + `menuItemClass` |
+| `SegmentedLinks` | Alternar visões da mesma lista pela URL (ex.: Próximos × Anteriores nos Shows), com contagem opcional. | `label`, `options` (`href`, `label`, `count`, `current`) |
+| `DangerZone` | Bloco no **fim** da página de detalhe para a ação destrutiva (fora do cabeçalho, longe de "Alterar"). | `title` ("Remover show"), `description` (consequência), filho `ConfirmDeleteButton` |
 | `ConfirmDeleteButton` | Remover um registro via `DELETE` na API. | `endpoint`, `redirectTo`, `itemLabel` (ex.: `a casa "Bar X"`), `disabledReason` |
 
 Hierarquia de variantes: `primary` = a ação principal da área (uma só) · `secondary` = alternativas (Cancelar, Mês atual) · `ghost` = ações discretas (Limpar, Copiar, itens de toolbar) · `danger` = abre fluxo destrutivo · `danger-solid` = confirma a destruição (só dentro do modal).
@@ -180,7 +182,7 @@ Complementos: `Alert` (erro/sucesso no topo do form), `FormActions` (rodapé com
 | `Card` | Agrupar uma seção: `title` (h2; `titleAs="h3"` quando o card está dentro de uma seção com h2 próprio), `description`, `actions`, `muted`. |
 | `DetailList` + `DetailItem` | Tela de detalhe em grid 2 colunas. `wide`, `preserveLines`, `numeric`. Vazio vira "—". |
 | `ExternalLink` | `mailto:`, `wa.me`, Instagram, ingressos; `icon` opcional à esquerda (ex.: `EmailIcon`). Links `http(s)` já ganham o ícone de link externo no fim e abrem em nova aba com aviso para leitor de tela — não passe `ExternalLinkIcon` como `icon`. |
-| `Table` + `Tr` + `Td` | Listagens. `caption` (sr-only) obrigatório; **todo `Td` recebe `label`** (vira rótulo no card). `strong` = coluna principal (link para o detalhe, com `rowLinkClass`); `numeric`; `align="right"` = ações. Vira tabela pelo **espaço disponível** (container query `@3xl`, ≥ 768px), não pela janela — com o menu lateral aberto num notebook, continua em cards; `overflow-x-auto` garante que nenhuma coluna fique escondida. |
+| `Table` + `Tr` + `Td` | Listagens. `caption` (sr-only) obrigatório; **todo `Td` recebe `label`** (vira rótulo no card). `strong` = coluna principal; o nome que abre o detalhe é **`RowLink`** (a linha/card inteiro vira área de clique — outros links na mesma linha levam `relative z-10`); `numeric`; `align="right"` = ações; `cardHidden` = só na tabela (ex.: "Detalhes", redundante no card). Vira tabela pelo **espaço disponível** (container query `@3xl`, ≥ 768px), não pela janela — com o menu lateral aberto num notebook, continua em cards; `overflow-x-auto` garante que nenhuma coluna fique escondida. |
 | `Pagination` + `parsePage`/`pageArgs` | `?pagina=N`, 50 por página, preserva filtros via `searchParams`. |
 | `FilterBar` + `FilterField` | Filtros de listagem como `<form method="get">` (estado na URL). Aplicar/Limpar inclusos; `extraActions` para atalhos. No celular fica recolhida atrás do botão "Filtros (n)" (`FilterDisclosure`). |
 | `Badge` | Status curto (1–3 palavras) por `tone`. Componentes de domínio: `StatusBadge`, `ShowPaymentBadge` (`overdue` → "Atrasado"), `FinanceEntryStatusBadge` (Pago · Pendente · Atrasado). |
@@ -206,15 +208,19 @@ PageHeader  title + description · actions: ButtonLink primary "Nova X" (AddIcon
 FilterBar   (só se existir ao menos 1 registro)
 EmptyState  sem registros → icon da entidade + action primary "Cadastrar a primeira X"
             com filtros sem resultado → title "Nenhuma X corresponde aos filtros" + "Limpar filtros"
-Table       caption · Td strong = nome com link para o detalhe · numeric em valores/datas · última coluna "Ações" (align right)
+Table       caption · Td strong = nome com RowLink (linha inteira clicável) · numeric em valores/datas
+            · última coluna "Ações" (align right; "Detalhes" com cardHidden) · cidade e UF juntas ("Campinas/SP")
+            Lista com data (Shows): data em destaque (primeira coluna, com dia da semana) e SegmentedLinks
+            Próximos (padrão, crescente) × Anteriores (mais recente primeiro)
 Pagination
 ```
 
 ### Detalhe (`/x/[id]`)
 ```
 PageHeader  back "Voltar à listagem" · title = nome · children = badges de status
-            actions: ButtonLink primary "Alterar" (EditIcon) + ConfirmDeleteButton
-DetailList  DetailItem por campo; contatos como ExternalLink; relações como linkClass
+            actions: ButtonLink primary "Alterar" (EditIcon) — sem Remover no cabeçalho
+DetailList  DetailItem por campo (sem repetir o que já está no cabeçalho); contatos como ExternalLink; relações como linkClass
+DangerZone  no fim da página (só com canEdit): title "Remover X" + consequência + ConfirmDeleteButton
 not-found.tsx  StatusPage (NotFoundIcon) + "Voltar às X"
 ```
 
@@ -255,7 +261,7 @@ Para itens com foto e ações (não cabem numa tabela): `FilterBar` + contagem (
 
 ## 6. Padrões de interação
 
-- **Navegação:** menu lateral por módulos — *Administrativo* (Casas, Shows), *Financeiro* (Visão geral, Lançamentos), *Marketing* (Contatos, Fluxo de contatos, Redes Sociais, EPK Profissional, Explorar Palcos, Abordagem com IA) e *Configurações* (Integrações → Agenda, Contatos; Minha banda). Recurso ainda não lançado aparece **desabilitado** (sem link, `aria-disabled`) com "Em breve" numa segunda linha abaixo do nome (nomes longos não são cortados); módulo inteiro não lançado mostra só o título com o selo. Itens com `children` mostram submenu indentado (menu expandido); o filho ativo recebe `aria-current`, o pai fica destacado. Com o menu recolhido, só o ícone do pai aparece (ativo para qualquer filho). Recolhível no desktop (só ícones com tooltip; preferência salva), gaveta no mobile (fecha com Esc, clique fora ou ao navegar). Item ativo com `aria-current="page"`. Nova seção → adicionar em `NAV_GROUPS` de `components/DashboardShell.tsx`. Item cuja URL é prefixo de outro item (`/financeiro` × `/financeiro/lancamentos`) usa `exact: true`.
+- **Navegação:** menu lateral por módulos — *Administrativo* (Casas, Shows), *Financeiro* (Visão geral, Lançamentos), *Marketing* (Contatos, Fluxo de contatos, Redes Sociais, EPK Profissional, Explorar Palcos, Abordagem com IA) e *Configurações* (Integrações → Agenda, Contatos; Minha banda). Recurso ainda não lançado (`soon: true`) **não vira item**: o módulo mostra, abaixo dos itens, uma linha discreta "Em breve: Redes Sociais · EPK Profissional · …" (só com o menu expandido); módulo inteiro não lançado mostra só o título com o selo. Itens com `children` mostram submenu indentado (menu expandido); o filho ativo recebe `aria-current`, o pai fica destacado. Com o menu recolhido, só o ícone do pai aparece (ativo para qualquer filho). Recolhível no desktop (só ícones com tooltip; preferência salva), gaveta no mobile (fecha com Esc, clique fora ou ao navegar). Item ativo com `aria-current="page"`. Nova seção → adicionar em `NAV_GROUPS` de `components/DashboardShell.tsx`. Item cuja URL é prefixo de outro item (`/financeiro` × `/financeiro/lancamentos`) usa `exact: true`.
 - **Header (todas as telas do app e do painel):** barra fixa no topo da área de conteúdo — à esquerda a **marca** (`Brand`, + selo "Admin" no painel; no celular, depois do botão que abre a gaveta do menu); à direita o **avatar** (iniciais do nome; `initials` em `lib/format.ts`) que abre o `DropdownMenu` da conta (nome e email, Minha conta, Alterar senha, Minhas bandas — `USER_MENU_LINKS` em `components/UserMenu.tsx` — e **Sair**; o menu abre alinhado pela direita, `align="end"`). A marca não se repete no topo do menu lateral (só na gaveta do celular); o menu lateral não tem mais nome do usuário nem Sair no rodapé.
 - **Envio de formulário:** botão com `loading` (spinner + "Salvando…"), erro da API em `Alert` no topo, validação nativa (`required`, `type`, `minLength`) + Zod no servidor.
 - **Confirmação:** ações irreversíveis ou com efeito externo usam `ConfirmButton` (nunca `window.confirm`/`alert`). O título é uma pergunta curta; a descrição explica a consequência; o botão de confirmação repete o verbo.
@@ -335,6 +341,5 @@ Para itens com foto e ações (não cabem numa tabela): `FilterBar` + contagem (
 
 - Sem página inicial com resumo (próximos shows, valores a receber) — `/` logado redireciona para `/casas`.
 - Sem toast global: sucesso ao criar/editar é comunicado só pelo redirecionamento para o detalhe.
-- Filtro de mês dos shows exige "Aplicar" após escolher o ano (o select de mês depende do ano já aplicado).
 - Sem seletor de tema manual na interface (a base com `data-theme` já existe).
 - O shell do dashboard não está na galeria (depende de sessão); valide-o rodando o app logado.

@@ -39,7 +39,7 @@ type NavItem = {
   matchNova?: boolean;
   /** Submenu (ex.: Integrações → Agenda, Contatos). O pai fica marcado quando um filho está ativo. */
   children?: { href: string; label: string; exact?: boolean }[];
-  /** Ainda não disponível: aparece desabilitado com selo "Em breve" (sem link). */
+  /** Ainda não disponível: não vira item; o módulo lista os nomes numa linha "Em breve: …" (só com o menu expandido). */
   soon?: boolean;
   /** Ativo só na própria URL (quando outro item do menu é sub-rota dele, ex.: /financeiro × /financeiro/lancamentos). */
   exact?: boolean;
@@ -56,7 +56,7 @@ type NavGroup = {
 
 /**
  * Navegação por módulos do produto. URLs não mudam com o módulo (só o agrupamento).
- * Recurso novo ainda não construído → `soon: true` (visível, desabilitado). Ao lançar, remova o `soon`.
+ * Recurso novo ainda não construído → `soon: true` (só citado em "Em breve: …" no módulo). Ao lançar, remova o `soon`.
  */
 const NAV_GROUPS: NavGroup[] = [
   {
@@ -404,37 +404,12 @@ export function DashboardShell({
               )}
               <ul className="flex flex-col gap-0.5">
                 {group.items
-                  .filter((item) => !item.adminOnly || !isBandApp || band?.canEdit)
+                  .filter((item) => !item.soon && (!item.adminOnly || !isBandApp || band?.canEdit))
                   .map((item) => {
                     const active = navActive(pathname, item);
                     const ItemIcon = item.icon;
                     const hasChildren = !!item.children?.length;
                     const badge = isBandApp ? band?.badges?.[item.href] : undefined;
-                    if (item.soon) {
-                      return (
-                        <li key={item.href}>
-                          <span
-                            aria-disabled="true"
-                            title={`${item.label} (em breve)`}
-                            className={cx(
-                              "flex cursor-default items-center gap-3 rounded-md px-2.5 text-sm text-fg-subtle",
-                              expanded ? "py-1.5" : "h-9 justify-center px-0 opacity-50",
-                            )}
-                          >
-                            <ItemIcon className="size-5 shrink-0" aria-hidden />
-                            {expanded ? (
-                              // Nome inteiro + "Em breve" em segunda linha (nomes longos não são cortados).
-                              <span className="flex min-w-0 flex-col leading-tight">
-                                <span className="truncate">{item.label}</span>
-                                <span className="text-[0.65rem] font-medium uppercase tracking-wide">Em breve</span>
-                              </span>
-                            ) : (
-                              <span className="sr-only">{item.label} (em breve)</span>
-                            )}
-                          </span>
-                        </li>
-                      );
-                    }
                     return (
                       <li key={item.href}>
                         <Link
@@ -502,6 +477,16 @@ export function DashboardShell({
                     );
                   })}
               </ul>
+              {/* Recursos não lançados: uma linha discreta por módulo (não ocupam o menu como itens). */}
+              {expanded && group.items.some((item) => item.soon) ? (
+                <p className="mt-1.5 px-2.5 text-xs leading-snug text-fg-subtle">
+                  <span className="font-medium">Em breve:</span>{" "}
+                  {group.items
+                    .filter((item) => item.soon)
+                    .map((item) => item.label)
+                    .join(" · ")}
+                </p>
+              ) : null}
             </div>
           ))}
         </nav>

@@ -1,30 +1,35 @@
+"use client";
+
+import { useState } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { FilterBar, FilterField } from "@/components/ui/FilterBar";
 import { inputSmClass } from "@/components/ui/styles";
-
-type SelectOption = { value: string; label: string };
+import { monthLabel } from "@/lib/format";
 
 type ShowsFilterFormProps = {
   venues: Array<{ id: string; name: string }>;
-  yearOptions: SelectOption[];
-  monthOptions: SelectOption[];
+  /** Anos com show (mais recente primeiro). */
+  years: number[];
+  /** Meses com show por ano (chave = ano). O select de mês acompanha o ano escolhido, sem aplicar antes. */
+  monthsByYear: Record<string, number[]>;
   defaultVenueId: string;
   defaultAno: string;
   defaultMes: string;
-  /** Link rápido para filtrar ano/mês UTC atual (preserva casa se houver). */
+  /** Link rápido para filtrar ano/mês atual (preserva casa se houver). */
   mesShortcutHref: string;
 };
 
 export function ShowsFilterForm({
   venues,
-  yearOptions,
-  monthOptions,
+  years,
+  monthsByYear,
   defaultVenueId,
   defaultAno,
   defaultMes,
   mesShortcutHref,
 }: ShowsFilterFormProps) {
-  const mesDisabled = defaultAno === "";
+  const [ano, setAno] = useState(defaultAno);
+  const months = ano ? (monthsByYear[ano] ?? []) : [];
 
   return (
     <FilterBar
@@ -46,25 +51,35 @@ export function ShowsFilterForm({
         </select>
       </FilterField>
       <FilterField id="filtro-ano" label="Ano" minWidth={140}>
-        <select id="filtro-ano" name="ano" defaultValue={defaultAno} className={inputSmClass}>
-          {yearOptions.map((o) => (
-            <option key={o.value || "todos-ano"} value={o.value}>
-              {o.label}
+        <select
+          id="filtro-ano"
+          name="ano"
+          value={ano}
+          onChange={(e) => setAno(e.target.value)}
+          className={inputSmClass}
+        >
+          <option value="">Todos os anos</option>
+          {years.map((y) => (
+            <option key={y} value={String(y)}>
+              {y}
             </option>
           ))}
         </select>
       </FilterField>
-      <FilterField id="filtro-mes" label={mesDisabled ? "Mês (escolha o ano e aplique)" : "Mês"} minWidth={160}>
+      <FilterField id="filtro-mes" label="Mês" minWidth={160}>
+        {/* `key`: ao trocar o ano, volta para "Todos os meses". */}
         <select
+          key={ano}
           id="filtro-mes"
           name="mes"
-          defaultValue={defaultMes}
+          defaultValue={ano === defaultAno ? defaultMes : ""}
           className={inputSmClass}
-          disabled={mesDisabled}
+          disabled={!ano}
         >
-          {monthOptions.map((o) => (
-            <option key={o.value || "todos-mes"} value={o.value}>
-              {o.label}
+          <option value="">{ano ? "Todos os meses" : "Escolha o ano"}</option>
+          {months.map((m) => (
+            <option key={m} value={String(m).padStart(2, "0")}>
+              {monthLabel(m)}
             </option>
           ))}
         </select>

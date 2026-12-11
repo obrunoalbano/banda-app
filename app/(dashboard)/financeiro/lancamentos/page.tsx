@@ -7,8 +7,8 @@ import { FilterField } from "@/components/ui/FilterBar";
 import { AddIcon, DownloadIcon, FinanceEntryIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination, pageArgs, parsePage } from "@/components/ui/Pagination";
-import { containerClass, inputSmClass, linkClass, rowLinkClass } from "@/components/ui/styles";
-import { Table, Td, Tr } from "@/components/ui/Table";
+import { containerClass, inputSmClass, linkClass } from "@/components/ui/styles";
+import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { entryStatus, parseFinancePeriod, periodParams } from "@/lib/finance";
 import { FINANCE_CATEGORY_LABELS, FINANCE_TYPE_LABELS, FINANCE_TYPE_OPTIONS } from "@/lib/finance-categories";
 import { financeYears, showLabel } from "@/lib/finance-query";
@@ -190,9 +190,9 @@ export default async function LancamentosPage({ searchParams }: PageProps) {
               <Tr key={e.id}>
                 <Td label="Descrição" strong>
                   {canEdit ? (
-                    <Link href={`/financeiro/lancamentos/${e.id}/editar`} className={rowLinkClass}>
+                    <RowLink href={`/financeiro/lancamentos/${e.id}/editar`}>
                       {e.description}
-                    </Link>
+                    </RowLink>
                   ) : (
                     e.description
                   )}
@@ -202,7 +202,7 @@ export default async function LancamentosPage({ searchParams }: PageProps) {
                 </Td>
                 <Td label="Show">
                   {e.show ? (
-                    <Link href={`/shows/${e.show.id}`} className={linkClass}>
+                    <Link href={`/shows/${e.show.id}`} className={`relative z-10 ${linkClass}`}>
                       {showLabel(e.show)}
                     </Link>
                   ) : null}
@@ -219,8 +219,8 @@ export default async function LancamentosPage({ searchParams }: PageProps) {
                   <FinanceEntryStatusBadge status={entryStatus(e, today)} />
                 </Td>
                 {canEdit ? (
-                  <Td label="Ações" align="right">
-                    <Link href={`/financeiro/lancamentos/${e.id}/editar`} className={linkClass}>
+                  <Td label="Ações" align="right" cardHidden>
+                    <Link href={`/financeiro/lancamentos/${e.id}/editar`} className={linkClass} tabIndex={-1}>
                       Alterar
                     </Link>
                   </Td>
