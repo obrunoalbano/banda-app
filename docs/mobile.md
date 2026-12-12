@@ -3,9 +3,10 @@
 O banda app é um **PWA** (Progressive Web App): a pessoa instala pelo navegador e ele vira um ícone na tela de início, abrindo em tela cheia, como um aplicativo. Não passa por loja (App Store/Play Store) e toda atualização no deploy chega na hora.
 
 ## Como a pessoa instala
-- **Android (Chrome/Edge/Samsung):** botão **Instalar app** (login, Minha conta e menu do celular) abre o diálogo nativo. Sem o diálogo (outros navegadores), mostra o passo a passo pelo menu do navegador.
+- **Login:** barra compacta no rodapé, no estilo toast (`components/InstallAppToast.tsx`): "Instale o banda app" + **Como instalar**, que abre o passo a passo (com **Instalar agora** quando o navegador oferece a instalação direta). Fica até a pessoa fechar (×); fechada, volta em 30 dias (`localStorage` `banda:install-hint-dismissed`).
+- **Android (Chrome/Edge/Samsung):** botão **Instalar app** (Minha conta, notificações e menu do celular) abre o diálogo nativo. Sem o diálogo (outros navegadores), mostra o passo a passo pelo menu do navegador.
 - **iPhone/iPad (Safari):** o Safari não tem diálogo de instalação; o botão mostra o passo a passo **Compartilhar → Adicionar à Tela de Início**.
-- O botão some quando o app já está instalado (aberto em tela cheia) e no desktop sem suporte — `components/InstallAppButton.tsx`.
+- Botão e aviso somem quando o app já está instalado (aberto em tela cheia) e no desktop sem suporte — lógica no hook `useInstallApp` (`components/InstallAppButton.tsx`).
 
 ## Peças
 | Peça | Arquivo | Observação |
