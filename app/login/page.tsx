@@ -1,4 +1,4 @@
-import { InstallAppButton } from "@/components/InstallAppButton";
+import { InstallAppToast } from "@/components/InstallAppToast";
 import { LoginForm } from "@/components/LoginForm";
 import { AuthLayout } from "@/components/ui/AuthLayout";
 import { linkClass } from "@/components/ui/styles";
@@ -31,10 +31,8 @@ export default function LoginPage() {
       >
         <LoginForm />
       </Suspense>
-      {/* Some no desktop e quando o app já está instalado. */}
-      <div className="mt-6 flex justify-center empty:hidden">
-        <InstallAppButton />
-      </div>
+      {/* Aviso de instalação (toast): só no celular, sem o app instalado e se não foi fechado há pouco. */}
+      <InstallAppToast />
     </AuthLayout>
   );
 }

@@ -12,7 +12,7 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
-type Mode = "hidden" | "prompt" | "ios" | "manual";
+export type InstallMode = "hidden" | "prompt" | "ios" | "manual";
 
 /** Já está rodando como app instalado (tela cheia)? */
 function isStandalone(): boolean {
@@ -33,13 +33,13 @@ function isMobile(): boolean {
 }
 
 /**
- * "Instalar app" (PWA). Android/Chrome: abre o diálogo nativo de instalação. iPhone/iPad (Safari
- * não tem esse diálogo): mostra o passo a passo "Compartilhar → Adicionar à Tela de Início".
- * Outros navegadores mobile sem o evento: passo a passo pelo menu do navegador.
- * Some quando o app já está instalado (aberto em tela cheia) ou no desktop sem suporte.
+ * Instalação do app (PWA), compartilhada pelo botão e pelo aviso do login. Android/Chrome: `install()`
+ * abre o diálogo nativo. iPhone/iPad (Safari não tem esse diálogo) e outros navegadores mobile sem o
+ * evento: `install()` abre o passo a passo (`dialog`, renderize junto). `mode` = "hidden" quando o app
+ * já está instalado (aberto em tela cheia) ou no desktop sem suporte.
  */
-export function InstallAppButton({ variant = "button" }: { variant?: "button" | "menu" }) {
-  const [mode, setMode] = useState<Mode>("hidden");
+export function useInstallApp() {
+  const [mode, setMode] = useState<InstallMode>("hidden");
   const deferred = useRef<BeforeInstallPromptEvent | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -66,8 +66,6 @@ export function InstallAppButton({ variant = "button" }: { variant?: "button" | 
     };
   }, []);
 
-  if (mode === "hidden") return null;
-
   async function install() {
     const event = deferred.current;
     if (!event) {
@@ -79,6 +77,38 @@ export function InstallAppButton({ variant = "button" }: { variant?: "button" | 
     deferred.current = null;
     if (outcome === "accepted") setMode("hidden");
   }
+
+  /** Abre o passo a passo (com "Instalar agora" quando o navegador oferece a instalação direta). */
+  function showSteps() {
+    dialogRef.current?.showModal();
+  }
+
+  const dialog = (
+    <InstallStepsDialog
+      dialogRef={dialogRef}
+      titleId={titleId}
+      ios={mode === "ios"}
+      onInstall={
+        mode === "prompt"
+          ? () => {
+              dialogRef.current?.close();
+              void install();
+            }
+          : undefined
+      }
+    />
+  );
+
+  return { mode, install, showSteps, dialog };
+}
+
+/**
+ * "Instalar app" (Minha conta, menu do celular, notificações). Some quando o app já está instalado
+ * ou no desktop sem suporte.
+ */
+export function InstallAppButton({ variant = "button" }: { variant?: "button" | "menu" }) {
+  const { mode, install, dialog } = useInstallApp();
+  if (mode === "hidden") return null;
 
   const trigger =
     variant === "menu" ? (
@@ -99,6 +129,25 @@ export function InstallAppButton({ variant = "button" }: { variant?: "button" | 
   return (
     <>
       {trigger}
+      {dialog}
+    </>
+  );
+}
+
+function InstallStepsDialog({
+  dialogRef,
+  titleId,
+  ios,
+  onInstall,
+}: {
+  dialogRef: React.RefObject<HTMLDialogElement | null>;
+  titleId: string;
+  ios: boolean;
+  /** Navegador com instalação direta (Android/Chrome): botão "Instalar agora". */
+  onInstall?: () => void;
+}) {
+  return (
+    <>
       <dialog
         ref={dialogRef}
         aria-labelledby={titleId}
@@ -111,7 +160,7 @@ export function InstallAppButton({ variant = "button" }: { variant?: "button" | 
           O app fica na tela de início e abre em tela cheia, como um aplicativo.
         </p>
         <ol className="mt-4 flex flex-col gap-3 text-sm">
-          {mode === "ios" ? (
+          {ios ? (
             <>
               <Step n={1} icon={ShareIcon}>
                 No Safari, toque em <strong>Compartilhar</strong> (na barra de baixo ou de cima).
@@ -135,10 +184,15 @@ export function InstallAppButton({ variant = "button" }: { variant?: "button" | 
             </>
           )}
         </ol>
-        <div className="mt-6 flex justify-end">
-          <Button variant="secondary" onClick={() => dialogRef.current?.close()} autoFocus>
-            Entendi
+        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={() => dialogRef.current?.close()} autoFocus={!onInstall}>
+            {onInstall ? "Agora não" : "Entendi"}
           </Button>
+          {onInstall ? (
+            <Button icon={InstallIcon} onClick={onInstall} autoFocus>
+              Instalar agora
+            </Button>
+          ) : null}
         </div>
       </dialog>
     </>
