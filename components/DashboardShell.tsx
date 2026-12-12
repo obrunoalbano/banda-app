@@ -104,9 +104,9 @@ const NAV_GROUPS: NavGroup[] = [
         label: "Minha banda",
         icon: BandIcon,
         children: [
-          // `exact`: /banda/integrantes também começa com /banda.
+          // `exact`: /banda/usuarios e /banda/perfis também começam com /banda.
           { href: "/banda", label: "Dados da banda", exact: true },
-          { href: "/banda/integrantes", label: "Integrantes" },
+          { href: "/banda/usuarios", label: "Usuários" },
           { href: "/banda/perfis", label: "Perfis de acesso", adminOnly: true },
         ],
       },

@@ -28,7 +28,10 @@ export default async function BandasPage() {
             description="Crie a sua banda abaixo. Se alguém convidou você, abra o link do convite que chegou no seu email."
           />
         )}
-        <Card title="Nova banda" description="Você será o administrador e poderá convidar os integrantes.">
+        <Card
+          title="Nova banda"
+          description="Você será o administrador e poderá convidar quem vai usar o app com você."
+        >
           <CreateBandForm />
         </Card>
       </div>

@@ -15,7 +15,7 @@ import { getPublicBaseUrl } from "@/lib/public-base-url";
 import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Integrantes" };
+export const metadata: Metadata = { title: "Usuários" };
 
 const STATUS = {
   active: { label: "Com acesso", tone: "success" },
@@ -23,7 +23,7 @@ const STATUS = {
   expired: { label: "Convite expirado", tone: "danger" },
 } as const;
 
-export default async function IntegrantesPage() {
+export default async function UsuariosPage() {
   // Lista: quem vê Configurações. Gerenciar (convidar, mudar acesso, remover, link): só administradores.
   const { bandId, userId, isAdmin: canEdit } = await requireBandModule("configuracoes");
   const members = await prisma.bandMember.findMany({
@@ -57,19 +57,21 @@ export default async function IntegrantesPage() {
     <div className={containerClass}>
       <PageHeader
         eyebrow="Minha banda"
-        title="Integrantes"
+        title="Usuários"
         description={
           canEdit
-            ? "Quem tem acesso a esta banda. Quem já tem conta no app ganha acesso na hora; quem não tem recebe um convite para se cadastrar."
-            : "Quem tem acesso a esta banda."
+            ? "Quem tem acesso a esta banda no app: integrantes, empresário, produção, selo… Quem já tem conta ganha acesso na hora; quem não tem recebe um convite para se cadastrar."
+            : "Quem tem acesso a esta banda no app."
         }
       >
-        <Badge>{members.length} integrantes</Badge>
+        <Badge>
+          {members.length} {members.length === 1 ? "usuário" : "usuários"}
+        </Badge>
       </PageHeader>
 
       <div className="flex flex-col gap-8">
         <Table
-          caption="Integrantes da banda"
+          caption="Usuários da banda"
           headers={[
             { label: "Nome" },
             { label: "Email" },
@@ -121,7 +123,7 @@ export default async function IntegrantesPage() {
         {canEdit && link ? (
           <Card
             title="Link de convite da banda"
-            description="Um link só para mandar no grupo da banda: cada pessoa cria a conta (ou entra) e já vira integrante."
+            description="Um link só para mandar no grupo da banda: cada pessoa cria a conta (ou entra) e já ganha acesso à banda."
           >
             <BandInviteLinkPanel
               url={linkUrl}
@@ -134,7 +136,7 @@ export default async function IntegrantesPage() {
 
         {canEdit ? (
           <Card
-            title="Adicionar integrante"
+            title="Adicionar usuário"
             description="Informe o email que a pessoa usa (ou vai usar) para entrar no app."
           >
             <AddMemberForm profiles={profiles} />

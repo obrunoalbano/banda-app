@@ -28,7 +28,7 @@ export default async function PerfisPage() {
       <PageHeader
         eyebrow="Minha banda"
         title="Perfis de acesso"
-        description="Defina o que cada integrante pode ver e editar em cada módulo. Escolha o perfil de cada pessoa em Integrantes."
+        description="Defina o que cada usuário pode ver e editar em cada módulo. Escolha o perfil de cada pessoa em Usuários."
         actions={
           <ButtonLink href="/banda/perfis/novo" icon={AddIcon}>
             Novo perfil
@@ -41,13 +41,13 @@ export default async function PerfisPage() {
           <EmptyState
             icon={ShieldIcon}
             title="Nenhum perfil criado"
-            description="Crie perfis como “Músico” (vê shows e ensaios) ou “Produção” (edita contatos e financeiro) para dar a cada integrante só o acesso de que precisa."
+            description="Crie perfis como “Músico” (vê shows e ensaios) ou “Produção” (edita contatos e financeiro) para dar a cada usuário só o acesso de que precisa."
             action={{ href: "/banda/perfis/novo", label: "Criar perfil", primary: true }}
           />
         ) : (
           <Table
             caption="Perfis de acesso"
-            headers={[{ label: "Perfil" }, { label: "Módulos" }, { label: "Integrantes", align: "right" }]}
+            headers={[{ label: "Perfil" }, { label: "Módulos" }, { label: "Usuários", align: "right" }]}
           >
             {profiles.map((p) => (
               <Tr key={p.id}>
@@ -55,7 +55,7 @@ export default async function PerfisPage() {
                   <RowLink href={`/banda/perfis/${p.id}/editar`}>{p.name}</RowLink>
                 </Td>
                 <Td label="Módulos">{profileSummary(p)}</Td>
-                <Td label="Integrantes" numeric>
+                <Td label="Usuários" numeric>
                   {p._count.members}
                 </Td>
               </Tr>
@@ -70,7 +70,7 @@ export default async function PerfisPage() {
                 <Badge tone="info">Administrador</Badge>
               </dt>
               <dd className="mt-1 text-fg-muted">
-                Edita todos os módulos e é o único que gerencia integrantes, perfis e o link de convite.
+                Edita todos os módulos e é o único que gerencia usuários, perfis e o link de convite.
               </dd>
             </div>
             <div>

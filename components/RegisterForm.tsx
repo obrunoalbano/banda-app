@@ -76,7 +76,7 @@ export function RegisterForm({ invite, bandLink }: { invite?: RegisterInvite; ba
           autoComplete="organization"
           value={form.bandName}
           onChange={(e) => set({ bandName: e.target.value })}
-          hint="Você poderá criar outras bandas e convidar os integrantes depois."
+          hint="Você poderá criar outras bandas e convidar outras pessoas depois."
         />
       )}
       <Button type="submit" loading={loading} className="mt-2 w-full">

@@ -10,6 +10,10 @@ import {
   summarizeFinance,
   type EntryMoney,
   type ShowMoney,
+  cashWindowFilter,
+  inCashWindow,
+  payoutEntriesData,
+  summarizeCash,
 } from "./finance";
 import { FINANCE_CATEGORIES_BY_TYPE, isCategoryAllowed } from "./finance-categories";
 
@@ -164,5 +168,56 @@ describe("parseFinancePeriod", () => {
   it("periodParams reproduz o filtro", () => {
     expect(periodParams(parseFinancePeriod({ ano: "2026", mes: "3" }, today))).toEqual({ ano: "2026", mes: "03" });
     expect(periodParams(parseFinancePeriod({ ano: "2026" }, today))).toEqual({ ano: "2026" });
+  });
+});
+
+describe("caixa", () => {
+  const d = (s: string) => new Date(`${s}T00:00:00Z`);
+
+  it("em caixa e disponível", () => {
+    const cash = summarizeCash({
+      openingCents: 100000,
+      cacheReceivedCents: 500000,
+      otherIncomeCents: 20000,
+      expenseCents: 80000,
+      payoutCents: 150000,
+      pendingPayoutCents: 120000,
+    });
+    expect(cash.balanceCents).toBe(100000 + 500000 + 20000 - 80000 - 150000);
+    expect(cash.availableCents).toBe(cash.balanceCents - 120000);
+  });
+
+  it("janela do caixa: pago, até hoje, a partir do saldo inicial", () => {
+    const today = d("2026-12-11");
+    expect(inCashWindow(null, null, today)).toBe(false);
+    expect(inCashWindow(d("2026-12-12"), null, today)).toBe(false);
+    expect(inCashWindow(d("2020-01-01"), null, today)).toBe(true);
+    expect(inCashWindow(d("2026-11-30"), d("2026-12-01"), today)).toBe(false);
+    expect(inCashWindow(d("2026-12-01"), d("2026-12-01"), today)).toBe(true);
+    expect(cashWindowFilter(null, today)).toEqual({ lte: today });
+    expect(cashWindowFilter(d("2026-12-01"), today)).toEqual({ gte: d("2026-12-01"), lte: today });
+  });
+
+  it("lançamentos do repasse: um por integrante com valor", () => {
+    const entries = payoutEntriesData(
+      { id: "s1", date: d("2026-12-13"), label: "Pub Rock" },
+      [
+        { id: "a", name: "Ana", label: "25% do cachê", amountCents: 125000 },
+        { id: "b", name: "Beto", label: "R$ 0", amountCents: 0 },
+      ],
+      d("2026-12-14"),
+    );
+    expect(entries).toEqual([
+      {
+        type: "DESPESA",
+        category: "INTEGRANTES",
+        description: "Repasse Ana — Pub Rock (25% do cachê)",
+        amountCents: 125000,
+        date: d("2026-12-13"),
+        paidAt: d("2026-12-14"),
+        showId: "s1",
+        lineupMemberId: "a",
+      },
+    ]);
   });
 });

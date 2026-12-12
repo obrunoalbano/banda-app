@@ -64,7 +64,7 @@ export default async function AdminBandasPage({ searchParams }: PageProps) {
       <PageHeader
         eyebrow="Usuários"
         title="Bandas"
-        description="Bandas da plataforma. Quem entra são as contas dos integrantes (Usuários → Contas)."
+        description="Bandas da plataforma. Quem entra são as contas dos usuários de cada banda (Usuários → Contas)."
         actions={
           <ButtonLink href="/admin/usuarios/bandas/nova" icon={AddIcon}>
             Nova banda
@@ -76,7 +76,7 @@ export default async function AdminBandasPage({ searchParams }: PageProps) {
 
       {total > 0 ? (
         <FilterBar clearHref="/admin/usuarios/bandas">
-          <FilterField id="f-q" label="Nome ou email de integrante">
+          <FilterField id="f-q" label="Nome ou email de usuário">
             <input id="f-q" name="q" defaultValue={q} className={inputSmClass} placeholder="Buscar…" />
           </FilterField>
           <FilterField id="f-sit" label="Situação" minWidth={170}>
@@ -107,7 +107,7 @@ export default async function AdminBandasPage({ searchParams }: PageProps) {
             headers={[
               { label: "Nome" },
               { label: "Administradores" },
-              { label: "Integrantes" },
+              { label: "Usuários" },
               { label: "Criada em" },
               { label: "Situação" },
               { label: "Ações", align: "right" },
@@ -121,7 +121,7 @@ export default async function AdminBandasPage({ searchParams }: PageProps) {
                   </RowLink>
                 </Td>
                 <Td label="Administradores">{b.members.map((m) => m.email).join(", ")}</Td>
-                <Td label="Integrantes" numeric>
+                <Td label="Usuários" numeric>
                   {b._count.members}
                 </Td>
                 <Td label="Criada em" numeric>

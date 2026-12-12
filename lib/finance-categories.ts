@@ -27,6 +27,7 @@ export const FINANCE_CATEGORY_LABELS: Record<FinanceCategory, string> = {
   PATROCINIO: "Patrocínio",
   DIREITOS_AUTORAIS: "Direitos autorais",
   OUTROS: "Outros",
+  INTEGRANTES: "Repasse aos integrantes",
 };
 
 /** Categorias válidas por tipo, na ordem dos selects. "Outros" vale para os dois. */
@@ -43,6 +44,7 @@ export const FINANCE_CATEGORIES_BY_TYPE: Record<FinanceEntryType, FinanceCategor
     "ENSAIO",
     "DIVULGACAO",
     "TAXAS_E_IMPOSTOS",
+    "INTEGRANTES",
     "OUTROS",
   ],
   RECEITA: ["CACHE_EXTRA", "MERCH", "PATROCINIO", "DIREITOS_AUTORAIS", "OUTROS"],

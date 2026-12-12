@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   AccessLevel,
   BandRole,
+  CacheShareType,
+  PixKeyType,
   DealStep,
   FinanceCategory,
   FinanceEntryType,
@@ -15,6 +17,7 @@ import {
 } from "@/app/generated/prisma/enums";
 import { isCategoryAllowed } from "./finance-categories";
 import { MAX_CENTS } from "@/lib/money";
+import { normalizePixKey } from "@/lib/pix";
 import { slugError } from "@/lib/slug";
 import { MAX_REPERTOIRE_SONGS } from "@/lib/repertoire";
 import { parseSpotifyTrackId, safeSpotifyImage, spotifyTrackUrl } from "@/lib/spotify";
@@ -559,3 +562,64 @@ export const pushSubscriptionSchema = z.object({
 });
 
 export const pushUnsubscribeSchema = z.object({ endpoint: pushEndpoint });
+
+/**
+ * Integrante da formação (Dados da banda). A parte do cachê é normalizada pelo tipo: só o campo do
+ * tipo escolhido fica preenchido (o outro vira `null`); sem tipo = sem parte definida.
+ * `cacheShareType` ausente (undefined) = não mexer na parte do cachê (quem não edita o Financeiro).
+ */
+export const lineupMemberSchema = z
+  .object({
+    name: requiredText("Informe o nome").pipe(z.string().max(120)),
+    instrument: optionalText(80),
+    memberId: z.string().trim().min(1).max(40).nullable().optional(),
+    cacheShareType: z.enum(CacheShareType).nullable().optional(),
+    cachePercentBps: z.number().int().min(1, "Porcentagem inválida").max(10_000, "Máximo 100%").nullable().optional(),
+    cacheFixedCents: z
+      .number()
+      .int()
+      .min(1, "Informe o valor")
+      .max(MAX_CENTS, "Valor muito alto")
+      .nullable()
+      .optional(),
+    /** Chave Pix: tipo vazio = sem chave; ausente (undefined) = não mexer (quem não edita o Financeiro). */
+    pixKeyType: z.enum(PixKeyType).nullable().optional(),
+    pixKey: z.string().max(200).nullable().optional(),
+  })
+  .superRefine((d, ctx) => {
+    if (d.cacheShareType === "PERCENT" && !d.cachePercentBps) {
+      ctx.addIssue({ code: "custom", path: ["cachePercentBps"], message: "Informe a porcentagem do cachê" });
+    }
+    if (d.cacheShareType === "FIXED" && !d.cacheFixedCents) {
+      ctx.addIssue({ code: "custom", path: ["cacheFixedCents"], message: "Informe o valor por show" });
+    }
+    if (d.pixKeyType) {
+      const key = normalizePixKey(d.pixKeyType, d.pixKey ?? "");
+      if (!key.ok) ctx.addIssue({ code: "custom", path: ["pixKey"], message: key.error });
+    }
+  })
+  .transform(({ cacheShareType, cachePercentBps, cacheFixedCents, pixKeyType, pixKey, ...rest }) => ({
+    ...rest,
+    pix:
+      pixKeyType === undefined
+        ? undefined
+        : pixKeyType === null
+          ? { pixKeyType: null, pixKey: null }
+          : { pixKeyType, pixKey: (normalizePixKey(pixKeyType, pixKey ?? "") as { value: string }).value },
+    instrument: rest.instrument ?? null,
+    memberId: rest.memberId ?? null,
+    share:
+      cacheShareType === undefined
+        ? undefined
+        : {
+            cacheShareType,
+            cachePercentBps: cacheShareType === "PERCENT" ? (cachePercentBps ?? null) : null,
+            cacheFixedCents: cacheShareType === "FIXED" ? (cacheFixedCents ?? null) : null,
+          },
+  }));
+
+/** Saldo inicial do caixa (Financeiro): valor (pode ser negativo) e data opcional ("" → null). */
+export const bandCashSchema = z.object({
+  openingCents: z.number().int().min(-MAX_CENTS, "Valor muito alto").max(MAX_CENTS, "Valor muito alto"),
+  openingDate: optionalDateOnly("Data inválida"),
+});

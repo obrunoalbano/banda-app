@@ -207,7 +207,7 @@ export function memberJoined(m: { name: string; roleLabel: string }): Notificati
     type: "MEMBER_JOINED",
     title: `${m.name} entrou na banda`,
     body: `Acesso: ${m.roleLabel}.`,
-    href: "/banda/integrantes",
+    href: "/banda/usuarios",
   };
 }
 

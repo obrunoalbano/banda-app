@@ -43,7 +43,7 @@ describe("lastAdminBlock", () => {
 
   it("bloqueia remover ou rebaixar o único administrador com conta", () => {
     expect(lastAdminBlock([admin, viewer, pendingAdmin], admin, { type: "remove" })).toMatch(/pelo menos um administrador/);
-    expect(lastAdminBlock([admin, viewer], admin, { type: "role", role: "VIEWER" })).toMatch(/mudar este papel/);
+    expect(lastAdminBlock([admin, viewer], admin, { type: "role", role: "VIEWER" })).toMatch(/mudar este acesso/);
   });
   it("libera quando há outro administrador com conta", () => {
     const admin2 = { id: "b", role: "ADMIN" as const, userId: "u3" };

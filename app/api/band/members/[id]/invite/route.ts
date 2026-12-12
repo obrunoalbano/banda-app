@@ -16,11 +16,11 @@ export const POST = withBand<{ id: string }>(async (request, { bandId, userId, p
     where: { id, bandId, userId: null },
     select: { id: true, email: true },
   });
-  if (!member) return jsonError(404, "Convite não encontrado (o integrante já pode ter aceitado).");
+  if (!member) return jsonError(404, "Convite não encontrado (a pessoa já pode ter aceitado).");
   try {
     return NextResponse.json(await inviteMember(request, member, { bandId, userId }));
   } catch (error) {
-    if (isUniqueViolation(error)) return jsonError(409, "Esta pessoa já é integrante da banda.");
+    if (isUniqueViolation(error)) return jsonError(409, "Esta pessoa já tem acesso à banda.");
     throw error;
   }
 }, "admin");

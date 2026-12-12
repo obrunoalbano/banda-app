@@ -41,7 +41,7 @@ export function MemberActions({
       const data = res ? await res.json().catch(() => ({})) : {};
       return typeof data.error === "string" ? data.error : "Não foi possível remover.";
     }
-    router.push(isSelf ? "/bandas" : "/banda/integrantes");
+    router.push(isSelf ? "/bandas" : "/banda/usuarios");
     router.refresh();
     return null;
   }

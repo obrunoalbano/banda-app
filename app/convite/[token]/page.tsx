@@ -45,7 +45,7 @@ export default async function ConvitePage({ params }: PageProps) {
 
   if (loggedEmail && loggedEmail === invite.email) {
     return (
-      <AuthLayout title={`Convite para a ${bandName}`} description={`Você foi convidado(a) como integrante da ${bandName}.`}>
+      <AuthLayout title={`Convite para a ${bandName}`} description={`Você foi convidado(a) para acessar a ${bandName} no app.`}>
         <AcceptInviteButton token={token} bandName={bandName} />
       </AuthLayout>
     );

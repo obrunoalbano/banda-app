@@ -19,6 +19,11 @@ import { ButtonLink } from "@/components/ui/Button";
 import { AddIcon, EditIcon } from "@/components/ui/icons";
 import { containerClass, linkClass } from "@/components/ui/styles";
 import { formatDateOnly, formatDateOnlyLong } from "@/lib/format";
+import { Alert } from "@/components/ui/Alert";
+import { LineupPayoutButton } from "@/components/LineupPayoutButton";
+import { cacheSplit } from "@/lib/lineup";
+import { formatPixKey, PIX_KEY_TYPE_LABELS, pixKeyForCopy } from "@/lib/pix";
+import { listLineup } from "@/lib/lineup-query";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import { canAccess } from "@/lib/permissions";
@@ -37,8 +42,13 @@ export default async function ShowDetalhePage({ params }: PageProps) {
   // Lançamentos do show são do módulo Financeiro (o cachê é do show e aparece para quem vê Shows).
   const canSeeFinance = canAccess(access, "financeiro");
   const canEditFinance = canAccess(access, "financeiro", "edit");
-  const logoUrl = await getBandLogoUrl(bandId);
+  const canEditConfig = canAccess(access, "configuracoes", "edit");
   const { id } = await params;
+  const [logoUrl, lineup] = await Promise.all([
+    getBandLogoUrl(bandId),
+    // Divisão do cachê entre os integrantes (Dados da banda): parte do Financeiro.
+    canSeeFinance ? listLineup(bandId) : Promise.resolve([]),
+  ]);
   const show = await prisma.show.findFirst({
     where: { id, bandId },
     include: {
@@ -72,6 +82,19 @@ export default async function ShowDetalhePage({ params }: PageProps) {
   const today = todayDateOnly();
   const overdue = isShowOverdue(show, today);
   const entries = show.financeEntries;
+  const cacheCents = show.cancelledAt ? 0 : (show.cacheCents ?? 0);
+  const split = cacheSplit(cacheCents, lineup);
+  // Repasse pago por integrante = lançamento INTEGRANTES pago, ligado ao show e ao integrante.
+  const paidByMember = new Map<string, { cents: number; paidAt: Date }>();
+  for (const e of entries) {
+    if (e.category === "INTEGRANTES" && e.paidAt && e.lineupMemberId) {
+      const previous = paidByMember.get(e.lineupMemberId);
+      paidByMember.set(e.lineupMemberId, { cents: (previous?.cents ?? 0) + e.amountCents, paidAt: e.paidAt });
+    }
+  }
+  const lineupById = new Map(lineup.map((m) => [m.id, m]));
+  const payableRows = split.rows.filter((r) => r.amountCents > 0);
+  const paidCount = payableRows.filter((r) => paidByMember.has(r.id)).length;
 
   const title = show.venue?.name ?? "Evento Particular";
   const date = formatDateOnly(show.date);
@@ -263,6 +286,112 @@ export default async function ShowDetalhePage({ params }: PageProps) {
             </div>
           </dl>
         </Card>
+      ) : null}
+
+      {canSeeFinance && cacheCents > 0 && split.rows.length > 0 ? (
+        <Card
+          title="Divisão do cachê"
+          description="Quanto cada integrante recebe deste cachê, conforme a parte cadastrada em Dados da banda (despesas do show não entram na conta)."
+          className="mt-8"
+          actions={
+            payableRows.length ? (
+              <Badge tone={paidCount === payableRows.length ? "success" : "warning"}>
+                {paidCount} de {payableRows.length} {payableRows.length === 1 ? "pago" : "pagos"}
+              </Badge>
+            ) : null
+          }
+        >
+          <Table
+            caption="Divisão do cachê"
+            headers={[
+              { label: "Integrante" },
+              { label: "Parte" },
+              { label: "Valor", align: "right" },
+              { label: "Situação" },
+              ...(canEditFinance ? [{ label: "Ações", align: "right" as const }] : []),
+            ]}
+          >
+            {split.rows.map((r) => {
+              const paid = paidByMember.get(r.id);
+              const member = lineupById.get(r.id);
+              return (
+                <Tr key={r.id}>
+                  <Td label="Integrante" strong>
+                    {r.name}
+                  </Td>
+                  <Td label="Parte">{r.label}</Td>
+                  <Td label="Valor" numeric>
+                    {formatCents(r.amountCents)}
+                    {paid && paid.cents !== r.amountCents ? (
+                      <span className="block text-xs text-fg-muted">pago {formatCents(paid.cents)}</span>
+                    ) : null}
+                  </Td>
+                  <Td label="Situação">
+                    {r.amountCents === 0 ? (
+                      <span className="text-fg-muted">—</span>
+                    ) : paid ? (
+                      <Badge tone="success">Pago</Badge>
+                    ) : (
+                      <Badge tone="warning">Aguardando pagamento</Badge>
+                    )}
+                  </Td>
+                  {canEditFinance ? (
+                    <Td label="Ações" align="right">
+                      {paid ? (
+                        <span className="text-xs text-fg-muted">Pago em {formatDateOnly(paid.paidAt)}</span>
+                      ) : r.amountCents > 0 ? (
+                        <LineupPayoutButton
+                          showId={show.id}
+                          lineupMemberId={r.id}
+                          name={r.name}
+                          amountCents={r.amountCents}
+                          pix={
+                            member?.pixKeyType && member.pixKey
+                              ? {
+                                  typeLabel: PIX_KEY_TYPE_LABELS[member.pixKeyType].split(" (")[0],
+                                  display: formatPixKey(member.pixKeyType, member.pixKey),
+                                  copyText: pixKeyForCopy(member.pixKeyType, member.pixKey),
+                                }
+                              : null
+                          }
+                        />
+                      ) : null}
+                    </Td>
+                  ) : null}
+                </Tr>
+              );
+            })}
+          </Table>
+          <dl className="mt-4 flex flex-wrap items-baseline justify-end gap-x-6 gap-y-1 border-t border-line pt-4 text-sm">
+            <div className="flex gap-2">
+              <dt className="text-fg-muted">Integrantes</dt>
+              <dd className="tabular text-fg">{formatCents(split.totalCents)}</dd>
+            </div>
+            <div className="flex gap-2">
+              <dt className="font-medium text-fg">Fica para a banda</dt>
+              <dd className={`tabular font-semibold ${split.remainderCents < 0 ? "text-danger-fg" : "text-fg"}`}>
+                {formatCents(split.remainderCents)}
+              </dd>
+            </div>
+          </dl>
+          <p className="mt-4 text-sm text-fg-muted">
+            Ao pagar um integrante, registre o pagamento: vira uma despesa paga (Financeiro do show, acima) e sai do
+            caixa da banda.
+          </p>
+          {split.remainderCents < 0 ? (
+            <Alert tone="warning" className="mt-4">
+              As partes dos integrantes passam do cachê deste show em {formatCents(-split.remainderCents)}.
+            </Alert>
+          ) : null}
+        </Card>
+      ) : canSeeFinance && canEditConfig && cacheCents > 0 && lineup.length === 0 ? (
+        <p className="mt-4 text-sm text-fg-muted">
+          Quer ver quanto cada integrante recebe deste cachê?{" "}
+          <Link href="/banda#integrantes" className={linkClass}>
+            Cadastre a formação da banda
+          </Link>
+          .
+        </p>
       ) : null}
 
       {canEdit ? (

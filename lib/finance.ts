@@ -228,3 +228,66 @@ export function periodParams(period: FinancePeriod): Record<string, string> {
 export function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * 86_400_000);
 }
+
+/* ── Caixa (regime de caixa: só o que já foi pago/recebido) ─────────────────────────────── */
+
+/**
+ * Totais do caixa (centavos), já filtrados pela janela do caixa (pagos de `cashOpeningDate` até hoje).
+ * `payoutCents` = repasses aos integrantes já pagos (categoria INTEGRANTES); `pendingPayoutCents` =
+ * divisão dos cachês recebidos que ainda não têm repasse registrado.
+ */
+export type CashInput = {
+  openingCents: number;
+  cacheReceivedCents: number;
+  otherIncomeCents: number;
+  expenseCents: number;
+  payoutCents: number;
+  pendingPayoutCents: number;
+};
+
+export type CashSummary = CashInput & {
+  /** Dinheiro da banda hoje: saldo inicial + recebido − despesas pagas − repasses pagos. */
+  balanceCents: number;
+  /** O que é da banda: em caixa − o que ainda falta repassar aos integrantes. */
+  availableCents: number;
+};
+
+export function summarizeCash(input: CashInput): CashSummary {
+  const balanceCents =
+    input.openingCents + input.cacheReceivedCents + input.otherIncomeCents - input.expenseCents - input.payoutCents;
+  return { ...input, balanceCents, availableCents: balanceCents - input.pendingPayoutCents };
+}
+
+/** Pago dentro da janela do caixa: de `openingDate` (inclusive; vazio = desde sempre) até hoje. */
+export function inCashWindow(paidAt: Date | null, openingDate: Date | null, today: Date): boolean {
+  if (!paidAt || paidAt > today) return false;
+  return !openingDate || paidAt >= openingDate;
+}
+
+/** Filtro de data (`paidAt`) da janela do caixa para as consultas. */
+export function cashWindowFilter(openingDate: Date | null, today: Date): { gte?: Date; lte: Date } {
+  return openingDate ? { gte: openingDate, lte: today } : { lte: today };
+}
+
+/**
+ * Lançamentos do repasse de um show aos integrantes (um por integrante com valor > 0): despesa da
+ * categoria INTEGRANTES, data do show, pago em `paidAt`.
+ */
+export function payoutEntriesData(
+  show: { id: string; date: Date; label: string },
+  rows: { id: string; name: string; label: string; amountCents: number }[],
+  paidAt: Date,
+) {
+  return rows
+    .filter((r) => r.amountCents > 0)
+    .map((r) => ({
+      type: "DESPESA" as const,
+      category: "INTEGRANTES" as const,
+      description: `Repasse ${r.name} — ${show.label} (${r.label})`.slice(0, 200),
+      amountCents: r.amountCents,
+      date: show.date,
+      paidAt,
+      showId: show.id,
+      lineupMemberId: r.id,
+    }));
+}

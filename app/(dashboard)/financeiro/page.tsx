@@ -1,3 +1,4 @@
+import { CashOpeningForm } from "@/components/CashOpeningForm";
 import { FinancePeriodFilter } from "@/components/FinancePeriodFilter";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
@@ -18,13 +19,20 @@ import {
   summarizeFinance,
   type FinancePeriod,
 } from "@/lib/finance";
-import { entryMoneySelect, fetchPeriodMoney, financeYears, showLabel, showMoneySelect } from "@/lib/finance-query";
+import {
+  entryMoneySelect,
+  fetchCash,
+  fetchPeriodMoney,
+  financeYears,
+  showLabel,
+  showMoneySelect,
+} from "@/lib/finance-query";
 import { formatDateOnly, monthLabel } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import { canAccess } from "@/lib/permissions";
 import { requireBandModule } from "@/lib/session";
-import { todayDateOnly } from "@/lib/shows";
+import { toDateOnlyString, todayDateOnly } from "@/lib/shows";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -120,13 +128,26 @@ function ReceivableTable({ caption, rows, empty }: { caption: string; rows: Rece
   );
 }
 
+function CashLine({ label, cents, sign }: { label: string; cents: number; sign?: "+" | "−" }) {
+  return (
+    <div className="flex flex-col">
+      <dt className="text-fg-muted">{label}</dt>
+      <dd className="tabular text-fg">
+        {sign ? `${sign} ` : null}
+        {formatCents(cents)}
+      </dd>
+    </div>
+  );
+}
+
 export default async function FinanceiroPage({ searchParams }: PageProps) {
   const { bandId, access } = await requireBandModule("financeiro");
   const canEdit = canAccess(access, "financeiro", "edit");
   const today = todayDateOnly();
   const period = parseFinancePeriod(await searchParams, today);
 
-  const [years, [shows, entries], overdue, upcoming] = await Promise.all([
+  const [cash, years, [shows, entries], overdue, upcoming] = await Promise.all([
+    fetchCash(bandId, today),
     financeYears(bandId, today.getUTCFullYear()),
     fetchPeriodMoney(bandId, period),
     fetchReceivables(bandId, { lt: today }),
@@ -157,6 +178,73 @@ export default async function FinanceiroPage({ searchParams }: PageProps) {
           </>
         }
       />
+
+      <Card
+        title="Caixa"
+        description={
+          cash.openingDate
+            ? `Dinheiro da banda hoje: saldo inicial de ${formatDateOnly(cash.openingDate)} + recebido − despesas pagas − repasses aos integrantes.`
+            : "Dinheiro da banda hoje: saldo inicial + recebido − despesas pagas − repasses aos integrantes."
+        }
+        className="mb-8"
+      >
+        <section aria-label="Caixa" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <Stat
+            label="Em caixa"
+            value={formatCents(cash.summary.balanceCents)}
+            tone={cash.summary.balanceCents < 0 ? "danger" : undefined}
+            className="col-span-2 lg:col-span-1"
+          />
+          <Stat
+            label="A repassar aos integrantes"
+            value={formatCents(cash.summary.pendingPayoutCents)}
+            hint={
+              cash.pendingShows.length
+                ? `${cash.pendingShows.length} ${cash.pendingShows.length === 1 ? "show recebido" : "shows recebidos"} sem repasse`
+                : "Nada pendente"
+            }
+          />
+          <Stat
+            label="Disponível para a banda"
+            value={formatCents(cash.summary.availableCents)}
+            hint="Em caixa − a repassar"
+            tone={cash.summary.availableCents < 0 ? "danger" : undefined}
+          />
+        </section>
+        <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-1 border-t border-line pt-4 text-sm sm:grid-cols-4">
+          <CashLine label="Saldo inicial" cents={cash.summary.openingCents} />
+          <CashLine
+            label="Recebido"
+            cents={cash.summary.cacheReceivedCents + cash.summary.otherIncomeCents}
+            sign="+"
+          />
+          <CashLine label="Despesas pagas" cents={cash.summary.expenseCents} sign="−" />
+          <CashLine label="Repasses pagos" cents={cash.summary.payoutCents} sign="−" />
+        </dl>
+        {cash.pendingShows.length ? (
+          <details className="mt-4 text-sm">
+            <summary className="cursor-pointer font-medium text-fg">Shows recebidos sem repasse</summary>
+            <ul className="mt-2 flex flex-col gap-1">
+              {cash.pendingShows.slice(0, LIST_LIMIT).map((s) => (
+                <li key={s.id} className="flex flex-wrap justify-between gap-2">
+                  <Link href={`/shows/${s.id}`} className={linkClass}>
+                    {s.label} · {formatDateOnly(s.date)}
+                  </Link>
+                  <span className="tabular text-fg-muted">{formatCents(s.amountCents)}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+        {canEdit ? (
+          <div className="mt-4">
+            <CashOpeningForm
+              openingCents={cash.openingCents}
+              openingDate={cash.openingDate ? toDateOnlyString(cash.openingDate) : null}
+            />
+          </div>
+        ) : null}
+      </Card>
 
       <FinancePeriodFilter basePath="/financeiro" period={period} years={years} />
 

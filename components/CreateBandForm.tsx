@@ -24,8 +24,8 @@ export function CreateBandForm() {
       "Não foi possível criar a banda.",
     );
     if (!data) return;
-    showToast(`Banda "${name.trim()}" criada. Agora convide os integrantes.`);
-    router.push("/banda/integrantes");
+    showToast(`Banda "${name.trim()}" criada. Agora convide quem vai usar o app com você.`);
+    router.push("/banda/usuarios");
     router.refresh();
   }
 

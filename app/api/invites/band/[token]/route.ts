@@ -12,7 +12,7 @@ export const POST = withUser<{ token: string }>(async (_request, { userId, param
   if (!user) return jsonError(401, "Sessão expirada. Entre novamente.");
   const result = await joinBandByLink(band, user);
   if (result === "conflict") {
-    return jsonError(409, "Já existe um integrante com o seu email nesta banda. Fale com um administrador.");
+    return jsonError(409, "Já existe um usuário com o seu email nesta banda. Fale com um administrador.");
   }
   if (result === "joined") after(() => notifyMemberJoined(band.id, userId));
   return setActiveBandCookie(NextResponse.json({ bandId: band.id, result }), band.id);

@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
       { source: "/integracoes", destination: "/integracoes/agenda", permanent: false },
       // A senha passou a ser da conta (usuário), não da banda.
       { source: "/banda/senha", destination: "/conta/senha", permanent: true },
+      // "Integrantes" (acesso ao app) virou "Usuários"; Integrantes agora é a formação da banda (Dados da banda).
+      // Só a raiz: /banda/integrantes/novo e /banda/integrantes/<id>/editar são da formação.
+      { source: "/banda/integrantes", destination: "/banda/usuarios", permanent: false },
       // Painel superadmin: raiz e grupo de usuários abrem a primeira página.
       { source: "/admin", destination: "/admin/palcos", permanent: false },
       { source: "/admin/usuarios", destination: "/admin/usuarios/bandas", permanent: false },
