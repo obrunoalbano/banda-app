@@ -43,6 +43,10 @@ model Band {
   inviteLinkNonce        String?        @unique
   /// Acesso de quem entra pelo link da banda.
   inviteLinkRole         BandRole       @default(VIEWER)
+  /// Caixa (Financeiro): dinheiro que a banda já tinha ao começar a usar o app (pode ser negativo).
+  cashOpeningCents       Int            @default(0)
+  /// Data do saldo inicial (data pura). Só movimentos pagos a partir dela entram no caixa; vazio = todos.
+  cashOpeningDate        DateTime?
   /// Perfil de quem entra pelo link (com inviteLinkRole = VIEWER). Vazio = Visualizador (vê tudo).
   inviteLinkProfileId    String?
   inviteLinkProfile      BandProfile?   @relation("BandInviteLinkProfile", fields: [inviteLinkProfileId], references: [id], onDelete: NoAction)
@@ -59,6 +63,7 @@ model Band {
   logo                   BandLogo?
   notifications          Notification[]
   profiles               BandProfile[]  @relation("BandProfiles")
+  lineup                 LineupMember[]
 }
 
 /// Logo da banda (Minha banda). PNG já reduzido no navegador (até 800 px, até 1 MB); o servidor
@@ -75,21 +80,21 @@ model BandLogo {
 
 /// Pessoa que entra no app (email + senha). Acessa N bandas via BandMember.
 model User {
-  id                     String       @id @default(cuid())
+  id                     String             @id @default(cuid())
   name                   String
-  email                  String       @unique
+  email                  String             @unique
   phone                  String?
   passwordHash           String
   /// Conta desativada por um superadmin: não faz login e sessões ativas deixam de valer.
   disabledAt             DateTime?
   /// Senha provisória (criada/redefinida por superadmin): obriga a trocar no próximo acesso.
-  mustChangePassword     Boolean      @default(false)
+  mustChangePassword     Boolean            @default(false)
   /// "Esqueci minha senha": SHA-256 (hex) do token enviado por email (o token nunca é salvo). Um por vez; uso único.
-  passwordResetTokenHash String?      @unique
+  passwordResetTokenHash String?            @unique
   passwordResetExpiresAt DateTime?
   lastLoginAt            DateTime?
-  createdAt              DateTime     @default(now())
-  updatedAt              DateTime     @updatedAt
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
   memberships            BandMember[]
   notifications          Notification[]
   pushSubscriptions      PushSubscription[]
@@ -103,17 +108,17 @@ enum BandRole {
 
 /// Integrante da banda com acesso ao app. `userId` vazio = convite pendente (a pessoa ainda não tem conta).
 model BandMember {
-  id              String    @id @default(cuid())
+  id              String        @id @default(cuid())
   bandId          String
-  band            Band      @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  band            Band          @relation(fields: [bandId], references: [id], onDelete: Cascade)
   userId          String?
-  user            User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
   name            String
   /// Email do convite (minúsculo). Com conta vinculada, o email de login é o do User.
   email           String
-  role            BandRole  @default(VIEWER)
+  role            BandRole      @default(VIEWER)
   /// Convite pendente: SHA-256 do token do link (o token nunca é salvo). Limpo ao aceitar.
-  inviteTokenHash String?   @unique
+  inviteTokenHash String?       @unique
   inviteExpiresAt DateTime?
   /// Quando passou a ter acesso (conta vinculada).
   joinedAt        DateTime?
@@ -121,9 +126,10 @@ model BandMember {
   /// NoAction (não Restrict): apagar a banda apaga perfis e integrantes no mesmo cascade; perfil em uso
   /// não pode ser apagado (a API devolve 409).
   profileId       String?
-  profile         BandProfile? @relation(fields: [profileId], references: [id], onDelete: NoAction)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  profile         BandProfile?  @relation(fields: [profileId], references: [id], onDelete: NoAction)
+  lineupMember    LineupMember?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   rehearsalAttendances RehearsalAttendance[]
 
@@ -137,6 +143,46 @@ model BandMember {
 enum AccessLevel {
   VIEW
   EDIT
+}
+
+/// Tipo da chave Pix do integrante (repasse do cachê). "Outro" = email ou chave aleatória.
+enum PixKeyType {
+  CPF
+  TELEFONE
+  OUTRO
+}
+
+/// Como o integrante recebe do cachê do show: porcentagem do cachê ou valor fixo por show.
+enum CacheShareType {
+  PERCENT
+  FIXED
+}
+
+/// Integrante da FORMAÇÃO da banda (músico, técnico…) — Dados da banda. Independe de acesso ao app:
+/// pode ficar ligado a um usuário da banda (`memberId`) ou não. Regras em lib/lineup.ts.
+model LineupMember {
+  id              String          @id @default(cuid())
+  bandId          String
+  band            Band            @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  name            String
+  /// Instrumento ou função (ex.: Guitarra, Vocal, Técnico de som).
+  instrument      String?
+  /// Usuário da banda ligado a este integrante (remover o usuário só desfaz o vínculo).
+  memberId        String?         @unique
+  member          BandMember?     @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  /// Parte do cachê: vazio = não definida. Só o campo do tipo escolhido fica preenchido.
+  cacheShareType  CacheShareType?
+  /// Centésimos de ponto percentual (1250 = 12,5%).
+  cachePercentBps Int?
+  cacheFixedCents Int?
+  /// Chave Pix para o repasse (dado pessoal: só aparece para quem vê o Financeiro). CPF/telefone só dígitos.
+  pixKeyType      PixKeyType?
+  pixKey          String?
+  payouts         FinanceEntry[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([bandId, createdAt])
 }
 
 /// Perfil de acesso criado pelos administradores da banda (ex.: "Músico", "Produção"): nível por
@@ -416,30 +462,37 @@ enum FinanceCategory {
   PATROCINIO
   DIREITOS_AUTORAIS
   OUTROS
+  /// Repasse do cachê aos integrantes da formação (botão no show ou lançamento manual).
+  INTEGRANTES
 }
 
 /// Lançamento financeiro (Financeiro → Lançamentos): receita ou despesa, avulsa ou de um show.
 /// O cachê do show NÃO vira lançamento — fica em Show.cacheCents (sem duplicar).
 model FinanceEntry {
-  id          String           @id @default(cuid())
-  bandId      String
-  band        Band             @relation(fields: [bandId], references: [id], onDelete: Cascade)
-  type        FinanceEntryType
-  category    FinanceCategory
-  description String
-  amountCents Int
+  id             String           @id @default(cuid())
+  bandId         String
+  band           Band             @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  type           FinanceEntryType
+  category       FinanceCategory
+  description    String
+  amountCents    Int
   /// Data do lançamento (data pura, UTC 00:00): competência/vencimento.
-  date        DateTime
+  date           DateTime
   /// Data em que foi pago/recebido (data pura). Vazio = pendente.
-  paidAt      DateTime?
+  paidAt         DateTime?
   /// Show relacionado (opcional). Apagar o show mantém o lançamento, sem vínculo.
-  showId      String?
-  show        Show?            @relation(fields: [showId], references: [id], onDelete: SetNull)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  showId         String?
+  show           Show?            @relation(fields: [showId], references: [id], onDelete: SetNull)
+  /// Integrante da formação que recebeu (repasse do cachê). Remover o integrante mantém o lançamento.
+  lineupMemberId String?
+  lineupMember   LineupMember?    @relation(fields: [lineupMemberId], references: [id], onDelete: SetNull)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   @@index([bandId, date])
+  @@index([bandId, paidAt])
   @@index([showId])
+  @@index([lineupMemberId])
 }
 
 /// Repertório da banda (módulo Administrativo): lista ordenada de músicas para ensaiar/tocar.

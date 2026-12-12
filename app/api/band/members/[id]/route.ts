@@ -17,7 +17,7 @@ export const PATCH = withBand<{ id: string }>(async (request, { bandId, params: 
   if (!parsed.ok) return parsed.response;
   const members = await loadMembers(bandId);
   const target = members.find((m) => m.id === id);
-  if (!target) return jsonError(404, "Integrante não encontrado");
+  if (!target) return jsonError(404, "Usuário não encontrado");
   const { profileId, ...data } = parsed.data;
   let access = {};
   if (data.role) {
@@ -28,7 +28,7 @@ export const PATCH = withBand<{ id: string }>(async (request, { bandId, params: 
     access = resolved;
   }
   const { count } = await prisma.bandMember.updateMany({ where: { id, bandId }, data: { ...data, ...access } });
-  if (count === 0) return jsonError(404, "Integrante não encontrado");
+  if (count === 0) return jsonError(404, "Usuário não encontrado");
   return NextResponse.json({ id });
 }, "admin");
 
@@ -36,10 +36,10 @@ export const PATCH = withBand<{ id: string }>(async (request, { bandId, params: 
 export const DELETE = withBand<{ id: string }>(async (_request, { bandId, params: { id } }) => {
   const members = await loadMembers(bandId);
   const target = members.find((m) => m.id === id);
-  if (!target) return jsonError(404, "Integrante não encontrado");
+  if (!target) return jsonError(404, "Usuário não encontrado");
   const block = lastAdminBlock(members, target, { type: "remove" });
   if (block) return jsonError(409, block);
   const { count } = await prisma.bandMember.deleteMany({ where: { id, bandId } });
-  if (count === 0) return jsonError(404, "Integrante não encontrado");
+  if (count === 0) return jsonError(404, "Usuário não encontrado");
   return NextResponse.json({ id });
 }, "admin");

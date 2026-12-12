@@ -29,7 +29,7 @@ export const POST = withBand(async (request, { bandId, userId }) => {
       select: { id: true, email: true },
     });
   } catch (error) {
-    if (isUniqueViolation(error)) return jsonError(409, "Este email já é integrante da banda.");
+    if (isUniqueViolation(error)) return jsonError(409, "Este email já tem acesso à banda.");
     throw error;
   }
   try {
@@ -39,7 +39,7 @@ export const POST = withBand(async (request, { bandId, userId }) => {
     // Vínculo com conta existente pode colidir (bandId, userId) se a pessoa já estiver por outro email.
     if (isUniqueViolation(error)) {
       await prisma.bandMember.deleteMany({ where: { id: member.id, bandId } });
-      return jsonError(409, "Esta pessoa já é integrante da banda.");
+      return jsonError(409, "Esta pessoa já tem acesso à banda.");
     }
     throw error;
   }

@@ -58,8 +58,8 @@ export function lastAdminBlock(
   const otherActiveAdmins = members.filter((m) => m.id !== target.id && m.role === "ADMIN" && m.userId).length;
   if (otherActiveAdmins > 0) return null;
   return change.type === "remove"
-    ? "A banda precisa de pelo menos um administrador. Promova outro integrante antes de remover este."
-    : "A banda precisa de pelo menos um administrador. Promova outro integrante antes de mudar este papel.";
+    ? "A banda precisa de pelo menos um administrador. Promova outro usuário antes de remover este."
+    : "A banda precisa de pelo menos um administrador. Promova outro usuário antes de mudar este acesso.";
 }
 
 /** Banda ativa da sessão: a do cookie (se ainda for membro) ou a primeira. */

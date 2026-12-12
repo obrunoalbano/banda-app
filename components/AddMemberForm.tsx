@@ -31,7 +31,7 @@ export function InviteResultAlert({ result, email }: { result: InviteResult; ema
           : `Não foi possível enviar o email para ${email}.`}{" "}
         {result.inviteUrl
           ? "Você também pode mandar o link abaixo (vale por 14 dias, uma única vez)."
-          : "O link não pôde ser gerado agora. Tente “Novo link” na lista de integrantes em instantes."}
+          : "O link não pôde ser gerado agora. Tente “Novo link” na lista de usuários em instantes."}
         {result.emailError ? <span className="mt-1 block text-xs opacity-80">Motivo: {result.emailError}</span> : null}
       </Alert>
       {result.inviteUrl ? (
@@ -87,7 +87,7 @@ export function AddMemberForm({ profiles }: { profiles: { id: string; name: stri
           className="sm:col-span-2"
           value={form.access}
           onChange={(e) => set({ access: e.target.value })}
-          hint="Administrador cria, altera e exclui tudo (inclusive integrantes). Visualizador só consulta. Perfis limitam o acesso por módulo (Minha banda → Perfis de acesso)."
+          hint="Administrador cria, altera e exclui tudo (inclusive usuários). Visualizador só consulta. Perfis limitam o acesso por módulo (Minha banda → Perfis de acesso)."
         >
           {accessOptions(profiles).map((o) => (
             <option key={o.value} value={o.value}>
@@ -98,7 +98,7 @@ export function AddMemberForm({ profiles }: { profiles: { id: string; name: stri
       </div>
       <div>
         <Button type="submit" icon={InviteIcon} loading={loading}>
-          Adicionar integrante
+          Adicionar usuário
         </Button>
       </div>
     </form>

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { BandRole } from "@/app/generated/prisma/enums";
-import { canAccess, MODULE_LABELS, type BandModule, type Need } from "@/lib/permissions";
+import { canAccess, MODULE_LABELS, type BandModule, type ModuleAccess, type Need } from "@/lib/permissions";
 import { requireAdminSession, requireBandSession, requireUserSession } from "@/lib/session";
 
 /** Resposta de erro padrão da API: `{ error }` em pt-BR (+ `details` opcional). */
@@ -41,7 +41,14 @@ export function zodError(error: z.ZodError, headers?: HeadersInit) {
   return jsonError(400, "Dados inválidos", { details: z.flattenError(error), headers });
 }
 
-type BandContext<P> = { bandId: string; userId: string; role: BandRole; params: P };
+type BandContext<P> = {
+  bandId: string;
+  userId: string;
+  role: BandRole;
+  /** Acesso por módulo (perfil): para regras dentro da rota, ex.: só quem edita o Financeiro muda o cachê. */
+  access: ModuleAccess;
+  params: P;
+};
 
 /**
  * Quem passa na rota: `"<módulo>"` = editar o módulo, `"<módulo>:view"` = basta visualizar,
@@ -82,7 +89,13 @@ export function withBand<P = Record<string, never>>(
       }
     }
     const params = context?.params ? await context.params : ({} as P);
-    return handler(request, { bandId: session.bandId, userId: session.userId, role: session.role, params });
+    return handler(request, {
+      bandId: session.bandId,
+      userId: session.userId,
+      role: session.role,
+      access: session.access,
+      params,
+    });
   };
 }
 

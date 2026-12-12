@@ -80,7 +80,7 @@ export default async function AdminBandaDetalhePage({ params }: PageProps) {
         </DetailList>
 
         <Table
-          caption="Integrantes"
+          caption="Usuários"
           headers={[{ label: "Nome" }, { label: "Email" }, { label: "Acesso" }, { label: "Situação" }]}
         >
           {band.members.map((m) => {

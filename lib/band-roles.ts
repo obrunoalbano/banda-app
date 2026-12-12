@@ -5,7 +5,7 @@ import type { Tone } from "@/components/ui/styles";
 
 export const BAND_ROLE_LABELS: Record<BandRole, string> = {
   ADMIN: "Administrador",
-  VIEWER: "Integrante (visualizador)",
+  VIEWER: "Visualizador",
 };
 
 export const BAND_ROLE_SHORT: Record<BandRole, string> = {

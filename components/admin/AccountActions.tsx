@@ -37,7 +37,7 @@ export function AccountActions({
   const label = { band: `a banda "${name}"`, user: `a conta de "${name}"`, admin: `o administrador "${name}"` }[kind];
   const disableEffect =
     kind === "band"
-      ? "Ninguém acessa a banda (inclusive sessões abertas); os integrantes continuam com acesso às outras bandas."
+      ? "Ninguém acessa a banda (inclusive sessões abertas); os usuários continuam com acesso às outras bandas."
       : "O acesso é cortado na hora (inclusive sessões abertas).";
 
   async function setDisabled(value: boolean): Promise<string | null> {

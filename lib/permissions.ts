@@ -24,7 +24,7 @@ export const MODULE_DESCRIPTIONS: Record<BandModule, string> = {
   administrativo: "Casas de show, shows (inclusive cachê), ensaios e repertórios.",
   financeiro: "Visão geral, lançamentos e exportação.",
   marketing: "Contatos, fluxo de contatos e Explorar Palcos.",
-  configuracoes: "Dados e logo da banda, integrantes (só consulta) e Integrações.",
+  configuracoes: "Dados, logo e integrantes da banda, usuários (só consulta) e Integrações.",
 };
 
 export const ACCESS_LEVEL_LABELS: Record<AccessLevel, string> = {
@@ -102,7 +102,7 @@ export function profileSummary(levels: ProfileLevels): string {
 /** Perfil em uso não pode ser removido (integrantes ou link de convite). Mensagem de bloqueio ou `null`. */
 export function profileDeleteBlock(members: number, inviteLinks: number): string | null {
   if (members > 0) {
-    return `${members} ${members === 1 ? "integrante usa" : "integrantes usam"} este perfil. Troque o acesso ${members === 1 ? "dele" : "deles"} antes de remover.`;
+    return `${members} ${members === 1 ? "usuário usa" : "usuários usam"} este perfil. Troque o acesso ${members === 1 ? "dele" : "deles"} antes de remover.`;
   }
   if (inviteLinks > 0) return "O link de convite da banda usa este perfil. Troque o acesso do link antes de remover.";
   return null;

@@ -55,7 +55,7 @@ describe("textos", () => {
         " ",
       ),
     ).toBe("R$ 800,00 venceu em 01/12/2026. Marque como pago quando receber.");
-    expect(memberJoined({ name: "Ana", roleLabel: "Visualizador" }).href).toBe("/banda/integrantes");
+    expect(memberJoined({ name: "Ana", roleLabel: "Visualizador" }).href).toBe("/banda/usuarios");
   });
 });
 

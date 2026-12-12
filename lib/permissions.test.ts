@@ -76,8 +76,8 @@ describe("textos e escolha do acesso", () => {
 
 describe("profileDeleteBlock", () => {
   it("bloqueia perfil em uso por integrantes ou pelo link", () => {
-    expect(profileDeleteBlock(1, 0)).toBe("1 integrante usa este perfil. Troque o acesso dele antes de remover.");
-    expect(profileDeleteBlock(2, 1)).toMatch(/^2 integrantes usam/);
+    expect(profileDeleteBlock(1, 0)).toBe("1 usuário usa este perfil. Troque o acesso dele antes de remover.");
+    expect(profileDeleteBlock(2, 1)).toMatch(/^2 usuários usam/);
     expect(profileDeleteBlock(0, 1)).toMatch(/link de convite/);
     expect(profileDeleteBlock(0, 0)).toBeNull();
   });

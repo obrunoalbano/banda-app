@@ -38,14 +38,14 @@ export default async function EditarPerfilPage({ params }: PageProps) {
         back={{ href: "/banda/perfis", label: "Voltar aos perfis" }}
         description={
           members
-            ? `${members} ${members === 1 ? "integrante usa" : "integrantes usam"} este perfil. As mudanças valem na hora para ${members === 1 ? "ele" : "todos"}.`
-            : "Nenhum integrante usa este perfil ainda."
+            ? `${members} ${members === 1 ? "usuário usa" : "usuários usam"} este perfil. As mudanças valem na hora para ${members === 1 ? "ele" : "todos"}.`
+            : "Nenhum usuário usa este perfil ainda."
         }
       />
       <ProfileForm mode="edit" profile={data} />
       <DangerZone
         title="Remover perfil"
-        description="Integrantes precisam trocar de acesso antes. Esta ação não pode ser desfeita."
+        description="Usuários com este perfil precisam trocar de acesso antes. Esta ação não pode ser desfeita."
       >
         <ConfirmDeleteButton
           successMessage="Perfil removido."
