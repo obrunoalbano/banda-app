@@ -278,6 +278,9 @@ model Show {
   /// Ordem das músicas NESTE show (ids de RepertoireSong). Vazio = ordem do repertório
   /// (`orderSetlistSongs`: músicas fora da lista vão para o fim; ids removidos são ignorados).
   songOrder           String[]          @default([])
+  /// Integrantes da formação (ids de LineupMember) que NÃO fizeram este show: ficam fora da divisão
+  /// do cachê (a parte volta para a banda) e do "a repassar" do Caixa. Ids removidos são ignorados.
+  splitExcludedIds    String[]          @default([])
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
   financeEntries      FinanceEntry[]

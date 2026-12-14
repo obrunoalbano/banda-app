@@ -1,3 +1,4 @@
+import { CollapsibleSection } from "./CollapsibleSection";
 import { cx } from "./styles";
 
 type CardProps = {
@@ -10,19 +11,44 @@ type CardProps = {
   actions?: React.ReactNode;
   /** `muted` = fundo levemente acinzentado (barras de filtro, áreas secundárias). */
   muted?: boolean;
+  /**
+   * Torna o bloco recolhível pelo título (telas de detalhe longas). Id por TIPO de bloco
+   * ("show:financeiro"): o estado fica salvo no aparelho e vale para todos os registros. Exige `title`.
+   */
+  collapseId?: string;
   className?: string;
   children: React.ReactNode;
 };
 
 /** Contêiner de seção: borda + raio lg + padding. Agrupa conteúdo relacionado. */
-export function Card({ title, titleAs: Title = "h2", description, actions, muted, className, children }: CardProps) {
+export function Card({
+  title,
+  titleAs: Title = "h2",
+  description,
+  actions,
+  muted,
+  collapseId,
+  className,
+  children,
+}: CardProps) {
+  if (collapseId && title) {
+    return (
+      <CollapsibleSection
+        collapseId={collapseId}
+        title={title}
+        titleAs={Title}
+        description={description}
+        actions={actions}
+        muted={muted}
+        className={className}
+      >
+        {children}
+      </CollapsibleSection>
+    );
+  }
   return (
     <section
-      className={cx(
-        "rounded-lg border border-line p-4 sm:p-5",
-        muted ? "bg-surface-muted" : "bg-surface",
-        className,
-      )}
+      className={cx("rounded-lg border border-line p-4 sm:p-5", muted ? "bg-surface-muted" : "bg-surface", className)}
     >
       {title || actions ? (
         <div className={cx("flex flex-wrap items-start justify-between gap-3", children ? "mb-4" : null)}>

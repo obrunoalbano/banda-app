@@ -27,6 +27,7 @@ export const POST = withBand<{ id: string }>(async (request, { bandId, params: {
         date: true,
         cacheCents: true,
         cancelledAt: true,
+        splitExcludedIds: true,
         privateCity: true,
         venue: { select: { name: true } },
       },
@@ -44,6 +45,9 @@ export const POST = withBand<{ id: string }>(async (request, { bandId, params: {
   if (!member) return jsonError(404, "Integrante não encontrado");
   if (show.cancelledAt || !show.cacheCents)
     return jsonError(400, "Show cancelado ou sem cachê: não há o que repassar.");
+  if (show.splitExcludedIds.includes(member.id)) {
+    return jsonError(400, `${member.name} está fora da divisão deste show. Inclua de novo para registrar o repasse.`);
+  }
   if (existing?.paidAt) {
     return jsonError(409, `O repasse de ${member.name} neste show já foi pago. Para corrigir, altere o lançamento.`);
   }

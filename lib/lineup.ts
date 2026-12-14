@@ -59,15 +59,34 @@ export function shareAmountCents(cacheCents: number, share: LineupShare): number
 }
 
 /**
- * Divisão de um cachê: o que cada integrante (com parte definida) recebe e o que sobra para a banda.
- * `remainderCents` negativo = as partes passam do cachê (a tela avisa).
+ * Divisão do cachê de um show entre os integrantes com parte definida. Quem está em `excludedIds`
+ * (não fez o show) aparece com `excluded: true` e valor 0 — a parte volta para a banda.
  */
-export function cacheSplit<T extends LineupShare & { id: string; name: string }>(cacheCents: number, lineup: T[]) {
+export function cacheSplit<T extends LineupShare & { id: string; name: string }>(
+  cacheCents: number,
+  lineup: T[],
+  excludedIds: readonly string[] = [],
+) {
   const rows = lineup
     .filter((m) => cacheShareLabel(m) !== null)
-    .map((m) => ({ id: m.id, name: m.name, label: cacheShareLabel(m)!, amountCents: shareAmountCents(cacheCents, m) }));
+    .map((m) => {
+      const excluded = excludedIds.includes(m.id);
+      return {
+        id: m.id,
+        name: m.name,
+        label: cacheShareLabel(m)!,
+        excluded,
+        amountCents: excluded ? 0 : shareAmountCents(cacheCents, m),
+      };
+    });
   const totalCents = rows.reduce((sum, r) => sum + r.amountCents, 0);
   return { rows, totalCents, remainderCents: cacheCents - totalCents };
+}
+
+/** Nova lista de quem fica fora da divisão do show (sem repetir; incluir de novo tira da lista). */
+export function toggleSplitExclusion(current: readonly string[], memberId: string, included: boolean): string[] {
+  const rest = current.filter((id) => id !== memberId);
+  return included ? rest : [...rest, memberId];
 }
 
 /** Soma das porcentagens (bps) da formação, opcionalmente trocando/ignorando um integrante (edição). */
@@ -89,17 +108,20 @@ export function percentOverflowError(totalBps: number): string | null {
 
 /**
  * Repasses pendentes dos cachês recebidos: por show, a soma das partes dos integrantes que ainda não têm
- * repasse pago naquele show. Só conta integrante cadastrado até o dia do recebimento (cadastrar a
- * formação hoje não gera pendência de shows antigos).
+ * repasse pago naquele show e que fizeram o show (fora de `excludedIds`). Só conta integrante cadastrado
+ * até o dia do recebimento (cadastrar a formação hoje não gera pendência de shows antigos).
  */
 export function pendingPayouts<
-  S extends { id: string; cacheCents: number; receivedOn: Date; paidMemberIds: string[] },
+  S extends { id: string; cacheCents: number; receivedOn: Date; paidMemberIds: string[]; excludedIds?: string[] },
   M extends LineupShare & { id: string; name: string; createdAt: Date },
 >(shows: S[], lineup: M[]): (S & { amountCents: number })[] {
   return shows
     .map((show) => {
       const due = lineup.filter(
-        (m) => !show.paidMemberIds.includes(m.id) && startOfUtcDay(m.createdAt) <= show.receivedOn.getTime(),
+        (m) =>
+          !show.paidMemberIds.includes(m.id) &&
+          !show.excludedIds?.includes(m.id) &&
+          startOfUtcDay(m.createdAt) <= show.receivedOn.getTime(),
       );
       return { ...show, amountCents: cacheSplit(show.cacheCents, due).totalCents };
     })

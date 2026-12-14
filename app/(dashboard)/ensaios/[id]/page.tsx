@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
 import { DangerZone } from "@/components/ui/DangerZone";
 import { DetailItem, DetailList } from "@/components/ui/DetailList";
@@ -160,6 +161,7 @@ export default async function EnsaioPage({ params, searchParams }: PageProps) {
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <Card
           title="Presença"
+          collapseId="ensaio:presenca"
           description={next ? `No ensaio de ${formatOccurrence(next, rehearsal.time)}.` : "Este ensaio já aconteceu."}
         >
           {next ? (
@@ -199,7 +201,7 @@ export default async function EnsaioPage({ params, searchParams }: PageProps) {
         </Card>
 
         {recurring && occurrences.length > 1 ? (
-          <Card title="Próximas datas" description="Cada data tem sua própria confirmação.">
+          <Card title="Próximas datas" collapseId="ensaio:datas" description="Cada data tem sua própria confirmação.">
             <ul className="flex flex-col gap-1 text-sm">
               {occurrences.map((d) => (
                 <li key={d.toISOString()} className="tabular">
@@ -212,13 +214,19 @@ export default async function EnsaioPage({ params, searchParams }: PageProps) {
       </div>
 
       {rehearsal.repertoire ? (
-        <section className="mt-8" aria-labelledby="repertorio">
-          <h2 id="repertorio" className="mb-3 text-base font-semibold text-fg">
-            Músicas do ensaio{" "}
-            <span className="font-normal text-fg-subtle">
-              ({rehearsal.repertoire.songs.length} · repertório {rehearsal.repertoire.name})
-            </span>
-          </h2>
+        <CollapsibleSection
+          bare
+          collapseId="ensaio:musicas"
+          className="mt-8"
+          title={
+            <>
+              Músicas do ensaio{" "}
+              <span className="font-normal text-fg-subtle">
+                ({rehearsal.repertoire.songs.length} · repertório {rehearsal.repertoire.name})
+              </span>
+            </>
+          }
+        >
           <SetlistSongs
             noun="ensaio"
             orderEndpoint={`/api/rehearsals/${rehearsal.id}/songs`}
@@ -236,7 +244,7 @@ export default async function EnsaioPage({ params, searchParams }: PageProps) {
               checks: Object.fromEntries(songChecks.map((c) => [c.songId, c.status])),
             }}
           />
-        </section>
+        </CollapsibleSection>
       ) : null}
       {canEdit ? (
         <DangerZone

@@ -5,6 +5,7 @@ import { getBandLogoUrl } from "@/lib/band-logo-query";
 import { orderSetlistSongs } from "@/lib/repertoire";
 import { ShowPaymentBadge } from "@/components/ShowPaymentBadge";
 import { Card } from "@/components/ui/Card";
+import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { entryStatus, isShowOverdue, showDueDate, showResultCents } from "@/lib/finance";
 import { FINANCE_CATEGORY_LABELS, FINANCE_TYPE_LABELS } from "@/lib/finance-categories";
@@ -21,6 +22,7 @@ import { containerClass, linkClass } from "@/components/ui/styles";
 import { formatDateOnly, formatDateOnlyLong } from "@/lib/format";
 import { Alert } from "@/components/ui/Alert";
 import { LineupPayoutButton } from "@/components/LineupPayoutButton";
+import { SplitToggleButton } from "@/components/SplitToggleButton";
 import { cacheSplit } from "@/lib/lineup";
 import { formatPixKey, PIX_KEY_TYPE_LABELS, pixKeyForCopy } from "@/lib/pix";
 import { listLineup } from "@/lib/lineup-query";
@@ -83,7 +85,8 @@ export default async function ShowDetalhePage({ params }: PageProps) {
   const overdue = isShowOverdue(show, today);
   const entries = show.financeEntries;
   const cacheCents = show.cancelledAt ? 0 : (show.cacheCents ?? 0);
-  const split = cacheSplit(cacheCents, lineup);
+  // Quem não fez este show fica fora da divisão (a parte volta para a banda).
+  const split = cacheSplit(cacheCents, lineup, show.splitExcludedIds);
   // Repasse pago por integrante = lançamento INTEGRANTES pago, ligado ao show e ao integrante.
   const paidByMember = new Map<string, { cents: number; paidAt: Date }>();
   for (const e of entries) {
@@ -176,15 +179,20 @@ export default async function ShowDetalhePage({ params }: PageProps) {
       </DetailList>
 
       {show.repertoire ? (
-        <section className="mt-8" aria-labelledby="musicas-show">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 id="musicas-show" className="text-base font-semibold text-fg">
+        <CollapsibleSection
+          bare
+          collapseId="show:musicas"
+          className="mt-8"
+          title={
+            <>
               Músicas do show{" "}
               <span className="font-normal text-fg-subtle">
                 ({setlist.length} · repertório {show.repertoire.name})
               </span>
-            </h2>
-            {setlist.length ? (
+            </>
+          }
+          actions={
+            setlist.length ? (
               <ShareRepertoireButton
                 bandName={bandName}
                 logoUrl={logoUrl}
@@ -193,8 +201,9 @@ export default async function ShowDetalhePage({ params }: PageProps) {
                 description={`Show: ${title} · ${date} às ${show.time}`}
                 songs={setlist}
               />
-            ) : null}
-          </div>
+            ) : null
+          }
+        >
           <SetlistSongs
             noun="show"
             orderEndpoint={`/api/shows/${show.id}/songs`}
@@ -203,12 +212,13 @@ export default async function ShowDetalhePage({ params }: PageProps) {
             customOrder={show.songOrder.length > 0}
             canEdit={canEdit}
           />
-        </section>
+        </CollapsibleSection>
       ) : null}
 
       {canSeeFinance ? (
         <Card
           title="Financeiro do show"
+          collapseId="show:financeiro"
           description="Despesas e receitas extras deste show. O resultado entra na visão geral do Financeiro."
           className="mt-8"
           actions={
@@ -291,6 +301,7 @@ export default async function ShowDetalhePage({ params }: PageProps) {
       {canSeeFinance && cacheCents > 0 && split.rows.length > 0 ? (
         <Card
           title="Divisão do cachê"
+          collapseId="show:divisao"
           description="Quanto cada integrante recebe deste cachê, conforme a parte cadastrada em Dados da banda (despesas do show não entram na conta)."
           className="mt-8"
           actions={
@@ -321,16 +332,18 @@ export default async function ShowDetalhePage({ params }: PageProps) {
                   </Td>
                   <Td label="Parte">{r.label}</Td>
                   <Td label="Valor" numeric>
-                    {formatCents(r.amountCents)}
+                    {r.excluded ? "—" : formatCents(r.amountCents)}
                     {paid && paid.cents !== r.amountCents ? (
                       <span className="block text-xs text-fg-muted">pago {formatCents(paid.cents)}</span>
                     ) : null}
                   </Td>
                   <Td label="Situação">
-                    {r.amountCents === 0 ? (
-                      <span className="text-fg-muted">—</span>
-                    ) : paid ? (
+                    {paid ? (
                       <Badge tone="success">Pago</Badge>
+                    ) : r.excluded ? (
+                      <Badge>Não fez o show</Badge>
+                    ) : r.amountCents === 0 ? (
+                      <span className="text-fg-muted">—</span>
                     ) : (
                       <Badge tone="warning">Aguardando pagamento</Badge>
                     )}
@@ -339,23 +352,30 @@ export default async function ShowDetalhePage({ params }: PageProps) {
                     <Td label="Ações" align="right">
                       {paid ? (
                         <span className="text-xs text-fg-muted">Pago em {formatDateOnly(paid.paidAt)}</span>
-                      ) : r.amountCents > 0 ? (
-                        <LineupPayoutButton
-                          showId={show.id}
-                          lineupMemberId={r.id}
-                          name={r.name}
-                          amountCents={r.amountCents}
-                          pix={
-                            member?.pixKeyType && member.pixKey
-                              ? {
-                                  typeLabel: PIX_KEY_TYPE_LABELS[member.pixKeyType].split(" (")[0],
-                                  display: formatPixKey(member.pixKeyType, member.pixKey),
-                                  copyText: pixKeyForCopy(member.pixKeyType, member.pixKey),
-                                }
-                              : null
-                          }
-                        />
-                      ) : null}
+                      ) : r.excluded ? (
+                        <SplitToggleButton showId={show.id} lineupMemberId={r.id} name={r.name} included={false} />
+                      ) : (
+                        <div className="flex flex-wrap items-start justify-end gap-2">
+                          <SplitToggleButton showId={show.id} lineupMemberId={r.id} name={r.name} included />
+                          {r.amountCents > 0 ? (
+                            <LineupPayoutButton
+                              showId={show.id}
+                              lineupMemberId={r.id}
+                              name={r.name}
+                              amountCents={r.amountCents}
+                              pix={
+                                member?.pixKeyType && member.pixKey
+                                  ? {
+                                      typeLabel: PIX_KEY_TYPE_LABELS[member.pixKeyType].split(" (")[0],
+                                      display: formatPixKey(member.pixKeyType, member.pixKey),
+                                      copyText: pixKeyForCopy(member.pixKeyType, member.pixKey),
+                                    }
+                                  : null
+                              }
+                            />
+                          ) : null}
+                        </div>
+                      )}
                     </Td>
                   ) : null}
                 </Tr>
@@ -376,7 +396,7 @@ export default async function ShowDetalhePage({ params }: PageProps) {
           </dl>
           <p className="mt-4 text-sm text-fg-muted">
             Ao pagar um integrante, registre o pagamento: vira uma despesa paga (Financeiro do show, acima) e sai do
-            caixa da banda.
+            caixa da banda. Quem não fez o show fica fora da divisão e a parte dele fica para a banda.
           </p>
           {split.remainderCents < 0 ? (
             <Alert tone="warning" className="mt-4">
