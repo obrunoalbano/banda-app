@@ -55,6 +55,7 @@ export default async function BandaPage() {
       )}
       <Card
         title="Logo da banda"
+        collapseId="banda:logo"
         description="Aparece no canto superior direito das imagens e PDFs gerados em Compartilhar (repertórios e shows)."
         className="mt-8 max-w-xl"
       >
@@ -64,6 +65,7 @@ export default async function BandaPage() {
       <section id="integrantes" className="mt-8 scroll-mt-20">
         <Card
           title="Integrantes"
+          collapseId="banda:integrantes"
           description="A formação da banda: quem toca (ou trabalha) nos shows. Não é preciso ter acesso ao app — quem acessa fica em Usuários."
           actions={
             canEdit && lineup.length ? (

@@ -109,6 +109,7 @@ export async function fetchCash(bandId: string, today: Date) {
         date: true,
         paidAt: true,
         cacheCents: true,
+        splitExcludedIds: true,
         privateCity: true,
         venue: { select: { name: true } },
         financeEntries: {
@@ -132,6 +133,7 @@ export async function fetchCash(bandId: string, today: Date) {
       cacheCents: s.cacheCents ?? 0,
       receivedOn: s.paidAt ?? s.date,
       paidMemberIds: s.financeEntries.flatMap((e) => (e.lineupMemberId ? [e.lineupMemberId] : [])),
+      excludedIds: s.splitExcludedIds,
     })),
     lineup,
   );

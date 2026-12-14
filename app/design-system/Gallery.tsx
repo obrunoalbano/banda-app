@@ -193,6 +193,21 @@ export function Gallery() {
         </div>
       </Section>
 
+      <Section id="bloco-recolhivel" title="Bloco recolhível">
+        <Card
+          title="Financeiro do show"
+          collapseId="galeria:exemplo"
+          description="Clique no título para recolher; o estado fica salvo no aparelho."
+          actions={
+            <Button variant="secondary" size="sm">
+              Ação
+            </Button>
+          }
+        >
+          <p className="text-sm text-fg-muted">Conteúdo do bloco. As ações continuam visíveis com ele recolhido.</p>
+        </Card>
+      </Section>
+
       <Section id="formularios" title="Formulário">
         <Card title="Card com formulário" description="Campos com label ligado, obrigatórios com *.">
           <form className="grid max-w-xl gap-4 sm:grid-cols-2" onSubmit={(e) => e.preventDefault()}>

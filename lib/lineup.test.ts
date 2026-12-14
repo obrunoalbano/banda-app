@@ -7,6 +7,7 @@ import {
   parsePercentToBps,
   percentOverflowError,
   pendingPayouts,
+  toggleSplitExclusion,
   percentTotalBps,
   shareAmountCents,
 } from "./lineup";
@@ -117,5 +118,35 @@ describe("pendingPayouts", () => {
     expect(pendingPayouts([show("s0", "2026-11-20")], lineup)[0].amountCents).toBe(100000);
     expect(pendingPayouts([show("s0", "2026-10-20")], lineup)).toEqual([]);
     expect(pendingPayouts([show("s2", "2026-12-05")], lineup)[0].amountCents).toBe(150000);
+  });
+});
+
+describe("integrante fora da divisão do show", () => {
+  const lineup = [
+    { id: "a", name: "Ana", ...pct(2500) },
+    { id: "b", name: "Beto", ...fixed(50000) },
+  ];
+
+  it("quem não fez o show fica com 0 e a parte volta para a banda", () => {
+    const split = cacheSplit(400000, lineup, ["a"]);
+    expect(split.rows.map((r) => [r.id, r.excluded, r.amountCents])).toEqual([
+      ["a", true, 0],
+      ["b", false, 50000],
+    ]);
+    expect(split.totalCents).toBe(50000);
+    expect(split.remainderCents).toBe(350000);
+  });
+
+  it("não gera repasse pendente", () => {
+    const show = { id: "s", cacheCents: 400000, receivedOn: new Date("2026-12-10T00:00:00Z"), paidMemberIds: [] };
+    const withDates = lineup.map((m) => ({ ...m, createdAt: new Date("2026-01-01T00:00:00Z") }));
+    expect(pendingPayouts([{ ...show, excludedIds: ["a"] }], withDates)[0].amountCents).toBe(50000);
+    expect(pendingPayouts([{ ...show, excludedIds: ["a", "b"] }], withDates)).toEqual([]);
+  });
+
+  it("tirar e incluir de novo", () => {
+    expect(toggleSplitExclusion([], "a", false)).toEqual(["a"]);
+    expect(toggleSplitExclusion(["a"], "a", false)).toEqual(["a"]);
+    expect(toggleSplitExclusion(["a", "b"], "a", true)).toEqual(["b"]);
   });
 });

@@ -11,7 +11,7 @@ Módulo do menu **Financeiro**: controla o dinheiro de cada banda — cachês do
 | `/financeiro/lancamentos/nova` | Novo lançamento. `?showId=…&tipo=DESPESA\|RECEITA` pré-preenche (botões "+ Despesa"/"+ Receita" no detalhe do show). |
 | `/financeiro/lancamentos/[id]/editar` | Alterar ou remover. |
 | `/financeiro/exportar?ano&mes` | Download CSV do período (cachês + lançamentos). `;` como separador, vírgula decimal, BOM UTF-8 (abre direto no Excel em pt-BR); despesas negativas; texto que começa com `= + - @` é prefixado com `'` (anti-fórmula). |
-| `/shows/[id]` | Seção **Financeiro do show**: lançamentos ligados, cachê e resultado. Status "Atrasado" quando vencido. **Divisão do cachê** (formação): situação por integrante (Pago / Aguardando pagamento) e **Registrar repasse** em cada um. |
+| `/shows/[id]` | Seção **Financeiro do show**: lançamentos ligados, cachê e resultado. Status "Atrasado" quando vencido. **Divisão do cachê** (formação): situação por integrante (Pago / Aguardando pagamento / Não fez o show), **Registrar repasse** e **Não fez o show** em cada um. |
 
 ## Regras (`lib/finance.ts`, com teste)
 
@@ -32,6 +32,7 @@ Regime de **caixa** (só o que já foi pago/recebido, pela data de pagamento), a
 - **Saldo inicial** (`Band.cashOpeningCents`, pode ser negativo) e **data do saldo** (`Band.cashOpeningDate`): só pagamentos a partir dessa data entram (o que veio antes já está no saldo). Sem data = todos. `PATCH /api/band/cash` (Financeiro = Editar).
 - Cachê recebido = show `PAGO`, não cancelado, `paidAt` na janela (sem `paidAt` → data do show). Pagamento com data futura não entra.
 - **Repasse aos integrantes** = lançamento de despesa na categoria `INTEGRANTES` (`FinanceEntry.lineupMemberId` = quem recebeu). **Registrar repasse** em cada linha da Divisão do cachê do show abre **Copiar chave Pix** (chave cadastrada no integrante; telefone vai como `+55…`) e **Registrar pagamento** (`POST /api/shows/<id>/payouts` com `{ lineupMemberId }`): cria a despesa com o valor da divisão atual, paga hoje (se já existe um lançamento pendente do integrante no show, só marca como pago); pago = 409 — corrigir pelo lançamento. Integrante com lançamento `INTEGRANTES` pago no show = **Pago**; senão **Aguardando pagamento**. O valor registrado congela o histórico: mudar as porcentagens depois não muda o passado.
+- **Não fez o show** (`PATCH /api/shows/<id>/split` com `{ lineupMemberId, included }`, Financeiro = Editar): o integrante sai da divisão daquele show (`Show.splitExcludedIds`) — valor 0, a parte fica para a banda, sem repasse pendente e sem botão de repasse. Reversível ("Incluir de novo"); quem já tem lançamento de repasse no show não sai (409).
 - **A repassar** = partes (formação atual) dos integrantes ainda sem repasse pago nos cachês recebidos na janela — por integrante; quem foi cadastrado depois do recebimento não conta (`pendingPayouts` em `lib/lineup.ts`). **Disponível para a banda** = em caixa − a repassar.
 - Repasses também entram nas despesas do período (competência) e no resultado do show.
 
