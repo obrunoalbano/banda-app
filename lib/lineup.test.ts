@@ -150,3 +150,58 @@ describe("integrante fora da divisão do show", () => {
     expect(toggleSplitExclusion(["a", "b"], "a", true)).toEqual(["b"]);
   });
 });
+
+describe("redistribuição de quem não fez o show", () => {
+  const band = [
+    { id: "a", name: "Ana", ...pct(2000) },
+    { id: "b", name: "Beto", ...pct(2000) },
+    { id: "c", name: "Caio", ...pct(2000) },
+    { id: "d", name: "Davi", ...pct(2000) },
+    { id: "f", name: "Fê", ...fixed(30000) },
+  ];
+
+  it("a porcentagem de quem faltou vai para quem tocou, proporcional", () => {
+    const split = cacheSplit(400000, band, ["d"]);
+    const byId = Object.fromEntries(split.rows.map((r) => [r.id, r]));
+    // 4 × 20%, Davi faltou: 3 × 26,67% (80% ÷ 3).
+    expect(byId.a).toMatchObject({ label: "26,67% do cachê", baseLabel: "20% do cachê", adjusted: true });
+    expect(byId.a.amountCents).toBe(106666);
+    expect(byId.d).toMatchObject({ excluded: true, amountCents: 0, adjusted: false });
+    expect(byId.f).toMatchObject({ amountCents: 30000, adjusted: false });
+    expect(split.totalCents).toBe(3 * 106666 + 30000);
+    expect(split.remainderCents).toBeGreaterThanOrEqual(0);
+  });
+
+  it("proporcional a partes diferentes", () => {
+    const lineup = [
+      { id: "a", name: "Ana", ...pct(3000) },
+      { id: "b", name: "Beto", ...pct(1000) },
+      { id: "c", name: "Caio", ...pct(2000) },
+    ];
+    // Caio (20%) faltou: Ana 30 → 45%, Beto 10 → 15%.
+    const split = cacheSplit(100000, lineup, ["c"]);
+    expect(split.rows.map((r) => r.amountCents)).toEqual([45000, 15000, 0]);
+    expect(split.remainderCents).toBe(40000);
+  });
+
+  it("fixo de quem faltou fica para a banda; sem ninguém com % tocando, a % fica para a banda", () => {
+    expect(cacheSplit(400000, band, ["f"]).rows.find((r) => r.id === "a")).toMatchObject({
+      adjusted: false,
+      amountCents: 80000,
+    });
+    const onlyFixedPlaying = cacheSplit(400000, band, ["a", "b", "c", "d"]);
+    expect(onlyFixedPlaying.totalCents).toBe(30000);
+  });
+
+  it("repasse pendente usa a divisão redistribuída", () => {
+    const withDates = band.map((m) => ({ ...m, createdAt: new Date("2026-01-01T00:00:00Z") }));
+    const show = {
+      id: "s",
+      cacheCents: 400000,
+      receivedOn: new Date("2026-12-10T00:00:00Z"),
+      paidMemberIds: ["a"],
+      excludedIds: ["d"],
+    };
+    expect(pendingPayouts([show], withDates)[0].amountCents).toBe(2 * 106666 + 30000);
+  });
+});

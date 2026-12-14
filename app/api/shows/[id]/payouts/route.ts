@@ -19,7 +19,7 @@ export const POST = withBand<{ id: string }>(async (request, { bandId, params: {
   if (!parsed.ok) return parsed.response;
   const { lineupMemberId } = parsed.data;
 
-  const [show, member, existing] = await Promise.all([
+  const [show, lineup, existing] = await Promise.all([
     prisma.show.findFirst({
       where: { id, bandId },
       select: {
@@ -32,8 +32,9 @@ export const POST = withBand<{ id: string }>(async (request, { bandId, params: {
         venue: { select: { name: true } },
       },
     }),
-    prisma.lineupMember.findFirst({
-      where: { id: lineupMemberId, bandId },
+    // Formação inteira: a parte de quem não tocou é redistribuída entre quem tocou (cacheSplit).
+    prisma.lineupMember.findMany({
+      where: { bandId },
       select: { id: true, name: true, cacheShareType: true, cachePercentBps: true, cacheFixedCents: true },
     }),
     prisma.financeEntry.findFirst({
@@ -41,6 +42,7 @@ export const POST = withBand<{ id: string }>(async (request, { bandId, params: {
       select: { id: true, paidAt: true },
     }),
   ]);
+  const member = lineup.find((m) => m.id === lineupMemberId);
   if (!show) return jsonError(404, "Show não encontrado");
   if (!member) return jsonError(404, "Integrante não encontrado");
   if (show.cancelledAt || !show.cacheCents)
@@ -60,7 +62,7 @@ export const POST = withBand<{ id: string }>(async (request, { bandId, params: {
 
   const [data] = payoutEntriesData(
     { id: show.id, date: show.date, label: showLabel(show) },
-    cacheSplit(show.cacheCents, [member]).rows,
+    cacheSplit(show.cacheCents, lineup, show.splitExcludedIds).rows.filter((r) => r.id === member.id),
     today,
   );
   if (!data) return jsonError(400, `${member.name} não tem parte do cachê definida (Minha banda → Dados da banda).`);

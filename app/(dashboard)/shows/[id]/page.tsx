@@ -330,7 +330,12 @@ export default async function ShowDetalhePage({ params }: PageProps) {
                   <Td label="Integrante" strong>
                     {r.name}
                   </Td>
-                  <Td label="Parte">{r.label}</Td>
+                  <Td label="Parte">
+                    {r.label}
+                    {r.adjusted ? (
+                      <span className="block text-xs text-fg-muted">{r.baseLabel} + parte de quem não tocou</span>
+                    ) : null}
+                  </Td>
                   <Td label="Valor" numeric>
                     {r.excluded ? "—" : formatCents(r.amountCents)}
                     {paid && paid.cents !== r.amountCents ? (
@@ -396,7 +401,8 @@ export default async function ShowDetalhePage({ params }: PageProps) {
           </dl>
           <p className="mt-4 text-sm text-fg-muted">
             Ao pagar um integrante, registre o pagamento: vira uma despesa paga (Financeiro do show, acima) e sai do
-            caixa da banda. Quem não fez o show fica fora da divisão e a parte dele fica para a banda.
+            caixa da banda. Quem não fez o show fica fora da divisão: a porcentagem dele é redistribuída entre quem
+            tocou (proporcional à parte de cada um); valor fixo fica para a banda.
           </p>
           {split.remainderCents < 0 ? (
             <Alert tone="warning" className="mt-4">

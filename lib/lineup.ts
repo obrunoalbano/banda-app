@@ -60,25 +60,49 @@ export function shareAmountCents(cacheCents: number, share: LineupShare): number
 
 /**
  * Divisão do cachê de um show entre os integrantes com parte definida. Quem está em `excludedIds`
- * (não fez o show) aparece com `excluded: true` e valor 0 — a parte volta para a banda.
+ * (não fez o show) aparece com `excluded: true` e valor 0. A PORCENTAGEM de quem não tocou é
+ * redistribuída entre quem tocou com porcentagem, proporcional à parte de cada um (4 × 25% → 3 × 33,33%;
+ * `adjusted: true`, `baseLabel` = parte cadastrada). Valor fixo não muda; o fixo de quem não tocou (ou
+ * a porcentagem, se ninguém que tocou tem porcentagem) fica para a banda. Redistribuído arredonda para
+ * baixo, para a soma nunca passar do cachê.
  */
 export function cacheSplit<T extends LineupShare & { id: string; name: string }>(
   cacheCents: number,
   lineup: T[],
   excludedIds: readonly string[] = [],
 ) {
-  const rows = lineup
-    .filter((m) => cacheShareLabel(m) !== null)
-    .map((m) => {
-      const excluded = excludedIds.includes(m.id);
+  const withShare = lineup.filter((m) => cacheShareLabel(m) !== null);
+  const percentBps = (m: LineupShare) => (m.cacheShareType === "PERCENT" ? (m.cachePercentBps ?? 0) : 0);
+  const allBps = withShare.reduce((sum, m) => sum + percentBps(m), 0);
+  const playingBps = withShare.filter((m) => !excludedIds.includes(m.id)).reduce((sum, m) => sum + percentBps(m), 0);
+  const redistribute = playingBps > 0 && playingBps < allBps;
+
+  const rows = withShare.map((m) => {
+    const excluded = excludedIds.includes(m.id);
+    const baseLabel = cacheShareLabel(m)!;
+    const bps = percentBps(m);
+    if (!excluded && redistribute && bps > 0) {
+      const effectiveBps = (bps * allBps) / playingBps;
       return {
         id: m.id,
         name: m.name,
-        label: cacheShareLabel(m)!,
+        label: `${formatPercentBps(Math.round(effectiveBps))} do cachê`,
+        baseLabel,
+        adjusted: true,
         excluded,
-        amountCents: excluded ? 0 : shareAmountCents(cacheCents, m),
+        amountCents: Math.floor((cacheCents * bps * allBps) / (MAX_PERCENT_BPS * playingBps)),
       };
-    });
+    }
+    return {
+      id: m.id,
+      name: m.name,
+      label: baseLabel,
+      baseLabel,
+      adjusted: false,
+      excluded,
+      amountCents: excluded ? 0 : shareAmountCents(cacheCents, m),
+    };
+  });
   const totalCents = rows.reduce((sum, r) => sum + r.amountCents, 0);
   return { rows, totalCents, remainderCents: cacheCents - totalCents };
 }
@@ -117,13 +141,13 @@ export function pendingPayouts<
 >(shows: S[], lineup: M[]): (S & { amountCents: number })[] {
   return shows
     .map((show) => {
-      const due = lineup.filter(
-        (m) =>
-          !show.paidMemberIds.includes(m.id) &&
-          !show.excludedIds?.includes(m.id) &&
-          startOfUtcDay(m.createdAt) <= show.receivedOn.getTime(),
-      );
-      return { ...show, amountCents: cacheSplit(show.cacheCents, due).totalCents };
+      // Divisão com quem estava na formação no recebimento (inclui a redistribuição de quem não tocou).
+      const eligible = lineup.filter((m) => startOfUtcDay(m.createdAt) <= show.receivedOn.getTime());
+      const split = cacheSplit(show.cacheCents, eligible, show.excludedIds ?? []);
+      const amountCents = split.rows
+        .filter((r) => !show.paidMemberIds.includes(r.id))
+        .reduce((sum, r) => sum + r.amountCents, 0);
+      return { ...show, amountCents };
     })
     .filter((s) => s.amountCents > 0);
 }
