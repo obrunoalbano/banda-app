@@ -37,7 +37,7 @@ app/
     inicio/                Início: resumo da banda (próximos shows, próximo ensaio com presença, a receber, contatos recentes) — página de entrada
     casas/                 Venue: lista (filtro cidade/status, paginada), detalhe, nova, editar
     shows/                 Show: lista (filtro casa/ano/mês, paginada), detalhe (músicas do show: repertório com ordem própria, compartilhar), nova, editar
-    ensaios/               Rehearsal: lista (próximos + anteriores, Vou/Não vou), detalhe (presença; músicas do ensaio: ordem própria e ensaiada/faltou por data), novo, editar — docs/ensaios.md
+    ensaios/               Rehearsal: lista (próximos + anteriores, Vou/Não vou), detalhe (presença; músicas do ensaio: ordem própria, ensaiada/faltou por data, compartilhar na ordem do ensaio), novo, editar — docs/ensaios.md
     repertorios/           Repertoire: lista, detalhe, novo (pode começar de playlist do Spotify), compartilhar (texto/imagem/PDF p/ WhatsApp), editar (músicas: Spotify ou manual, ordem por arrastar)
     contatos/              Lead: lista (paginada, coluna Fluxo), detalhe ("Adicionar ao fluxo"), editar
     financeiro/            Financeiro (docs/financeiro.md): visão geral (resumo do período, atrasados, próximos),

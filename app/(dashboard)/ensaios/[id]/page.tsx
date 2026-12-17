@@ -1,6 +1,8 @@
 import { AttendanceBadge } from "@/components/rehearsals/AttendanceBadge";
 import { AttendanceButtons } from "@/components/rehearsals/AttendanceButtons";
 import { SetlistSongs } from "@/components/repertoire/SetlistSongs";
+import { ShareRepertoireButton } from "@/components/repertoire/ShareRepertoireButton";
+import { getBandLogoUrl } from "@/lib/band-logo-query";
 import { orderSetlistSongs } from "@/lib/repertoire";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
@@ -34,14 +36,14 @@ type PageProps = {
 };
 
 export default async function EnsaioPage({ params, searchParams }: PageProps) {
-  const { bandId, userId, access } = await requireBandModule("administrativo");
+  const { bandId, bandName, userId, access } = await requireBandModule("administrativo");
   const canEdit = canAccess(access, "administrativo", "edit");
   const { id } = await params;
   const query = await searchParams;
   const created = query.criado === "1";
   const today = todayDateOnly();
 
-  const [rehearsal, members, memberId] = await Promise.all([
+  const [rehearsal, members, memberId, logoUrl] = await Promise.all([
     prisma.rehearsal.findFirst({
       where: { id, bandId },
       select: {
@@ -81,11 +83,14 @@ export default async function EnsaioPage({ params, searchParams }: PageProps) {
       select: { id: true, name: true, user: { select: { name: true } } },
     }),
     getMemberId(bandId, userId),
+    getBandLogoUrl(bandId),
   ]);
   if (!rehearsal) notFound();
 
   const occurrences = upcomingOccurrences(rehearsal, today, 4);
   const next = occurrences[0] ?? null;
+  // Músicas na ordem DESTE ensaio (a mesma da lista e do Compartilhar).
+  const setlist = rehearsal.repertoire ? orderSetlistSongs(rehearsal.repertoire.songs, rehearsal.songOrder) : [];
   const responses = next
     ? await prisma.rehearsalAttendance.findMany({
         where: { rehearsalId: rehearsal.id, occurrenceDate: next },
@@ -226,11 +231,22 @@ export default async function EnsaioPage({ params, searchParams }: PageProps) {
               </span>
             </>
           }
+          actions={
+            setlist.length ? (
+              <ShareRepertoireButton
+                bandName={bandName}
+                logoUrl={logoUrl}
+                name={rehearsal.repertoire.name}
+                description={`Ensaio: ${rehearsal.name} · ${formatOccurrence(next ?? rehearsal.date, rehearsal.time)}`}
+                songs={setlist}
+              />
+            ) : null
+          }
         >
           <SetlistSongs
             noun="ensaio"
             orderEndpoint={`/api/rehearsals/${rehearsal.id}/songs`}
-            songs={orderSetlistSongs(rehearsal.repertoire.songs, rehearsal.songOrder)}
+            songs={setlist}
             repertoireOrder={rehearsal.repertoire.songs.map((s) => s.id)}
             customOrder={rehearsal.songOrder.length > 0}
             canEdit={canEdit}
