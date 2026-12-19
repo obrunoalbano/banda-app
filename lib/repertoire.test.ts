@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  repertoireCopyName,
   orderSetlistSongs,
   repertoireFileName,
   repertoireShareText,
@@ -123,5 +124,19 @@ describe("orderSetlistSongs", () => {
   });
   it("aplica a ordem; novas no fim; ids removidos ignorados", () => {
     expect(ids(orderSetlistSongs(songs, ["c", "x", "a"]))).toEqual(["c", "a", "b", "d"]);
+  });
+});
+
+describe("repertoireCopyName", () => {
+  it("acrescenta (cópia) ao nome", () => {
+    expect(repertoireCopyName("Repertório Pop")).toBe("Repertório Pop (cópia)");
+  });
+  it("não empilha o sufixo ao duplicar uma cópia", () => {
+    expect(repertoireCopyName("Repertório Pop (cópia)")).toBe("Repertório Pop (cópia)");
+  });
+  it("corta o nome para caber no limite", () => {
+    const copy = repertoireCopyName("a".repeat(120));
+    expect(copy).toHaveLength(120);
+    expect(copy.endsWith(" (cópia)")).toBe(true);
   });
 });
