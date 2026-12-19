@@ -1,3 +1,4 @@
+import { DuplicateRepertoireButton } from "@/components/repertoire/DuplicateRepertoireButton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ButtonLink } from "@/components/ui/Button";
 import { AddIcon, RepertoireIcon } from "@/components/ui/icons";
@@ -52,7 +53,13 @@ export default async function RepertoriosPage() {
       ) : (
         <Table
           caption="Repertórios da banda"
-          headers={[{ label: "Nome" }, { label: "Músicas" }, { label: "Ensaios" }, { label: "Atualizado" }]}
+          headers={[
+            { label: "Nome" },
+            { label: "Músicas" },
+            { label: "Ensaios" },
+            { label: "Atualizado" },
+            ...(canEdit ? [{ label: "Ações", align: "right" as const }] : []),
+          ]}
         >
           {repertoires.map((r) => (
             <Tr key={r.id}>
@@ -71,6 +78,11 @@ export default async function RepertoriosPage() {
                 {r._count.rehearsals}
               </Td>
               <Td label="Atualizado">{formatDateTimeShort(r.updatedAt)}</Td>
+              {canEdit ? (
+                <Td label="Ações" align="right">
+                  <DuplicateRepertoireButton id={r.id} name={r.name} />
+                </Td>
+              ) : null}
             </Tr>
           ))}
         </Table>

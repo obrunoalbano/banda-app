@@ -158,3 +158,19 @@ export function orderSetlistSongs<T extends { id: string }>(songs: T[], songOrde
   const ordered = songs.filter((s) => rank.has(s.id)).sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
   return [...ordered, ...songs.filter((s) => !rank.has(s.id))];
 }
+
+/** Tamanho máximo do nome do repertório (o mesmo do schema). */
+export const MAX_REPERTOIRE_NAME = 120;
+
+/**
+ * Nome da cópia ao duplicar um repertório: "<nome> (cópia)", cortando o nome original para caber no
+ * limite. Duplicar uma cópia de novo não empilha sufixos ("X (cópia) (cópia)").
+ */
+export function repertoireCopyName(name: string): string {
+  const suffix = " (cópia)";
+  const base = name
+    .trim()
+    .replace(/ \(cópia\)$/, "")
+    .trimEnd();
+  return `${base.slice(0, MAX_REPERTOIRE_NAME - suffix.length).trimEnd()}${suffix}`;
+}

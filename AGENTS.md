@@ -38,7 +38,7 @@ app/
     casas/                 Venue: lista (filtro cidade/status, paginada), detalhe, nova, editar
     shows/                 Show: lista (filtro casa/ano/mês, paginada), detalhe (músicas do show: repertório com ordem própria, compartilhar), nova, editar
     ensaios/               Rehearsal: lista (próximos + anteriores, Vou/Não vou), detalhe (presença; músicas do ensaio: ordem própria, ensaiada/faltou por data, compartilhar na ordem do ensaio), novo, editar — docs/ensaios.md
-    repertorios/           Repertoire: lista, detalhe, novo (pode começar de playlist do Spotify), compartilhar (texto/imagem/PDF p/ WhatsApp), editar (músicas: Spotify ou manual, ordem por arrastar)
+    repertorios/           Repertoire: lista (duplicar por linha), detalhe, novo (pode começar de playlist do Spotify), compartilhar (texto/imagem/PDF p/ WhatsApp), editar (músicas: Spotify ou manual, ordem por arrastar)
     contatos/              Lead: lista (paginada, coluna Fluxo), detalhe ("Adicionar ao fluxo"), editar
     financeiro/            Financeiro (docs/financeiro.md): visão geral (resumo do período, atrasados, próximos),
       lancamentos/         FinanceEntry: lista (filtro período/tipo/situação), nova (?showId&tipo), [id]/editar
@@ -72,7 +72,7 @@ app/
     deals (POST), deals/[id] (PATCH, DELETE)  Fluxo de contatos (incluir contato/palco, mover etapa, tirar)
     shows (POST), shows/[id] (PATCH, DELETE), shows/[id]/songs (PATCH: ordem das músicas no show)
     rehearsals (POST: cria e avisa integrantes), rehearsals/[id] (PATCH, DELETE), rehearsals/[id]/attendance (POST: própria presença, basta ver o Administrativo), rehearsals/[id]/songs (PATCH: ordem no ensaio), rehearsals/[id]/song-checks (POST: ensaiada/faltou)
-    repertoires (POST), repertoires/[id] (PATCH: substitui as músicas, DELETE), spotify/track (POST: dados da música pelo link), spotify/playlist (POST: músicas de playlist pública, não grava)
+    repertoires (POST), repertoires/[id] (PATCH: substitui as músicas, DELETE), repertoires/[id]/duplicate (POST: cópia com as mesmas músicas), spotify/track (POST: dados da música pelo link), spotify/playlist (POST: músicas de playlist pública, não grava)
     finance-entries (POST), finance-entries/[id] (PATCH, DELETE)  lançamentos do Financeiro
     shows/[id]/payouts (POST: registra o repasse pago a UM integrante), shows/[id]/split (PATCH: integrante que não fez o show sai/volta da divisão), band/cash (PATCH: saldo inicial do caixa)
     leads/[id] (PATCH, DELETE)

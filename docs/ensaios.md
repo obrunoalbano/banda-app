@@ -15,6 +15,7 @@ Menu: **Administrativo → Ensaios** e **Administrativo → Repertórios**. Quem
   - Com as chaves da Web API: `/v1/playlists/<id>` + `/tracks` paginado (até 200, com capas). Sem chaves (ou se a Web API recusar): JSON `__NEXT_DATA__` da página do player incorporável `open.spotify.com/embed/playlist/<id>` — **até 100 músicas e sem capa por música**; com 100 músicas o aviso diz que pode ter faltado alguma. Episódios de podcast e faixas locais ficam de fora.
   - Playlist privada/inexistente → 404 "Confira se ela é pública".
 - **Ordem**: arrastar (mouse, toque longo no celular, teclado com espaço + setas — `@dnd-kit/sortable`) ou botões Subir/Descer. O formulário salva a lista inteira; o PATCH substitui as músicas numa transação.
+- **Duplicar** (botão em cada linha da listagem, quem edita o Administrativo): `POST /api/repertoires/<id>/duplicate` cria "<nome> (cópia)" (`repertoireCopyName`, `lib/repertoire.ts`: não empilha o sufixo, corta no limite de 120) com a mesma descrição e as mesmas músicas na mesma ordem, com ids novos. Ensaios, shows e marcações de ensaiada não vão junto. A lista recarrega com a cópia.
 - Excluir repertório: os ensaios que o usavam ficam sem repertório (`onDelete: SetNull`).
 
 ### Compartilhar (texto ou imagem para o WhatsApp)
