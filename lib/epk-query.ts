@@ -30,7 +30,15 @@ const epkSelect = {
   photos: { ...byPosition, select: { id: true, path: true, width: true, height: true } },
   videos: {
     ...byPosition,
-    select: { id: true, provider: true, videoId: true, videoHash: true, title: true, thumbnailUrl: true },
+    select: {
+      id: true,
+      provider: true,
+      videoId: true,
+      videoHash: true,
+      title: true,
+      thumbnailUrl: true,
+      vertical: true,
+    },
   },
   testimonials: { ...byPosition, select: { id: true, quote: true, author: true, role: true } },
 };

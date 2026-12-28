@@ -8,7 +8,12 @@ import type { VideoProvider } from "@/app/generated/prisma/enums";
  */
 
 export type VideoRef = { provider: VideoProvider; videoId: string; videoHash: string | null };
-export type VideoInfo = VideoRef & { title: string; thumbnailUrl: string | null };
+export type VideoInfo = VideoRef & {
+  title: string;
+  thumbnailUrl: string | null;
+  /** Vídeo em pé (Shorts, gravação de celular). */
+  vertical: boolean;
+};
 
 export const VIDEO_PROVIDER_LABELS: Record<VideoProvider, string> = { YOUTUBE: "YouTube", VIMEO: "Vimeo" };
 
@@ -77,9 +82,13 @@ export function safeVideoThumbnail(url: string | null | undefined): string | nul
 
 type FetchLike = typeof fetch;
 
-/** Título e capa do vídeo. `null` = não existe, é privado ou não permite incorporar. */
+/** Título, capa e formato do vídeo. `null` = não existe, é privado ou não permite incorporar. */
 export async function fetchVideoInfo(ref: VideoRef, fetchImpl: FetchLike = fetch): Promise<VideoInfo | null> {
-  const page = encodeURIComponent(videoPageUrl(ref));
+  // Pelo endereço de Shorts o YouTube informa o formato real; pelo comum, um Short vem como horizontal.
+  // Vídeo que não é Short responde igual nos dois.
+  const page = encodeURIComponent(
+    ref.provider === "YOUTUBE" ? `https://www.youtube.com/shorts/${ref.videoId}` : videoPageUrl(ref),
+  );
   const endpoint =
     ref.provider === "YOUTUBE"
       ? `https://www.youtube.com/oembed?format=json&url=${page}`
@@ -87,25 +96,33 @@ export async function fetchVideoInfo(ref: VideoRef, fetchImpl: FetchLike = fetch
   const res = await fetchImpl(endpoint, { signal: AbortSignal.timeout(6000), cache: "no-store" });
   if ([400, 401, 403, 404].includes(res.status)) return null;
   if (!res.ok) throw new Error(`oEmbed: HTTP ${res.status}`);
-  const data = (await res.json()) as { title?: unknown; thumbnail_url?: unknown };
+  const data = (await res.json()) as Record<"title" | "thumbnail_url" | "width" | "height", unknown>;
   const title = typeof data.title === "string" ? data.title.trim().slice(0, 160) : "";
+  const vertical = Number(data.height) > Number(data.width);
   const thumbnail = typeof data.thumbnail_url === "string" ? data.thumbnail_url : null;
   return {
     ...ref,
     title: title || "Vídeo",
+    vertical,
     thumbnailUrl:
-      ref.provider === "YOUTUBE" ? await youtubeThumbnail(ref.videoId, fetchImpl) : safeVideoThumbnail(thumbnail),
+      ref.provider === "YOUTUBE" ? await youtubeThumbnail(ref.videoId, vertical, fetchImpl) : safeVideoThumbnail(thumbnail),
   };
 }
 
-/** `maxresdefault` (HD) só existe em parte dos vídeos; `hqdefault` existe em todos. */
-async function youtubeThumbnail(id: string, fetchImpl: FetchLike): Promise<string> {
-  const base = `https://i.ytimg.com/vi/${id}`;
-  try {
-    const res = await fetchImpl(`${base}/maxresdefault.jpg`, { method: "HEAD", signal: AbortSignal.timeout(3000) });
-    if (res.ok) return `${base}/maxresdefault.jpg`;
-  } catch {
-    // Sem resposta: fica com a capa que sempre existe.
-  }
-  return `${base}/hqdefault.jpg`;
+/**
+ * Melhor capa disponível. As verticais (`oardefault`, `oar2`) e a HD (`maxresdefault`) só existem em
+ * parte dos vídeos; `hqdefault` existe em todos.
+ */
+async function youtubeThumbnail(id: string, vertical: boolean, fetchImpl: FetchLike): Promise<string> {
+  const url = (name: string) => `https://i.ytimg.com/vi/${id}/${name}.jpg`;
+  const names = vertical ? ["oardefault", "oar2", "maxresdefault"] : ["maxresdefault"];
+  const found = await Promise.all(
+    names.map((name) =>
+      fetchImpl(url(name), { method: "HEAD", signal: AbortSignal.timeout(3000) }).then(
+        (res) => res.ok,
+        () => false,
+      ),
+    ),
+  );
+  return url(names[found.indexOf(true)] ?? "hqdefault");
 }

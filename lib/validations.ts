@@ -637,6 +637,7 @@ const epkVideoSchema = z
     videoHash: z.string().max(20).nullable().default(null),
     title: requiredText("Informe o título do vídeo").pipe(z.string().max(160)),
     thumbnailUrl: z.string().nullable().default(null).transform(safeVideoThumbnail),
+    vertical: z.boolean().default(false),
   })
   .refine(isValidVideoRef, "Vídeo inválido");
 

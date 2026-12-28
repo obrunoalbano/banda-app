@@ -14,7 +14,7 @@ Página pública de apresentação da banda (press kit) para contratantes, monta
 | --- | --- | --- |
 | Capa | foto, frase, parte da foto que aparece no celular (`coverFocus`) | frase 140 |
 | Release | texto puro; quebra de linha = parágrafo; o primeiro aparece maior | 4.000 |
-| Vídeos | YouTube ou Vimeo pelo link; título editável | 6 |
+| Vídeos | YouTube ou Vimeo pelo link; título e formato (horizontal/vertical) editáveis | 6 |
 | Fotos | ordem escolhida pela banda | 12 |
 | Depoimentos | texto, nome, quem é | 8 |
 
@@ -32,6 +32,8 @@ Página pública de apresentação da banda (press kit) para contratantes, monta
 ## Vídeos
 
 A URL colada nunca é buscada nem incorporada: extraímos o ID e montamos as URLs. Título e capa vêm do oEmbed oficial. Vídeo privado ou que não permite incorporação é recusado ao adicionar. Na página, o player só carrega no clique (`youtube-nocookie.com` / `player.vimeo.com` com `dnt=1`).
+
+**Formato:** `EpkVideo.vertical` é detectado ao adicionar, pelas medidas do oEmbed. No YouTube a consulta usa sempre o endereço de Shorts: pelo endereço comum, um Short é informado como horizontal. Vídeo em pé longo demais para ser Short não é detectado: a banda corrige no campo **Formato**. Na página, os verticais (9:16) ficam num bloco próprio; o formato do primeiro vídeo da lista vem antes (`videoBlocks`).
 
 ## Imagens
 

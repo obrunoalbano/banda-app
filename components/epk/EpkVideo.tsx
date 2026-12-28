@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { VIDEO_PROVIDER_LABELS, videoEmbedUrl, type VideoInfo } from "@/lib/video-link";
+import { cx } from "@/components/ui/styles";
 import styles from "./EpkPage.module.css";
 
 /**
@@ -10,10 +11,11 @@ import styles from "./EpkPage.module.css";
  */
 export function EpkVideo({ video }: { video: VideoInfo }) {
   const [playing, setPlaying] = useState(false);
+  const frame = cx(styles.quadro, video.vertical && styles.quadroVertical);
   return (
-    <div>
+    <div className={cx(video.vertical && playing && styles.tocando)}>
       {playing ? (
-        <div className={styles.quadro}>
+        <div className={frame}>
           <iframe
             src={videoEmbedUrl(video)}
             title={video.title}
@@ -26,7 +28,7 @@ export function EpkVideo({ video }: { video: VideoInfo }) {
       ) : (
         <button
           type="button"
-          className={styles.quadro}
+          className={frame}
           aria-label={`Assistir: ${video.title}`}
           onClick={() => setPlaying(true)}
         >

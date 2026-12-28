@@ -131,6 +131,8 @@ model EpkVideo {
   videoHash    String?
   title        String
   thumbnailUrl String?
+  /// Vídeo em pé (Shorts, celular): quadro 9:16. Detectado ao adicionar; a banda pode corrigir.
+  vertical     Boolean       @default(false)
   position     Int
 
   @@index([bandId, position])

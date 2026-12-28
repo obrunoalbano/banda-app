@@ -5,8 +5,9 @@ import { useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { TextField } from "@/components/ui/fields";
+import { SelectField, TextField } from "@/components/ui/fields";
 import { AddIcon } from "@/components/ui/icons";
+import { cx } from "@/components/ui/styles";
 import { EPK_LIMITS } from "@/lib/epk";
 import { VIDEO_PROVIDER_LABELS, type VideoInfo } from "@/lib/video-link";
 import { useEpkSection } from "./epk-hooks";
@@ -17,17 +18,20 @@ const keyOf = (v: VideoInfo) => `${v.provider}:${v.videoId}`;
 /** Vídeos do YouTube e do Vimeo: entram pelo link, com título e capa preenchidos sozinhos. */
 export function EpkVideosSection({ videos }: { videos: VideoInfo[] }) {
   const section = useEpkSection<VideoInfo[]>(
-    videos.map(({ provider, videoId, videoHash, title, thumbnailUrl }) => ({
+    videos.map(({ provider, videoId, videoHash, title, thumbnailUrl, vertical }) => ({
       provider,
       videoId,
       videoHash,
       title,
       thumbnailUrl,
+      vertical,
     })),
   );
   const { draft, setDraft } = section;
   const [link, setLink] = useState("");
   const [lookup, setLookup] = useState<{ loading: boolean; error: string | null }>({ loading: false, error: null });
+  const update = (index: number, patch: Partial<VideoInfo>) =>
+    setDraft((list) => list.map((v, at) => (at === index ? { ...v, ...patch } : v)));
   const full = draft.length >= EPK_LIMITS.videos;
 
   async function add() {
@@ -55,7 +59,7 @@ export function EpkVideosSection({ videos }: { videos: VideoInfo[] }) {
   return (
     <Card
       title="Vídeos"
-      description={`Do YouTube ou do Vimeo, até ${EPK_LIMITS.videos}. O primeiro ganha destaque: prefira um ao vivo.`}
+      description={`Do YouTube ou do Vimeo, até ${EPK_LIMITS.videos}, na horizontal ou na vertical. Comece por um ao vivo.`}
     >
       <form
         className="flex flex-col gap-5"
@@ -97,27 +101,45 @@ export function EpkVideosSection({ videos }: { videos: VideoInfo[] }) {
           <ul className="flex flex-col divide-y divide-line border-y border-line">
             {draft.map((video, i) => (
               <li key={keyOf(video)} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
-                {video.thumbnailUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- capa servida pelo CDN do YouTube/Vimeo
-                  <img
-                    src={video.thumbnailUrl}
-                    alt=""
-                    className="aspect-video w-40 shrink-0 rounded-md bg-surface-sunken object-cover"
+                <div className="flex w-40 shrink-0 justify-center">
+                  {video.thumbnailUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- capa servida pelo CDN do YouTube/Vimeo
+                    <img
+                      src={video.thumbnailUrl}
+                      alt=""
+                      className={cx(
+                        "rounded-md bg-surface-sunken object-cover",
+                        video.vertical ? "aspect-[9/16] w-20" : "aspect-video w-full",
+                      )}
+                    />
+                  ) : (
+                    <div
+                      className={cx(
+                        "rounded-md bg-surface-sunken",
+                        video.vertical ? "aspect-[9/16] w-20" : "aspect-video w-full",
+                      )}
+                    />
+                  )}
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col gap-3">
+                  <TextField
+                    label="Título"
+                    required
+                    maxLength={160}
+                    value={video.title}
+                    hint={VIDEO_PROVIDER_LABELS[video.provider]}
+                    onChange={(e) => update(i, { title: e.target.value })}
                   />
-                ) : (
-                  <div className="aspect-video w-40 shrink-0 rounded-md bg-surface-sunken" />
-                )}
-                <TextField
-                  label="Título"
-                  className="min-w-0 flex-1"
-                  required
-                  maxLength={160}
-                  value={video.title}
-                  hint={VIDEO_PROVIDER_LABELS[video.provider]}
-                  onChange={(e) =>
-                    setDraft((list) => list.map((v, at) => (at === i ? { ...v, title: e.target.value } : v)))
-                  }
-                />
+                  <SelectField
+                    label="Formato"
+                    className="max-w-56"
+                    value={video.vertical ? "vertical" : "horizontal"}
+                    onChange={(e) => update(i, { vertical: e.target.value === "vertical" })}
+                  >
+                    <option value="horizontal">Horizontal</option>
+                    <option value="vertical">Vertical</option>
+                  </SelectField>
+                </div>
                 <ItemActions
                   name={`vídeo ${i + 1}`}
                   index={i}
