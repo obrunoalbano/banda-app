@@ -1,5 +1,5 @@
 import { PublicShowList } from "@/components/public/PublicShowList";
-import { Brand } from "@/components/ui/Brand";
+import { Brand, PRODUCT_SITE_URL } from "@/components/ui/Brand";
 import { ShowIcon } from "@/components/ui/icons";
 import { ButtonLink } from "@/components/ui/Button";
 import { LeadIcon } from "@/components/ui/icons";
@@ -56,7 +56,7 @@ export default async function PublicAgendaPage({ params }: PageProps) {
       <footer className="border-t border-line py-6">
         <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 px-4 text-sm text-fg-subtle">
           <span>Agenda publicada com</span>
-          <Brand href="/" />
+          <Brand href={PRODUCT_SITE_URL} />
         </div>
       </footer>
 

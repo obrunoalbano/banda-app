@@ -40,7 +40,7 @@ const buttonVariants: Record<ButtonVariant, string> = {
 };
 
 /**
- * Alturas (desktop): sm 32px (tabelas/toolbars), md 40px (padrão), lg 48px (CTAs da landing).
+ * Alturas (desktop): sm 32px (tabelas/toolbars), md 40px (padrão), lg 48px (destaque).
  * No celular (< sm) md vira 44px e sm 40px: área de toque recomendada (Apple/Google ≥ 44px;
  * WCAG 2.2 ≥ 24px).
  */

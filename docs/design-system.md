@@ -79,7 +79,6 @@ Fonte: **Geist** (sans) e **Geist Mono** (código, tokens, URLs). Escala usada:
 
 | Papel | Classes |
 | --- | --- |
-| Título da landing | `text-4xl sm:text-5xl font-semibold tracking-tight` |
 | Título de página (`h1`) | `text-2xl font-semibold tracking-tight text-fg` (via `PageHeader`) |
 | Título de seção / modal (`h2`) | `text-lg font-semibold` |
 | Título de card (`h2` do `Card`) | `text-base font-semibold` |
@@ -128,7 +127,7 @@ Escala do Tailwind (múltiplos de 4px). Valores padronizados:
 | `EmailIcon`, `WhatsappIcon`, `PhoneIcon`, `ExternalLinkIcon` | Links de contato |
 | `InfoIcon`, `SuccessIcon`, `WarningIcon`, `DangerIcon`, `NotFoundIcon` | Feedback e estados |
 
-Tamanhos: **16px** dentro de botões (automático), **20px** no menu, **24px** em cards da landing, **40px** (`strokeWidth={1.5}`) em estado vazio e páginas de status. Ícone ao lado de texto é decorativo → `aria-hidden`. Precisa de um ícone novo? Adicione-o em `icons.ts` com nome semântico.
+Tamanhos: **16px** dentro de botões (automático), **20px** no menu, **40px** (`strokeWidth={1.5}`) em estado vazio e páginas de status. Ícone ao lado de texto é decorativo → `aria-hidden`. Precisa de um ícone novo? Adicione-o em `icons.ts` com nome semântico.
 
 ---
 
@@ -256,7 +255,7 @@ Para itens com foto e ações (não cabem numa tabela): `FilterBar` + contagem (
 `containerWideClass` (7xl) + `PageHeader` + colunas `<section aria-labelledby>` (`grid md:grid-cols-2 xl:grid-cols-4`, fundo `bg-surface-muted`) com selo da etapa e contagem no `h2`; cards `<article>` (`h3`) compactos com selo de origem; **arrastar e soltar** entre colunas (mouse e toque com `@dnd-kit/core`; coluna de destino `bg-info-bg`) e, para teclado, botão "esticado" no card que abre um `Sheet` com o `<select>` de etapa e os detalhes. Âncora `#<prefixo>-<id>` com `target:ring-2 target:ring-focus` para "Ver no …". Estado de quadro interativo fica no client (atualização imediata) em vez de `router.refresh()`.
 
 ### Público
-- **Landing:** `Brand` no topo, h1 grande, 2 CTAs (`lg`), 3 cards de recurso com ícones das entidades.
+- **Raiz (`/`):** sem página; leva ao login ou ao Início. O site do produto fica fora do app (projeto `banda-site`, endereço em `PRODUCT_SITE_URL`); a marca das páginas públicas (agenda, contato, EPK) leva a ele.
 - **Login / cadastro:** `AuthLayout` (título, descrição, form com botão `w-full`, link alternativo no `footer`).
 
 ### Público (agenda da banda) — ver `docs/integracoes.md`

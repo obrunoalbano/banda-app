@@ -1,7 +1,6 @@
 import { Anybody, Instrument_Sans } from "next/font/google";
-import Link from "next/link";
 import type { CSSProperties } from "react";
-import { PRODUCT_NAME } from "@/components/ui/Brand";
+import { PRODUCT_NAME, PRODUCT_SITE_URL } from "@/components/ui/Brand";
 import { cx } from "@/components/ui/styles";
 import { EPK_IMAGE, EPK_SECTION_LABELS, photoWidths, releaseParagraphs, videoBlocks } from "@/lib/epk";
 import type { EpkContent } from "@/lib/epk-query";
@@ -120,7 +119,7 @@ export function EpkPage({ epk }: { epk: EpkContent }) {
       </main>
 
       <footer className={cx(styles.lado, styles.rodape)}>
-        Publicado com <Link href="/">{PRODUCT_NAME}</Link>
+        Publicado com <a href={PRODUCT_SITE_URL}>{PRODUCT_NAME}</a>
       </footer>
     </div>
   );

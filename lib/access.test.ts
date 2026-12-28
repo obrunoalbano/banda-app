@@ -9,13 +9,21 @@ const opts = { isProduction: true };
 const decide = (path: string, s: SessionClaims) => decideAccess(path, s, opts);
 
 describe("áreas públicas", () => {
-  it.each(["/", "/login", "/cadastro", "/b/banda", "/embed/banda/shows", "/embed.js", "/api/public/v1/bands/x/shows", "/api/auth/session", "/api/register", "/api/leads/ingest", "/esqueci-senha", "/redefinir-senha", "/convite/abc", "/offline", "/manifest.webmanifest", "/sw.js", "/api/password/forgot", "/api/password/reset", "/api/cron/notificacoes", "/admin/login"])(
+  it.each(["/login", "/cadastro", "/b/banda", "/embed/banda/shows", "/embed.js", "/api/public/v1/bands/x/shows", "/api/auth/session", "/api/register", "/api/leads/ingest", "/esqueci-senha", "/redefinir-senha", "/convite/abc", "/offline", "/manifest.webmanifest", "/sw.js", "/api/password/forgot", "/api/password/reset", "/api/cron/notificacoes", "/admin/login"])(
     "%s sem sessão → allow",
     (path) => expect(decide(path, null)).toEqual({ type: "allow" }),
   );
   it("design-system só fora de produção", () => {
     expect(decideAccess("/design-system", null, { isProduction: false })).toEqual({ type: "allow" });
     expect(decide("/design-system", null)).toMatchObject({ type: "redirect", to: "/login" });
+  });
+});
+
+describe("raiz", () => {
+  it("leva direto à plataforma, conforme a sessão", () => {
+    expect(decide("/", null)).toEqual({ type: "redirect", to: "/login" });
+    expect(decide("/", band)).toEqual({ type: "redirect", to: "/inicio" });
+    expect(decide("/", admin)).toEqual({ type: "redirect", to: "/admin" });
   });
 });
 

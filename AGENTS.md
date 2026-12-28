@@ -28,7 +28,7 @@ O client Prisma é gerado em `app/generated/prisma` (gitignored). Importe tipos/
 
 ```
 app/
-  page.tsx                 landing (redireciona p/ /inicio se logado)
+  (raiz `/`)               sem página: lib/access.ts leva a /login, /inicio ou /admin (o site do produto fica fora do app: `PRODUCT_SITE_URL` em components/ui/Brand.tsx)
   login/, cadastro/        páginas públicas (cadastro = conta + 1ª banda, ou conta via convite ?convite=)
   convite/[token]/         PÚBLICO — link de convite para uma banda (aceitar, cadastrar ou entrar)
   convite/banda/[token]/   PÚBLICO — link de convite da banda (grupo, reutilizável; cadastro = /cadastro?banda=)
@@ -187,7 +187,7 @@ Sempre **centavos em `Int`** (campos com sufixo `Cents`), máx. `MAX_CENTS` (Pos
 ### Multi-tenant / segurança
 - **Toda** query de Venue/Show/Lead deve filtrar por `bandId` da banda ativa (`requireBandContext`/`withBand` — já conferem que o usuário é integrante). Por id: `findFirst({ where: { id, bandId } })`, ou `updateMany`/`deleteMany({ where: { id, bandId } })` checando `count` (uma query só). Nunca `findUnique/update/delete({ where: { id } })` sem checar posse antes.
 - Ao associar um Show a uma Venue, validar que a venue pertence à mesma banda (ver `app/api/shows/route.ts`).
-- Rotas públicas precisam ser liberadas explicitamente em `proxy.ts` (`/`, `/login`, `/cadastro`, `/esqueci-senha`, `/redefinir-senha`, `/convite/*`, `/api/auth/*`, `/api/register`, `/api/leads/ingest`, `/api/password/forgot|reset`, `/api/cron/notificacoes` (CRON_SECRET) e, em `isPublicIntegrationPath`, `/b/*`, `/embed/*`, `/embed.js`, `/api/public/*`). Qualquer nova rota é protegida por padrão.
+- Rotas públicas precisam ser liberadas explicitamente em `proxy.ts` (`/login`, `/cadastro`, `/esqueci-senha`, `/redefinir-senha`, `/convite/*`, `/api/auth/*`, `/api/register`, `/api/leads/ingest`, `/api/password/forgot|reset`, `/api/cron/notificacoes` (CRON_SECRET) e, em `isPublicIntegrationPath`, `/b/*`, `/embed/*`, `/embed.js`, `/api/public/*`). Qualquer nova rota é protegida por padrão.
 - **Privacidade da agenda:** toda saída pública de show passa por `toPublicShow` (lista fechada; cachê, pagamento, detalhes de evento particular e contatos da casa nunca saem). Detalhes e contratos em `docs/integracoes.md`.
 - Endpoints públicos ou de autenticação usam `rateLimit` (`lib/rate-limit.ts`). É por instância (em memória); para limite global, trocar a implementação por Redis/Upstash mantendo a assinatura.
 - Segredos de integração: guardar só hash (ver `lead-ingest-auth.ts`).

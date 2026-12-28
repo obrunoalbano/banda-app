@@ -35,7 +35,6 @@ const PUBLIC_API = new Set([
 /** Páginas públicas do app (sem sessão). */
 function isPublicPage(path: string, isProduction: boolean): boolean {
   return (
-    path === "/" ||
     path === "/login" ||
     path === "/cadastro" ||
     path === "/esqueci-senha" ||
@@ -103,6 +102,12 @@ export function decideAccess(
       return forbiddenJson("Defina uma nova senha antes de continuar.");
     }
     return { type: "allow" };
+  }
+
+  // Raiz: não tem página própria (o site do produto fica fora do app); leva direto à plataforma.
+  if (path === "/") {
+    if (!session) return { type: "redirect", to: "/login" };
+    return { type: "redirect", to: session.role === "superadmin" ? "/admin" : "/inicio" };
   }
 
   // ── Páginas do app da banda ────────────────────────────────────────

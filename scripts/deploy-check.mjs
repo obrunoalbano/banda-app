@@ -227,6 +227,7 @@ async function waitForDeployment(sha, timeoutMs) {
 async function smokeTest() {
   section(`Smoke test · ${PRODUCTION_URL}`);
   const checks = [
+    ["/", [302, 307]], // sem página própria → /login
     ["/login", [200]],
     ["/cadastro", [200]],
     ["/esqueci-senha", [200]],
