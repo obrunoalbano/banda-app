@@ -1,5 +1,5 @@
 import { PublicLeadForm } from "@/components/public/PublicLeadForm";
-import { Brand } from "@/components/ui/Brand";
+import { Brand, PRODUCT_SITE_URL } from "@/components/ui/Brand";
 import { BackIcon, LeadIcon } from "@/components/ui/icons";
 import { subtleLinkClass } from "@/components/ui/styles";
 import { issueFormToken } from "@/lib/lead-form-token";
@@ -51,7 +51,7 @@ export default async function PublicContactPage({ params }: PageProps) {
       <footer className="border-t border-line py-6">
         <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 px-4 text-sm text-fg-subtle">
           <span>Formulário publicado com</span>
-          <Brand href="/" />
+          <Brand href={PRODUCT_SITE_URL} />
         </div>
       </footer>
     </div>
