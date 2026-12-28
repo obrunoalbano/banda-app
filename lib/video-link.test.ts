@@ -66,18 +66,39 @@ describe("URLs montadas", () => {
 });
 
 describe("fetchVideoInfo", () => {
-  it("usa a capa HD quando existe e a padrão quando não", async () => {
-    const fake = (hd: boolean) =>
-      vi.fn(async (_url: unknown, init?: RequestInit) =>
-        init?.method === "HEAD"
-          ? new Response(null, { status: hd ? 200 : 404 })
-          : Response.json({ title: " Ao vivo " }),
-      ) as unknown as typeof fetch;
-    expect(await fetchVideoInfo(yt, fake(true))).toMatchObject({
+  /** oEmbed com as medidas dadas; só as capas listadas existem. */
+  const fake = (size: { width: number; height: number }, thumbs: string[]) =>
+    vi.fn(async (url: unknown, init?: RequestInit) =>
+      init?.method === "HEAD"
+        ? new Response(null, { status: thumbs.some((t) => String(url).endsWith(`/${t}.jpg`)) ? 200 : 404 })
+        : Response.json({ title: " Ao vivo ", ...size }),
+    );
+  const info = (f: ReturnType<typeof fake>) => fetchVideoInfo(yt, f as unknown as typeof fetch);
+  const wide = { width: 200, height: 113 };
+  const tall = { width: 113, height: 200 };
+
+  it("horizontal: capa HD quando existe e a padrão quando não", async () => {
+    expect(await info(fake(wide, ["maxresdefault", "oar2"]))).toMatchObject({
       title: "Ao vivo",
+      vertical: false,
       thumbnailUrl: "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
     });
-    expect((await fetchVideoInfo(yt, fake(false)))?.thumbnailUrl).toMatch(/hqdefault/);
+    expect((await info(fake(wide, [])))?.thumbnailUrl).toMatch(/hqdefault/);
+  });
+
+  it("vertical: consulta como Short e prefere a capa em pé", async () => {
+    const f = fake(tall, ["oar2", "maxresdefault"]);
+    expect(await info(f)).toMatchObject({
+      vertical: true,
+      thumbnailUrl: "https://i.ytimg.com/vi/dQw4w9WgXcQ/oar2.jpg",
+    });
+    expect(decodeURIComponent(String(f.mock.calls[0][0]))).toContain("youtube.com/shorts/dQw4w9WgXcQ");
+    expect((await info(fake(tall, ["maxresdefault"])))?.thumbnailUrl).toMatch(/maxresdefault/);
+  });
+
+  it("quadrado ou sem medidas fica no quadro horizontal", async () => {
+    expect((await info(fake({ width: 200, height: 200 }, [])))?.vertical).toBe(false);
+    expect((await info(fake({} as typeof wide, [])))?.vertical).toBe(false);
   });
 
   it("vídeo privado ou inexistente → null; serviço fora do ar → erro", async () => {

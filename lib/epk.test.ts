@@ -66,10 +66,20 @@ describe("vídeos", () => {
     [5, ["feature", "pair"]],
     [6, ["feature", "trio"]],
   ])("%i vídeos", (n, types) => {
-    const list = Array.from({ length: n }, (_, i) => i);
+    const list = Array.from({ length: n }, (_, i) => ({ i, vertical: false }));
     const blocks = videoBlocks(list);
     expect(blocks.map((b) => b.type)).toEqual(types);
     expect(blocks.flatMap((b) => b.videos)).toEqual(list);
+  });
+
+  it("verticais ficam juntos; o formato do primeiro vídeo vem antes", () => {
+    const [w1, t1, w2, t2] = [false, true, false, true].map((vertical, i) => ({ i, vertical }));
+    expect(videoBlocks([w1, t1, w2, t2])).toEqual([
+      { type: "pair", videos: [w1, w2] },
+      { type: "tall", videos: [t1, t2] },
+    ]);
+    expect(videoBlocks([t1, w1]).map((b) => b.type)).toEqual(["tall", "solo"]);
+    expect(videoBlocks([t1, t2]).map((b) => b.type)).toEqual(["tall"]);
   });
 });
 

@@ -122,10 +122,11 @@ export function photoWidths(ratios: number[], size: keyof typeof PHOTO_ROW): str
 
 /* ── Vídeos em blocos ── */
 
-export type VideoBlock = "solo" | "pair" | "feature" | "trio";
-const BLOCK_SIZE: Record<VideoBlock, number> = { solo: 1, pair: 2, feature: 3, trio: 3 };
+export type VideoBlock = "solo" | "pair" | "feature" | "trio" | "tall";
+type WideBlock = Exclude<VideoBlock, "tall">;
+const BLOCK_SIZE: Record<WideBlock, number> = { solo: 1, pair: 2, feature: 3, trio: 3 };
 
-const VIDEO_BLOCKS: Record<number, VideoBlock[]> = {
+const WIDE_BLOCKS: Record<number, WideBlock[]> = {
   0: [],
   1: ["solo"],
   2: ["pair"],
@@ -135,15 +136,24 @@ const VIDEO_BLOCKS: Record<number, VideoBlock[]> = {
   6: ["feature", "trio"],
 };
 
-/** Agrupa os vídeos para não sobrar espaço vazio: com 3 ou mais (menos 4), o primeiro ganha destaque. */
-export function videoBlocks<T>(videos: T[]): { type: VideoBlock; videos: T[] }[] {
+/**
+ * Agrupa os vídeos para não sobrar espaço vazio. Horizontais e verticais ficam em blocos separados
+ * (lado a lado teriam alturas muito diferentes); vem antes o formato do primeiro vídeo da lista.
+ * Entre os horizontais, com 3 ou mais (menos 4), o primeiro ganha destaque.
+ */
+export function videoBlocks<T extends { vertical: boolean }>(videos: T[]): { type: VideoBlock; videos: T[] }[] {
   const list = videos.slice(0, EPK_LIMITS.videos);
+  const wide = list.filter((v) => !v.vertical);
+  const tall = list.filter((v) => v.vertical);
   let at = 0;
-  return VIDEO_BLOCKS[list.length].map((type) => {
-    const block = { type, videos: list.slice(at, at + BLOCK_SIZE[type]) };
+  const blocks: { type: VideoBlock; videos: T[] }[] = WIDE_BLOCKS[wide.length].map((type) => {
+    const block = { type, videos: wide.slice(at, at + BLOCK_SIZE[type]) };
     at += BLOCK_SIZE[type];
     return block;
   });
+  if (tall.length === 0) return blocks;
+  const tallBlock = { type: "tall" as const, videos: tall };
+  return list[0].vertical ? [tallBlock, ...blocks] : [...blocks, tallBlock];
 }
 
 /** Nova ordem válida: exatamente os mesmos ids, sem repetição. */

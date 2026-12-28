@@ -94,6 +94,7 @@
 .menores { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-content: start; }
 .quadro { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #2e2e2e; }
 button.quadro { cursor: pointer; }
+.quadroVertical { aspect-ratio: 9 / 16; }
 .quadro img,
 .quadro iframe { display: block; width: 100%; height: 100%; border: 0; object-fit: cover; }
 .quadro:focus-visible { outline: 3px solid #ffffff; outline-offset: 4px; }
@@ -122,6 +123,13 @@ button.quadro { cursor: pointer; }
 }
 .legenda span:first-child { min-width: 0; overflow-wrap: break-word; }
 .origem { flex-shrink: 0; font-size: 15px; font-weight: 400; color: #bdbdbd; }
+
+/* Vídeos em pé: dois por linha no celular; o que está tocando ocupa a linha toda, sem passar da tela. */
+.tall { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; gap: 28px 10px; }
+.tall > :only-child { grid-column: 1 / -1; max-width: 270px; }
+.tall > .tocando { grid-column: 1 / -1; max-width: none; }
+.tocando .quadroVertical { max-width: calc(80svh * 9 / 16); }
+.tall .legenda { flex-direction: column; gap: 2px; }
 
 /* As larguras (--estreita / --larga) são calculadas em lib/epk.ts: linhas cheias, sem cortar foto. */
 .fotos { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -160,6 +168,9 @@ button.quadro { cursor: pointer; }
   .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .feature { grid-template-columns: minmax(0, 2.31fr) minmax(0, 1fr); }
+  .tall { grid-template-columns: repeat(auto-fill, 270px); gap: 32px; }
+  .tall > .tocando { grid-column: auto; }
+  .tocando .quadroVertical { max-width: none; }
   .fotos { gap: 14px; }
   .fotos img { width: var(--larga); }
   .falas { gap: 72px; }
