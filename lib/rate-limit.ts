@@ -69,6 +69,8 @@ export const RATE_LIMITS = {
   epkImage: { limit: 60, windowMs: 60 * 60_000 },
   /** Busca de vídeo do EPK pelo link, por banda. */
   epkVideo: { limit: 30, windowMs: 60_000 },
+  /** Mensagens de abordagem geradas com IA por banda (a cota diária fica no banco — lib/ai-quota.ts). */
+  outreachAi: { limit: 5, windowMs: 60_000 },
   /** Ativações de push (inscrição do aparelho) por conta. */
   pushSubscribe: { limit: 20, windowMs: 10 * 60_000 },
   /** Leads recebidos por token. */

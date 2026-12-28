@@ -2,6 +2,7 @@
 
 import type { DealStep } from "@/app/generated/prisma/enums";
 import type { BoardDeal } from "@/components/deals/DealCard";
+import { DealOutreach, type DealOutreachData } from "@/components/deals/DealOutreach";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -23,6 +24,7 @@ import {
 import { useJsonSubmit } from "@/hooks/useJsonSubmit";
 import { canAddToVenues, DEAL_STEP_OPTIONS } from "@/lib/deals";
 import { instagramHref, whatsappHref } from "@/lib/format";
+import { whatsappMessageHref } from "@/lib/outreach";
 import { STAGE_TYPE_LABELS } from "@/lib/stages";
 import Image from "next/image";
 import { useState } from "react";
@@ -32,6 +34,7 @@ const sectionTitle = "mb-3 text-sm font-semibold text-fg";
 /** Conteúdo do painel de uma negociação: etapa, dados da origem, observações e ações. */
 export function DealDetails({
   deal,
+  outreach,
   moving,
   onMove,
   onNotesSaved,
@@ -39,6 +42,7 @@ export function DealDetails({
   readOnly = false,
 }: {
   deal: BoardDeal;
+  outreach: DealOutreachData;
   moving: boolean;
   onMove: (step: DealStep) => void;
   onNotesSaved: (notes: string | null) => void;
@@ -49,6 +53,10 @@ export function DealDetails({
   const notes = useJsonSubmit();
   const [draft, setDraft] = useState(deal.notes ?? "");
   const [saved, setSaved] = useState(false);
+  /** Abordagem escolhida e pronta: o link do WhatsApp já abre a conversa com ela. */
+  const [message, setMessage] = useState<string | null>(null);
+  const waHref = whatsappHref(deal.stage?.whatsapp ?? deal.lead?.whatsapp);
+  const waLink = waHref && message ? whatsappMessageHref(waHref, message) : waHref;
   const dirty = draft.trim() !== (deal.notes ?? "");
 
   async function saveNotes(e: React.FormEvent) {
@@ -108,8 +116,18 @@ export function DealDetails({
         </p>
       </div>
 
-      {deal.stage ? <StageInfo stage={deal.stage} /> : null}
-      {deal.lead ? <LeadInfo lead={deal.lead} /> : null}
+      <DealOutreach
+        dealId={deal.id}
+        values={{ casa: deal.name, cidade: deal.city }}
+        outreach={outreach}
+        waHref={waHref}
+        canCreate={!readOnly}
+        primary={readOnly || !canAddToVenues(deal)}
+        onReady={setMessage}
+      />
+
+      {deal.stage ? <StageInfo stage={deal.stage} waLink={waLink} /> : null}
+      {deal.lead ? <LeadInfo lead={deal.lead} waLink={waLink} /> : null}
       {!deal.stage && !deal.lead ? (
         <Alert tone="info">
           A origem desta negociação foi removida
@@ -168,8 +186,7 @@ export function DealDetails({
   );
 }
 
-function StageInfo({ stage }: { stage: NonNullable<BoardDeal["stage"]> }) {
-  const wa = whatsappHref(stage.whatsapp);
+function StageInfo({ stage, waLink }: { stage: NonNullable<BoardDeal["stage"]>; waLink: string | null }) {
   const ig = instagramHref(stage.instagram);
   return (
     <section aria-labelledby="palco-info">
@@ -206,8 +223,8 @@ function StageInfo({ stage }: { stage: NonNullable<BoardDeal["stage"]> }) {
       </div>
       <DetailList className="max-w-none">
         <DetailItem label="WhatsApp">
-          {stage.whatsapp && wa ? (
-            <ExternalLink href={wa} icon={WhatsappIcon}>
+          {stage.whatsapp && waLink ? (
+            <ExternalLink href={waLink} icon={WhatsappIcon}>
               {stage.whatsapp}
             </ExternalLink>
           ) : null}
@@ -252,8 +269,7 @@ function StageInfo({ stage }: { stage: NonNullable<BoardDeal["stage"]> }) {
   );
 }
 
-function LeadInfo({ lead }: { lead: NonNullable<BoardDeal["lead"]> }) {
-  const wa = whatsappHref(lead.whatsapp);
+function LeadInfo({ lead, waLink }: { lead: NonNullable<BoardDeal["lead"]>; waLink: string | null }) {
   return (
     <section aria-labelledby="contato-info">
       <h3 id="contato-info" className={sectionTitle}>
@@ -267,8 +283,8 @@ function LeadInfo({ lead }: { lead: NonNullable<BoardDeal["lead"]> }) {
         </DetailItem>
         <DetailItem label="WhatsApp">
           {lead.whatsapp ? (
-            wa ? (
-              <ExternalLink href={wa} icon={WhatsappIcon}>
+            waLink ? (
+              <ExternalLink href={waLink} icon={WhatsappIcon}>
                 {lead.whatsapp}
               </ExternalLink>
             ) : (

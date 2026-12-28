@@ -11,47 +11,47 @@ datasource db {
 
 /// Banda (tenant). Todo dado de negócio pertence a uma banda; o acesso é por BandMember (User × Band).
 model Band {
-  id                     String         @id @default(cuid())
+  id                     String            @id @default(cuid())
   name                   String
   /// Contato da banda (cadastro). Quem entra no app são os User via BandMember.
   responsible            String
   phone                  String
   /// LEGADO (antes de multi-bandas a banda era a conta). Migrado para User; não usar. Remover num próximo deploy.
-  email                  String?        @unique
+  email                  String?           @unique
   /// LEGADO — ver `email`.
   passwordHash           String?
   /// Identificador público (URL da agenda: /b/<slug>). Editável; trocar quebra widgets instalados.
-  slug                   String         @unique
+  slug                   String            @unique
   /// Opt-in: agenda pública (página /b/<slug>, widget e API pública de shows).
-  publicAgendaEnabled    Boolean        @default(false)
+  publicAgendaEnabled    Boolean           @default(false)
   /// Opt-in: formulário de contato público (página /b/<slug>/contato, widget e POST público).
-  leadFormEnabled        Boolean        @default(false)
+  leadFormEnabled        Boolean           @default(false)
   /// Origens (https://dominio) autorizadas a enviar o formulário direto do navegador (CORS).
-  leadAllowedOrigins     String[]       @default([])
+  leadAllowedOrigins     String[]          @default([])
   /// Banda desativada por um superadmin: ninguém acessa (sessões abertas perdem o acesso na hora).
   disabledAt             DateTime?
   /// LEGADO — ver `email`.
-  mustChangePassword     Boolean        @default(false)
+  mustChangePassword     Boolean           @default(false)
   /// SHA-256 (hex) do token de ingestão de leads. O token em si nunca é persistido.
-  leadIngestTokenHash    String?        @unique
+  leadIngestTokenHash    String?           @unique
   /// LEGADO — ver `email`.
-  passwordResetTokenHash String?        @unique
+  passwordResetTokenHash String?           @unique
   /// LEGADO — ver `email`.
   passwordResetExpiresAt DateTime?
   /// Link de convite da banda (reutilizável, para o grupo): parte pública do token. O link só vale
   /// com a assinatura HMAC (AUTH_SECRET) — vazar o banco não vaza links. Vazio = link desativado.
-  inviteLinkNonce        String?        @unique
+  inviteLinkNonce        String?           @unique
   /// Acesso de quem entra pelo link da banda.
-  inviteLinkRole         BandRole       @default(VIEWER)
+  inviteLinkRole         BandRole          @default(VIEWER)
   /// Caixa (Financeiro): dinheiro que a banda já tinha ao começar a usar o app (pode ser negativo).
-  cashOpeningCents       Int            @default(0)
+  cashOpeningCents       Int               @default(0)
   /// Data do saldo inicial (data pura). Só movimentos pagos a partir dela entram no caixa; vazio = todos.
   cashOpeningDate        DateTime?
   /// Perfil de quem entra pelo link (com inviteLinkRole = VIEWER). Vazio = Visualizador (vê tudo).
   inviteLinkProfileId    String?
-  inviteLinkProfile      BandProfile?   @relation("BandInviteLinkProfile", fields: [inviteLinkProfileId], references: [id], onDelete: NoAction)
-  createdAt              DateTime       @default(now())
-  updatedAt              DateTime       @updatedAt
+  inviteLinkProfile      BandProfile?      @relation("BandInviteLinkProfile", fields: [inviteLinkProfileId], references: [id], onDelete: NoAction)
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
   venues                 Venue[]
   shows                  Show[]
   leads                  Lead[]
@@ -62,8 +62,10 @@ model Band {
   rehearsals             Rehearsal[]
   logo                   BandLogo?
   epk                    BandEpk?
+  outreachMessages       OutreachMessage[]
+  aiUsage                AiUsage[]
   notifications          Notification[]
-  profiles               BandProfile[]  @relation("BandProfiles")
+  profiles               BandProfile[]     @relation("BandProfiles")
   lineup                 LineupMember[]
 }
 
@@ -738,4 +740,28 @@ model PushSubscription {
   lastSuccessAt DateTime?
 
   @@index([userId])
+}
+
+/// Mensagem de abordagem (primeiro contato com a casa de show). `body` aceita os campos {casa},
+/// {cidade}, {banda} e {epk}, trocados no Fluxo de contatos (lib/outreach.ts).
+model OutreachMessage {
+  id        String   @id @default(cuid())
+  bandId    String
+  band      Band     @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  name      String
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([bandId, name])
+}
+
+/// Gerações com IA por banda e dia (cota — lib/ai-quota.ts). `day` = data pura, dia de Brasília.
+model AiUsage {
+  bandId String
+  band   Band     @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  day    DateTime
+  count  Int      @default(0)
+
+  @@id([bandId, day])
 }

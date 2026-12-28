@@ -46,6 +46,7 @@ export {
   Archive as ArchiveIcon,
   Send as PublishIcon,
   SquareKanban as DealIcon,
+  MessageSquareText as OutreachIcon,
   Eye as ShowPasswordIcon,
   EyeOff as HidePasswordIcon,
   Download as DownloadIcon,
