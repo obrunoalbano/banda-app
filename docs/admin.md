@@ -117,7 +117,7 @@ Minha banda → **Perfis de acesso** (`/banda/perfis`, só administrador): perfi
 | --- | --- | --- |
 | Administrativo | `/casas`, `/shows`, `/ensaios`, `/repertorios` | cachê e situação do pagamento aparecem no show para quem vê o módulo; responder a própria presença em ensaio exige só Visualizar |
 | Financeiro | `/financeiro` (e o CSV) | "Financeiro do show" (lançamentos) e "A receber" no Início seguem este módulo |
-| Marketing | `/contatos`, `/fluxo`, `/explorar`, `/epk` | |
+| Marketing | `/contatos`, `/fluxo`, `/abordagem`, `/explorar`, `/epk` | |
 | Configurações | `/banda`, `/integracoes` | Editar = dados/logo da banda, formação (integrantes) e Integrações. **Usuários, perfis e link de convite continuam só do administrador** |
 
 - **Atribuir:** o select "Acesso" do usuário (e do link de convite) tem Administrador, Visualizador (vê tudo) e cada perfil (`accessOptions` em `lib/band-roles.ts`; valor `perfil:<id>` — `parseAccessChoice`). Perfil só vale com `VIEWER` (`resolveMemberAccess` descarta para administrador e recusa perfil de outra banda). Quem entra pelo link recebe o perfil do link (`Band.inviteLinkProfileId`).

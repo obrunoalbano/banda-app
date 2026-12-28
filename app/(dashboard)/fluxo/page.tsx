@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { containerWideClass, linkClass } from "@/components/ui/styles";
 import { DEAL_COLUMN_LIMIT, DEAL_STEPS } from "@/lib/deals";
 import { formatDateTimeShort, formatMonthYear, formatRelative } from "@/lib/format";
+import { getOutreachBandValues, getOutreachMessages } from "@/lib/outreach-query";
 import { prisma } from "@/lib/prisma";
 import { canAccess } from "@/lib/permissions";
 import { requireBandModule } from "@/lib/session";
@@ -64,7 +65,9 @@ export default async function FluxoPage() {
   const { bandId, access } = await requireBandModule("marketing");
   const canEdit = canAccess(access, "marketing", "edit");
 
-  const [counts, ...columns] = await Promise.all([
+  const [messages, band, counts, ...columns] = await Promise.all([
+    getOutreachMessages(bandId),
+    getOutreachBandValues(bandId),
     prisma.deal.groupBy({
       by: ["step"],
       where: { bandId },
@@ -134,7 +137,12 @@ export default async function FluxoPage() {
           }}
         />
       ) : (
-        <DealBoard initialDeals={deals} initialCounts={countByStep} readOnly={!canEdit} />
+        <DealBoard
+          initialDeals={deals}
+          initialCounts={countByStep}
+          outreach={{ messages, band }}
+          readOnly={!canEdit}
+        />
       )}
     </div>
   );

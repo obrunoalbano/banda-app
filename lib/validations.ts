@@ -21,6 +21,7 @@ import { MAX_CENTS } from "@/lib/money";
 import { normalizePixKey } from "@/lib/pix";
 import { slugError } from "@/lib/slug";
 import { EPK_LIMITS } from "@/lib/epk";
+import { OUTREACH_LIMITS, OUTREACH_TONES } from "@/lib/outreach";
 import { isValidVideoRef, safeVideoThumbnail } from "@/lib/video-link";
 import { MAX_REPERTOIRE_SONGS } from "@/lib/repertoire";
 import { parseSpotifyTrackId, safeSpotifyImage, spotifyTrackUrl } from "@/lib/spotify";
@@ -663,4 +664,15 @@ export const epkUpdateSchema = z.object({
     )
     .max(EPK_LIMITS.testimonials)
     .optional(),
+});
+
+/** Mensagem de abordagem (criar e alterar enviam os dois campos). */
+export const outreachSchema = z.object({
+  name: requiredText("Dê um nome para a abordagem").pipe(z.string().max(OUTREACH_LIMITS.name)),
+  body: requiredText("Escreva a mensagem").pipe(z.string().max(OUTREACH_LIMITS.body)),
+});
+
+export const outreachGenerateSchema = z.object({
+  tone: z.enum(OUTREACH_TONES),
+  brief: optionalText(OUTREACH_LIMITS.brief).transform((v) => v ?? null),
 });

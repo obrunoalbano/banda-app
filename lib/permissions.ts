@@ -83,6 +83,7 @@ export function moduleForPath(path: string): BandModule | null {
     case "/fluxo":
     case "/explorar":
     case "/epk":
+    case "/abordagem":
       return "marketing";
     case "/integracoes":
     case "/banda":

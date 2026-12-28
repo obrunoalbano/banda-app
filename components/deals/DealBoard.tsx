@@ -3,6 +3,7 @@
 import type { DealStep } from "@/app/generated/prisma/enums";
 import { DealCard, DealCardPreview, type BoardDeal } from "@/components/deals/DealCard";
 import { DealDetails } from "@/components/deals/DealDetails";
+import type { DealOutreachData } from "@/components/deals/DealOutreach";
 import { DealStepBadge } from "@/components/deals/DealStepBadge";
 import { Alert } from "@/components/ui/Alert";
 import { Sheet } from "@/components/ui/Sheet";
@@ -38,12 +39,15 @@ const announcements: Announcements = {
 export function DealBoard({
   initialDeals,
   initialCounts,
+  outreach,
   readOnly = false,
 }: {
   /** Mais recentes por etapa (já limitadas no servidor). */
   initialDeals: BoardDeal[];
   /** Total por etapa (pode ser maior que o exibido). */
   initialCounts: Record<DealStep, number>;
+  /** Mensagens de abordagem da banda, para copiar ou abrir no WhatsApp. */
+  outreach: DealOutreachData;
   /** Visualizador da banda: sem arrastar e painel só de consulta. */
   readOnly?: boolean;
 }) {
@@ -157,6 +161,7 @@ export function DealBoard({
           <DealDetails
             key={open.id}
             deal={open}
+            outreach={outreach}
             moving={movingId === open.id}
             onMove={(to) => void move(open.id, to)}
             onNotesSaved={(notes) =>

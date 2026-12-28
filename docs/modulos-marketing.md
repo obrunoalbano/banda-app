@@ -12,7 +12,7 @@ Engenharia reversa (nível de produto) do **Palcos do Brasil** e o desenho da no
 | --- | --- | --- |
 | **Administrativo** | Casas, Shows | ✅ |
 | **Financeiro** | Visão geral, Lançamentos | ✅ V1 (`docs/financeiro.md`) |
-| **Marketing** | Contatos ✅ · **Fluxo de contatos** ✅ · Redes Sociais (em breve) · **EPK Profissional** · **Explorar Palcos** ✅ · **Abordagem com IA** | EPK e Abordagem em desenho (este documento) |
+| **Marketing** | Contatos ✅ · **Fluxo de contatos** ✅ · Redes Sociais (em breve) · **EPK Profissional** · **Explorar Palcos** ✅ · **Abordagem** ✅ | EPK em `docs/epk.md`; Abordagem na §5 |
 | **Configurações** | Integrações (Agenda, Contatos), Minha banda | ✅ |
 
 Navegação em `NAV_GROUPS` (`components/DashboardShell.tsx`). Recurso não lançado = `soon: true` (aparece desabilitado com "Em breve"); módulo inteiro não lançado = `soon: { icon }` no grupo. URLs não têm prefixo de módulo (`/casas`, `/epk`, `/explorar`, `/abordagem`) — o módulo é só agrupamento visual.
@@ -136,7 +136,17 @@ Estabelecimento (nome, endereço comercial, Instagram/site/telefone comercial) �
 
 ---
 
-## 5. Abordagem com IA
+## 5. Abordagem (com IA)
+
+### 5.0 Implementado — `/abordagem`
+- **Modelo `OutreachMessage`** (por banda, máx. 50): `name` (só a banda vê) e `body` (até 2.000 caracteres) com os campos `{casa}`, `{cidade}`, `{banda}` e `{epk}` (`lib/outreach.ts`). Marketing = Editar cria e altera; Visualizar lê, copia e usa no Fluxo.
+- **Escrever:** à mão, pelo modelo pronto (sem IA) ou com IA. A prévia usa uma casa de exemplo.
+- **Gerar com IA:** `POST /api/outreach/generate` `{ tone, brief? }` → `{ name, body }`, sem gravar. Gemini no plano gratuito (`gemini-3.5-flash-lite`; sem cota, lento ou fora do ar, `gemini-3.5-flash`), pela Interactions API com `store: false`, em `lib/outreach-ai.ts`; instruções em `lib/outreach-prompt.ts`.
+- **Privacidade:** no plano gratuito o Google usa pedidos e respostas para melhorar os produtos dele, com possível revisão humana. Por isso vão só o nome da banda, o pedido digitado (com aviso na tela) e, **com o EPK publicado**, a frase e o release: nunca contatos, casas ou negociações. Os termos vetam o uso em apps voltados a menores de 18 anos ou que eles provavelmente acessem, e exigem plano pago para usuários do Espaço Econômico Europeu, Suíça e Reino Unido.
+- **Cota:** 20 gerações por dia por banda e 100 somando todas as bandas (`OUTREACH_LIMITS`), no banco (`AiUsage`, `lib/ai-quota.ts`), devolvida quando a IA falha; mais 5 por minuto em memória.
+- **Sem `GEMINI_API_KEY`:** o bloco "Gerar com IA" não aparece; o resto funciona.
+- **No Fluxo de contatos** (`DealOutreach`): escolher a abordagem preenche os campos com a negociação; dá para ajustar o texto (não altera a cadastrada), copiar ou abrir no WhatsApp. Com uma abordagem pronta, o número de WhatsApp do contato também abre com ela. Campo sem valor (cidade vazia, EPK não publicado) bloqueia copiar e enviar até ser trocado.
+- **Fora desta versão:** registrar o envio, follow-up, outros canais. O desenho original segue abaixo.
 
 **Objetivo:** mensagem de abordagem personalizada para uma casa, pronta para enviar, e follow-up no momento certo.
 
@@ -147,7 +157,7 @@ Estabelecimento (nome, endereço comercial, Instagram/site/telefone comercial) �
 
 ### 5.2 Desenho técnico
 - Modelo `Outreach` (contato realizado): `venueId`, `channel`, `step`, `message`, `sentAt`, `followUpAt?`; lista de "follow-ups de hoje".
-- Geração no servidor com a **API da Anthropic (Claude)** — antes de escrever o código, ler a skill `claude-api` (modelo, parâmetros, streaming). Chave `ANTHROPIC_API_KEY` no servidor; nunca no cliente.
+- Geração no servidor (provedor atual: D3); chave só no servidor, nunca no cliente.
 - Custos/abuso: cota por banda (ex.: N gerações/dia) + rate limit; prompt e saídas sem dados pessoais desnecessários; log de uso para custo.
 - Fallback sem IA: templates determinísticos com a mesma estrutura (útil se a cota acabar ou a API falhar).
 
@@ -161,5 +171,5 @@ Estabelecimento (nome, endereço comercial, Instagram/site/telefone comercial) �
 ## 7. Decisões
 - **D1 — Fonte do Explorar Palcos:** ✅ **curadoria própria** (equipe cadastra e verifica; área `/admin/palcos` para curadores).
 - **D2 — Storage de fotos do EPK:** ✅ **Supabase Storage** (bucket público só para imagens do EPK; upload via servidor com chave de serviço; limite de tamanho/tipo).
-- **D3 — IA:** ✅ **Claude (API da Anthropic) com cota por banda** + fallback de templates sem IA. Requer `ANTHROPIC_API_KEY`.
+- **D3 — IA:** ✅ **Gemini, plano gratuito, por enquanto** (dez/2026; antes: Claude, pago), com cota por banda e do app + modelo pronto sem IA. Requer `GEMINI_API_KEY`. Trocar de provedor = `lib/outreach-ai.ts` e `readGenerated`.
 - **D4 — Ordem de construção:** ✅ começar pelo **painel superadmin** (`docs/admin.md`) com cadastro de palcos (modelo `Stage` implementado) e de usuários; em seguida a tela Explorar Palcos das bandas (✅ §4.2.1).

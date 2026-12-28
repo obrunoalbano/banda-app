@@ -18,6 +18,7 @@ import {
   DealIcon,
   LeadIcon,
   MenuIcon,
+  OutreachIcon,
   RehearsalIcon,
   RepertoireIcon,
   ShowIcon,
@@ -84,6 +85,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/contatos", label: "Contatos", icon: LeadIcon },
       { href: "/fluxo", label: "Fluxo de contatos", icon: DealIcon },
+      { href: "/abordagem", label: "Abordagem", icon: OutreachIcon },
       { href: "/explorar", label: "Explorar Palcos", icon: ExploreIcon },
       { href: "/epk", label: "EPK profissional", icon: EpkIcon },
     ],

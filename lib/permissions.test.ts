@@ -49,6 +49,7 @@ describe("moduleForPath", () => {
     ["/explorar", "marketing"],
     ["/epk", "marketing"],
     ["/epk/previa", "marketing"],
+    ["/abordagem/nova", "marketing"],
     ["/integracoes/agenda", "configuracoes"],
     ["/banda/perfis", "configuracoes"],
     ["/inicio", null],
