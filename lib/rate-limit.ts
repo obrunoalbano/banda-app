@@ -65,6 +65,10 @@ export const RATE_LIMITS = {
   rehearsalCreate: { limit: 20, windowMs: 60 * 60_000 },
   /** Envio de logo da banda (cada um grava até 1 MB). */
   bandLogo: { limit: 20, windowMs: 60 * 60_000 },
+  /** Fotos do EPK por banda (cada uma é convertida e gravada no storage). */
+  epkImage: { limit: 60, windowMs: 60 * 60_000 },
+  /** Busca de vídeo do EPK pelo link, por banda. */
+  epkVideo: { limit: 30, windowMs: 60_000 },
   /** Ativações de push (inscrição do aparelho) por conta. */
   pushSubscribe: { limit: 20, windowMs: 10 * 60_000 },
   /** Leads recebidos por token. */

@@ -7,6 +7,7 @@ import {
   DealStep,
   FinanceCategory,
   FinanceEntryType,
+  VideoProvider,
   AttendanceStatus,
   RehearsalRecurrence,
   RehearsalSongStatus,
@@ -19,6 +20,8 @@ import { isCategoryAllowed } from "./finance-categories";
 import { MAX_CENTS } from "@/lib/money";
 import { normalizePixKey } from "@/lib/pix";
 import { slugError } from "@/lib/slug";
+import { EPK_LIMITS } from "@/lib/epk";
+import { isValidVideoRef, safeVideoThumbnail } from "@/lib/video-link";
 import { MAX_REPERTOIRE_SONGS } from "@/lib/repertoire";
 import { parseSpotifyTrackId, safeSpotifyImage, spotifyTrackUrl } from "@/lib/spotify";
 import { MAX_ALLOWED_ORIGINS, normalizeOrigin } from "@/lib/origins";
@@ -622,4 +625,41 @@ export const lineupMemberSchema = z
 export const bandCashSchema = z.object({
   openingCents: z.number().int().min(-MAX_CENTS, "Valor muito alto").max(MAX_CENTS, "Valor muito alto"),
   openingDate: optionalDateOnly("Data inválida"),
+});
+
+/** Link de vídeo colado no EPK (YouTube ou Vimeo). */
+export const epkVideoLookupSchema = z.object({ url: z.string().trim().min(1, "Cole o link do vídeo").max(500) });
+
+const epkVideoSchema = z
+  .object({
+    provider: z.enum(VideoProvider),
+    videoId: z.string().max(20),
+    videoHash: z.string().max(20).nullable().default(null),
+    title: requiredText("Informe o título do vídeo").pipe(z.string().max(160)),
+    thumbnailUrl: z.string().nullable().default(null).transform(safeVideoThumbnail),
+  })
+  .refine(isValidVideoRef, "Vídeo inválido");
+
+/**
+ * EPK: a tela salva uma seção por vez, então tudo é opcional (ausente = não mexer). Vídeos e
+ * depoimentos chegam como a lista inteira, na ordem de exibição; fotos só mudam de ordem aqui
+ * (envio e remoção têm rota própria).
+ */
+export const epkUpdateSchema = z.object({
+  enabled: z.boolean().optional(),
+  tagline: optionalText(EPK_LIMITS.tagline),
+  coverFocus: z.number().int().min(0).max(100).optional(),
+  release: optionalText(EPK_LIMITS.release),
+  photoOrder: z.array(z.string().min(1).max(40)).max(EPK_LIMITS.photos).optional(),
+  videos: z.array(epkVideoSchema).max(EPK_LIMITS.videos).optional(),
+  testimonials: z
+    .array(
+      z.object({
+        quote: requiredText("Escreva o depoimento").pipe(z.string().max(EPK_LIMITS.quote)),
+        author: requiredText("Informe quem deu o depoimento").pipe(z.string().max(120)),
+        role: optionalText(160).transform((v) => v ?? null),
+      }),
+    )
+    .max(EPK_LIMITS.testimonials)
+    .optional(),
 });

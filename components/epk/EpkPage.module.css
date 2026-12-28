@@ -1,0 +1,168 @@
+/*
+ * Página do EPK: layout único para todas as bandas, igual nos temas claro e escuro do aparelho.
+ * Por isso as cores são fixas aqui (neutras; a cor vem das fotos) em vez dos tokens do app.
+ * Os tamanhos seguem a largura do próprio bloco (@container), não da janela. Ver docs/epk.md.
+ */
+.epk {
+  container-type: inline-size;
+  flex: 1;
+  color-scheme: light;
+  font-family: var(--font-epk-texto), "Helvetica Neue", Arial, sans-serif;
+  color: #1a1a1a;
+  background: #ffffff;
+}
+.lado { padding-left: 5.4cqw; padding-right: 5.4cqw; }
+
+.capa {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 460px;
+  padding-top: 96px;
+  padding-bottom: 28px;
+  background: #1a1a1a;
+  color: #ffffff;
+  overflow: hidden;
+}
+.fotoCapa {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--foco, 50%) 50%;
+}
+.textoCapa { position: relative; display: flex; flex-direction: column; gap: 14px; }
+/* Acompanha a altura do texto: o nome continua legível até sobre foto clara. */
+.sombra {
+  position: absolute;
+  inset: -160px -5.4cqw -60px;
+  background: linear-gradient(
+    to top,
+    rgb(0 0 0 / 0.8) 0,
+    rgb(0 0 0 / 0.6) calc(100% - 160px),
+    rgb(0 0 0 / 0.26) calc(100% - 80px),
+    rgb(0 0 0 / 0) 100%
+  );
+}
+.nome {
+  position: relative;
+  font-family: var(--font-epk-titulo), "Arial Black", sans-serif;
+  font-weight: 900;
+  font-stretch: 100%;
+  font-size: clamp(38px, 11.8cqw, 46px);
+  line-height: 1;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.frase {
+  position: relative;
+  max-width: 30em;
+  font-size: 21px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.titulo {
+  font-family: var(--font-epk-titulo), "Arial Black", sans-serif;
+  font-weight: 800;
+  font-stretch: 112%;
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: -0.015em;
+}
+.bloco {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+  padding-top: 72px;
+  padding-bottom: 72px;
+}
+.release { display: grid; gap: 20px; max-width: 42em; font-size: 17px; line-height: 1.6; overflow-wrap: break-word; }
+.release p { text-wrap: pretty; }
+.release p:first-child { font-size: 22px; font-weight: 500; line-height: 1.4; }
+
+.midia { background: #1a1a1a; color: #ffffff; }
+.grupo + .grupo { margin-top: clamp(28px, 4cqw, 56px); }
+.grupo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+
+.videos,
+.menores { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-content: start; }
+.quadro { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #2e2e2e; }
+button.quadro { cursor: pointer; }
+.quadro img,
+.quadro iframe { display: block; width: 100%; height: 100%; border: 0; object-fit: cover; }
+.quadro:focus-visible { outline: 3px solid #ffffff; outline-offset: 4px; }
+.disco {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #1a1a1a;
+}
+.disco svg { margin-left: 4px; }
+.legenda {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.legenda span:first-child { min-width: 0; overflow-wrap: break-word; }
+.origem { flex-shrink: 0; font-size: 15px; font-weight: 400; color: #bdbdbd; }
+
+/* As larguras (--estreita / --larga) são calculadas em lib/epk.ts: linhas cheias, sem cortar foto. */
+.fotos { display: flex; flex-wrap: wrap; gap: 10px; }
+.fotos img { display: block; width: var(--estreita); height: auto; background: #2e2e2e; }
+
+.depoimentos { background: #efefef; }
+.falas { display: grid; gap: 52px; }
+.fala blockquote {
+  max-width: 32em;
+  font-size: 23px;
+  font-weight: 500;
+  line-height: 1.38;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+.fala figcaption { margin-top: 16px; font-size: 16px; line-height: 1.45; }
+.fala strong { display: block; font-weight: 700; }
+
+.rodape { padding-top: 28px; padding-bottom: calc(28px + env(safe-area-inset-bottom)); font-size: 15px; }
+.rodape a { font-weight: 700; }
+.rodape a:hover { text-decoration: underline; }
+.rodape a:focus-visible { outline: 3px solid #1a1a1a; outline-offset: 4px; }
+
+@container (min-width: 760px) {
+  .capa { min-height: clamp(420px, 36cqw, 600px); padding-bottom: 40px; }
+  .fotoCapa { object-position: var(--foco, 50%) 42%; }
+  .nome { font-size: clamp(46px, 6.6cqw, 104px); }
+  .frase { font-size: 26px; }
+  .titulo { font-size: clamp(30px, 3.2cqw, 46px); }
+  .bloco { gap: 48px; padding-top: 120px; padding-bottom: 120px; }
+  .grupo { gap: 48px; }
+  .duas { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  .release { gap: 24px; font-size: 19px; }
+  .release p:first-child { font-size: 30px; line-height: 1.32; }
+  .solo { max-width: 1000px; }
+  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .feature { grid-template-columns: minmax(0, 2.31fr) minmax(0, 1fr); }
+  .fotos { gap: 14px; }
+  .fotos img { width: var(--larga); }
+  .falas { gap: 72px; }
+  .fala blockquote { font-size: 30px; line-height: 1.34; }
+  .fala figcaption { font-size: 17px; }
+}

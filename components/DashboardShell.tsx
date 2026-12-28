@@ -7,6 +7,7 @@ import { Brand } from "@/components/ui/Brand";
 import {
   BandIcon,
   CloseIcon,
+  EpkIcon,
   ExploreIcon,
   FinanceEntryIcon,
   FinanceIcon,
@@ -84,6 +85,7 @@ const NAV_GROUPS: NavGroup[] = [
       { href: "/contatos", label: "Contatos", icon: LeadIcon },
       { href: "/fluxo", label: "Fluxo de contatos", icon: DealIcon },
       { href: "/explorar", label: "Explorar Palcos", icon: ExploreIcon },
+      { href: "/epk", label: "EPK profissional", icon: EpkIcon },
     ],
   },
   {

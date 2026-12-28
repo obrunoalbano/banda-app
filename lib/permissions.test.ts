@@ -47,6 +47,8 @@ describe("moduleForPath", () => {
     ["/financeiro/lancamentos", "financeiro"],
     ["/fluxo", "marketing"],
     ["/explorar", "marketing"],
+    ["/epk", "marketing"],
+    ["/epk/previa", "marketing"],
     ["/integracoes/agenda", "configuracoes"],
     ["/banda/perfis", "configuracoes"],
     ["/inicio", null],
