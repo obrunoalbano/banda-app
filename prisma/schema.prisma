@@ -61,6 +61,7 @@ model Band {
   repertoires            Repertoire[]
   rehearsals             Rehearsal[]
   logo                   BandLogo?
+  epk                    BandEpk?
   notifications          Notification[]
   profiles               BandProfile[]  @relation("BandProfiles")
   lineup                 LineupMember[]
@@ -76,6 +77,76 @@ model BandLogo {
   width     Int
   height    Int
   updatedAt DateTime @updatedAt
+}
+
+/// EPK (press kit) da banda: página pública /b/<slug>/epk, layout único para todas (docs/epk.md).
+/// As imagens ficam no storage (lib/media-storage.ts); aqui só o caminho-base, sem tamanho nem extensão.
+model BandEpk {
+  bandId       String           @id
+  band         Band             @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  /// Opt-in: publica a página. Desligado = mesmo 404 de endereço inexistente.
+  enabled      Boolean          @default(false)
+  /// Frase da capa.
+  tagline      String?
+  /// Release em texto puro; quebra de linha = novo parágrafo.
+  release      String?
+  coverPath    String?
+  coverWidth   Int?
+  coverHeight  Int?
+  /// Ponto da foto que fica visível no celular, onde as laterais são cortadas (0 = esquerda, 100 = direita).
+  coverFocus   Int              @default(50)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  photos       EpkPhoto[]
+  videos       EpkVideo[]
+  testimonials EpkTestimonial[]
+}
+
+model EpkPhoto {
+  id        String   @id @default(cuid())
+  bandId    String
+  epk       BandEpk  @relation(fields: [bandId], references: [bandId], onDelete: Cascade)
+  path      String
+  width     Int
+  height    Int
+  position  Int
+  createdAt DateTime @default(now())
+
+  @@index([bandId, position])
+}
+
+enum VideoProvider {
+  YOUTUBE
+  VIMEO
+}
+
+model EpkVideo {
+  id           String        @id @default(cuid())
+  bandId       String
+  epk          BandEpk       @relation(fields: [bandId], references: [bandId], onDelete: Cascade)
+  provider     VideoProvider
+  /// ID no YouTube/Vimeo — a URL é sempre montada por nós (lib/video-link.ts).
+  videoId      String
+  /// Vimeo "não listado": código que acompanha o link (vimeo.com/<id>/<hash>).
+  videoHash    String?
+  title        String
+  thumbnailUrl String?
+  position     Int
+
+  @@index([bandId, position])
+}
+
+model EpkTestimonial {
+  id       String  @id @default(cuid())
+  bandId   String
+  epk      BandEpk @relation(fields: [bandId], references: [bandId], onDelete: Cascade)
+  quote    String
+  author   String
+  /// Quem é a pessoa: casa de show, festival, veículo.
+  role     String?
+  position Int
+
+  @@index([bandId, position])
 }
 
 /// Pessoa que entra no app (email + senha). Acessa N bandas via BandMember.

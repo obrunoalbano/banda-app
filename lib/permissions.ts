@@ -23,7 +23,7 @@ export const MODULE_LABELS: Record<BandModule, string> = {
 export const MODULE_DESCRIPTIONS: Record<BandModule, string> = {
   administrativo: "Casas de show, shows (inclusive cachê), ensaios e repertórios.",
   financeiro: "Visão geral, lançamentos e exportação.",
-  marketing: "Contatos, fluxo de contatos e Explorar Palcos.",
+  marketing: "Contatos, fluxo de contatos, Explorar Palcos e EPK.",
   configuracoes: "Dados, logo e integrantes da banda, usuários (só consulta) e Integrações.",
 };
 
@@ -82,6 +82,7 @@ export function moduleForPath(path: string): BandModule | null {
     case "/contatos":
     case "/fluxo":
     case "/explorar":
+    case "/epk":
       return "marketing";
     case "/integracoes":
     case "/banda":

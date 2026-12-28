@@ -60,6 +60,8 @@ Explorar Palcos ──"Adicionar às minhas casas"──▶ Casas (funil: Não e
 
 ## 3. EPK Profissional
 
+> **Implementado (dez/2026) com escopo menor**: capa, release, vídeos, fotos e depoimentos, em `/b/<slug>/epk`. O que vale é `docs/epk.md`; o texto abaixo é o desenho original.
+
 **Objetivo:** página pública que o contratante abre em 10 segundos e entende o show. Reaproveita `/b/<slug>` (já existe com agenda e formulário).
 
 ### 3.1 Conteúdo (ordem do guia de EPK — o contratante não deve procurar o essencial)

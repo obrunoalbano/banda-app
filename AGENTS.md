@@ -46,6 +46,7 @@ app/
       exportar/            GET CSV do período (route handler com sessão; fora de /api por ser download)
     fluxo/                 Fluxo de contatos: quadro por etapa (Deal) — docs/modulos-marketing.md §4.4
     explorar/              Explorar Palcos: diretório curado (só PUBLISHED), "Adicionar ao fluxo"
+    epk/                   EPK profissional: cadastro por seção, publicar — docs/epk.md
     integracoes/           submenu no menu lateral; /integracoes → /integracoes/agenda (next.config.ts)
       agenda/              Integrações → Agenda: agenda pública (ativar, slug, divulgar)
       contato/             Integrações → Contatos: status, formulário pronto, domínios, token de servidor
@@ -53,6 +54,7 @@ app/
     bandas/                Minhas bandas: escolher a banda ativa, criar outra
     conta/                 dados da conta do usuário · senha/ (troca da senha)
     notificacoes/          Central de notificações (todas as bandas da pessoa): Todas × Não lidas, lida/não lida, push no aparelho; [id]/abrir = GET que marca lida, troca a banda ativa e redireciona — docs/notificacoes.md
+  epk/previa/              prévia do EPK em tela cheia (com sessão, fora do layout com menu)
   api/                     só ESCRITA (leitura é feita direto nos Server Components)
     auth/[...nextauth]     next-auth
     register               cadastro público (rate limit por IP)
@@ -75,11 +77,12 @@ app/
     repertoires (POST), repertoires/[id] (PATCH: substitui as músicas, DELETE), repertoires/[id]/duplicate (POST: cópia com as mesmas músicas), spotify/track (POST: dados da música pelo link), spotify/playlist (POST: músicas de playlist pública, não grava)
     finance-entries (POST), finance-entries/[id] (PATCH, DELETE)  lançamentos do Financeiro
     shows/[id]/payouts (POST: registra o repasse pago a UM integrante), shows/[id]/split (PATCH: integrante que não fez o show sai/volta da divisão), band/cash (PATCH: saldo inicial do caixa)
+    epk (PATCH: seções, ordem das fotos, publicar), epk/cover (POST, DELETE), epk/photos (POST), epk/photos/[id] (DELETE), epk/video (POST: título e capa pelo link, não grava)
     leads/[id] (PATCH, DELETE)
     leads/ingest           PÚBLICO — recebe leads de sites externos via token
     public/v1/bands/[slug]/shows  PÚBLICO — API da agenda (GET, CORS *, cache CDN)
     public/v1/bands/[slug]/leads  PÚBLICO — envio do formulário (origem do app ou domínio cadastrado, anti-spam)
-  b/[slug]/                PÚBLICO — página da agenda da banda (opt-in); contato/ = formulário público
+  b/[slug]/                PÚBLICO — página da agenda da banda (opt-in); contato/ = formulário público; epk/ = EPK (opt-in próprio)
   embed/[slug]/shows|contato/  PÚBLICO — widgets (agenda e formulário) para iframe em sites externos
   admin/                   PAINEL SUPERADMIN (docs/admin.md): login/ + (painel)/ palcos, usuarios/bandas|contas|administradores, senha
   design-system/           galeria viva do design system (só em dev: /design-system)
@@ -90,6 +93,7 @@ components/
                            Button, Badge, Card, Alert, fields, PageHeader, DetailList, Table, FilterBar,
                            Pagination, EmptyState, CodeBlock, ConfirmButton, DropdownMenu, StatusPage, Brand, AuthLayout
   public/                  PublicShowList, EmbedAutoResize (página pública e widget)
+  epk/                     EpkPage (página pública e prévia, CSS module com cores fixas) e as seções do cadastro
   explore/                 StageCard, ExploreFilterForm (Explorar Palcos)
   deals/                   DealBoard (client: arrastar e soltar com @dnd-kit/core, estado local), DealCard, DealDetails (painel), DealStepBadge, AddToFlowButton
   *Form.tsx                formulários client (POST/PATCH na API)
@@ -112,6 +116,8 @@ lib/
   shows.ts                 regras de domínio de Show (local, snapshot de cachê, datas, data de recebimento)
   rehearsals.ts            Ensaios: recorrência, próxima ocorrência, presença, email (com teste) · rehearsal-query.ts / rehearsal-notify.ts
   notifications.ts         Central de notificações: catálogo, quem recebe, textos, o que conta como mudança (com teste) · notify.ts: notifyBand (grava + push, usar em after()) · notify-daily.ts: lembretes do cron · notification-query.ts: o que a pessoa vê, cookie do push · push.ts: Web Push/VAPID (com teste)
+  epk.ts                   EPK: limites, regra de publicação, linhas de fotos, blocos de vídeos (com teste) · epk-query.ts · epk-image.ts: foto → WebP (sharp)
+  video-link.ts            link do YouTube/Vimeo → ID, player, capa via oEmbed (com teste) · media-storage.ts: imagens no Supabase Storage (local: .local-media/)
   spotify.ts               link do Spotify → faixa ou playlist pública (Web API, metatags ou página do player) (com teste) · repertoire.ts: limite de músicas, texto para compartilhar, ordem própria de ensaio/show (`orderSetlistSongs`, `resolveSongOrder`) (com teste)
   lineup.ts                formação da banda: porcentagem (bps), parte do cachê, divisão do cachê do show, limite de 100%, repasses pendentes (com teste) · lineup-query.ts: consultas, prepareLineupData · pix.ts: chave Pix (validação de CPF/telefone, formato para copiar) (com teste)
   finance.ts               Financeiro: resumo do período, atraso/vencimento, resultado do show, período, CSV (com teste)
@@ -131,6 +137,7 @@ docs/design-system.md      tokens, componentes, modelos de página, microcopy, a
 docs/integracoes.md        agenda pública + formulário: contratos, privacidade, fases futuras
 docs/admin.md              painel superadmin: papéis, acesso, senhas provisórias, bootstrap, palcos
 docs/ensaios.md            Ensaios e Repertórios: recorrência, presença, aviso aos integrantes, Spotify
+docs/epk.md                EPK profissional: seções, publicação, vídeos, imagens no storage
 docs/mobile.md             app no celular (PWA): instalação, service worker, barra de abas, safe areas
 docs/notificacoes.md       central de notificações + Web Push: tipos, quem recebe, cron, VAPID
 docs/modulos-marketing.md  engenharia reversa (Palcos do Brasil) + desenho de EPK, Explorar Palcos e Abordagem com IA
@@ -154,6 +161,7 @@ tests/                     testes fora de lib/ (contraste WCAG dos tokens)
 - **Lead** — contato recebido pela ingestão. Campos livres (`eventDate` é string, não data). `metadata` JSON arbitrário.
 - **FinanceEntry** — lançamento do Financeiro: `type` (`RECEITA | DESPESA`), `category` (`FinanceCategory`; quais valem por tipo em `lib/finance-categories.ts`, conferido no schema e no PATCH), `description`, `amountCents`, `date` e `paidAt` (datas puras; `paidAt` vazio = pendente), `showId?` (`onDelete: SetNull`). **O cachê do show não vira lançamento** — os totais somam `Show.cacheCents` + lançamentos (show cancelado fica fora). Repasse aos integrantes = despesa categoria `INTEGRANTES` com `lineupMemberId?` (`SetNull`). **Caixa** (regime de caixa, acumulado): `Band.cashOpeningCents` + `cashOpeningDate` + pagos − despesas pagas − repasses (`summarizeCash`/`fetchCash`).
 - **Repertoire** / **RepertoireSong** — repertório e músicas em ordem (`position`); dados do Spotify são cópia editável (`spotifyUrl` canônico, `spotifyTrackId`, `imageUrl` só i.scdn.co, `durationMs`), `notes` por música.
+- **BandEpk** — EPK da banda (1:1): `enabled` (opt-in), `tagline`, `release`, `coverPath/Width/Height`, `coverFocus` (parte da capa visível no celular, 0–100). Filhos em ordem (`position`): **EpkPhoto** (`path` = caminho-base no storage), **EpkVideo** (`provider` `YOUTUBE | VIMEO`, `videoId`, `videoHash?`, `title`, `thumbnailUrl?`), **EpkTestimonial** (`quote`, `author`, `role?`). Ver `docs/epk.md`.
 - **Rehearsal** — ensaio: `name`, `description`, `location`, `date` (data pura; 1ª ocorrência se recorrente), `time`, `recurrence` (`NONE | WEEKLY | BIWEEKLY | MONTHLY`), `recurrenceUntil?`, `repertoireId?` (`SetNull`), `songOrder` (ids das músicas na ordem do ensaio; vazio = do repertório). **RehearsalSongCheck** — música `REHEARSED | MISSED` por ocorrência (cascade com a música). Músicas do repertório têm **id estável** (o PATCH atualiza em vez de recriar). **RehearsalAttendance** — resposta por ocorrência: `memberId` (BandMember), `occurrenceDate`, `status` (`CONFIRMED | DECLINED`); sem registro = sem resposta.
 - **Notification** — aviso de UMA pessoa (`userId` + `bandId`, cascade): `type` (`NotificationType`), `title`, `body`, `href` (caminho interno), `readAt?` (vazio = não lida), `dedupeKey?` (`@@unique([userId, dedupeKey])`: lembretes do cron não repetem). Índices por `userId` (a central lista todas as bandas da pessoa). **PushSubscription** — inscrição Web Push por navegador (`endpoint` único, `p256dh`, `auth`); apagada em 404/410 e no Sair. Ver `docs/notificacoes.md`.
 - **Deal** — negociação do Fluxo de contatos. `step` (`PRIMEIRO_CONTATO | PROPOSTA | PERDEU | GANHOU`, fixas), `source` (`CONTATO | EXPLORADOR`), `leadId?`/`stageId?` (uma negociação por contato/palco por banda), `venueId?` (casa criada ao ganhar), `notes` (observações da banda), cópia de `name/city/state` (origens com `SetNull`). **Casa a partir do fluxo só com etapa Ganhou** — regra `canAddToVenues`, conferida também em `POST /api/venues` (`dealId`).
@@ -227,7 +235,7 @@ Sempre **centavos em `Int`** (campos com sufixo `Cents`), máx. `MAX_CENTS` (Pos
 - Confirmação/exclusão: `ConfirmButton`/`ConfirmDeleteButton` (nunca `window.confirm`/`alert`); bloqueios com `disabledReason`. No detalhe, Remover fica no fim (`DangerZone`).
 - Sucesso que muda de página: `showToast("Show cadastrado.")` antes do `router.push` (`components/ui/Toast.tsx`; `<Toaster>` no layout raiz). Erro continua em `Alert` no formulário.
 - Ícones de `components/ui/icons.ts` por nome semântico (`VenueIcon`, `ShowIcon`…). Nome do produto: `PRODUCT_NAME`/`Brand`.
-- Menu por **módulos** (`NAV_GROUPS` em `components/DashboardShell.tsx`), com o seletor da banda ativa no topo: Início (grupo sem título) · Administrativo (Casas, Shows, Ensaios — com selo de pendências, Repertórios) · Financeiro (Visão geral, Lançamentos) · Marketing (Contatos, Fluxo de contatos, Explorar Palcos) · Configurações (Integrações — `need: "edit"`, Minha banda → Dados da banda (com a formação: Integrantes), Usuários, Perfis de acesso — filho `adminOnly`). Itens e abas do celular são filtrados pelo acesso (`moduleForPath` + `canAccess`); módulo sem item visível some. Header no topo do conteúdo: marca à esquerda; sino de notificações e avatar à direita (`UserMenu` → `DropdownMenu`: Minha conta, Alterar senha, Minhas bandas, Sair). URLs não têm prefixo de módulo. Recurso não lançado não aparece no menu (sem aviso "Em breve"); módulo inteiro não lançado = `soon: { icon }`. `matchNova: false` se houver sub-rota `nova`/`novo`; selos numéricos por item via `band.badges` (href → número); `children` para submenu (cada filho é uma rota com `PageHeader eyebrow`).
+- Menu por **módulos** (`NAV_GROUPS` em `components/DashboardShell.tsx`), com o seletor da banda ativa no topo: Início (grupo sem título) · Administrativo (Casas, Shows, Ensaios — com selo de pendências, Repertórios) · Financeiro (Visão geral, Lançamentos) · Marketing (Contatos, Fluxo de contatos, Explorar Palcos, EPK profissional) · Configurações (Integrações — `need: "edit"`, Minha banda → Dados da banda (com a formação: Integrantes), Usuários, Perfis de acesso — filho `adminOnly`). Itens e abas do celular são filtrados pelo acesso (`moduleForPath` + `canAccess`); módulo sem item visível some. Header no topo do conteúdo: marca à esquerda; sino de notificações e avatar à direita (`UserMenu` → `DropdownMenu`: Minha conta, Alterar senha, Minhas bandas, Sair). URLs não têm prefixo de módulo. Recurso não lançado não aparece no menu (sem aviso "Em breve"); módulo inteiro não lançado = `soon: { icon }`. `matchNova: false` se houver sub-rota `nova`/`novo`; selos numéricos por item via `band.badges` (href → número); `children` para submenu (cada filho é uma rota com `PageHeader eyebrow`).
 - Microcopy em pt-BR, botões com verbo, vocabulário fixo (Casa de show, Show, Contato, Cachê…; **Usuário** = quem acessa o app (`BandMember`), **Integrante** = quem está na formação da banda (`LineupMember`)). Teste em 390px e no tema escuro.
 - **Mobile/PWA** (`docs/mobile.md`): no celular o app da banda tem barra de abas fixa embaixo (`MOBILE_TABS`) — elementos fixos no rodapé precisam considerar essa barra e `env(safe-area-inset-bottom)`; campos com ≥ 16px no celular (zoom do iPhone).
 
@@ -273,7 +281,7 @@ Testes: funções puras em `lib/` têm `*.test.ts` ao lado. Ao criar regra de ne
 - Não há testes E2E (Playwright) nem de integração com banco; os testes cobrem só `lib/`.
 - Escritas via route handlers + `fetch`; migrar para Server Actions (`useActionState`) é opcional, mas manteria `/api/leads/ingest` como REST.
 - Débitos de UX detalhados: seção 12 de `docs/design-system.md`.
-- Marketing: EPK Profissional, Explorar Palcos e Abordagem com IA desenhados em `docs/modulos-marketing.md`. Feito: painel superadmin com cadastro de palcos (base do Explorar). Feito: Explorar Palcos das bandas (`/explorar`, §4.2.1) e Fluxo de contatos (`/fluxo`, §4.4). Pendente: EPK (Supabase Storage), Abordagem com IA (Claude com cota).
+- Marketing: EPK Profissional, Explorar Palcos e Abordagem com IA desenhados em `docs/modulos-marketing.md`. Feito: painel superadmin com cadastro de palcos (base do Explorar). Feito: Explorar Palcos das bandas (`/explorar`, §4.2.1) e Fluxo de contatos (`/fluxo`, §4.4). Feito: EPK (`docs/epk.md`). Pendente: Abordagem com IA (Claude com cota).
 - Painel: sem log de auditoria das ações da equipe; importação em lote só por script (sem upload no painel); superadmin não redefine senha de outro admin pela tela (usar `npm run admin:create -- --reset`).
 - Financeiro V1 feito (`docs/financeiro.md`). Caixa e repasse aos integrantes feitos (botão no show cria os lançamentos). Pendente (v2): sinal/pagamento parcial, repasse parcial, Pix copia e cola com valor, comissão automática, recibo/PDF, extrato do caixa.
 - Perfis de acesso: sem permissão por tela dentro do módulo nem por campo (o cachê segue o Administrativo); usuários/perfis só pelo administrador.

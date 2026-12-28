@@ -1,0 +1,48 @@
+# EPK profissional
+
+Página pública de apresentação da banda (press kit) para contratantes, montada a partir do que a banda preenche. **Layout único para todas as bandas**, aprovado em mockup (dez/2026): cores neutras, foto de capa ao fundo com o nome e a frase por cima.
+
+| | |
+| --- | --- |
+| Cadastro | `/epk` (Marketing → EPK profissional). Editar exige Marketing = Editar; quem só visualiza vê a situação, o link e a prévia |
+| Prévia | `/epk/previa` (com sessão, publicada ou não; fora do layout com menu) |
+| Página pública | `/b/<slug>/epk` (opt-in). O slug é o mesmo da agenda; `/b/<slug>` continua sendo a agenda |
+
+## Seções
+
+| Seção | Dados | Limite |
+| --- | --- | --- |
+| Capa | foto, frase, parte da foto que aparece no celular (`coverFocus`) | frase 140 |
+| Release | texto puro; quebra de linha = parágrafo; o primeiro aparece maior | 4.000 |
+| Vídeos | YouTube ou Vimeo pelo link; título editável | 6 |
+| Fotos | ordem escolhida pela banda | 12 |
+| Depoimentos | texto, nome, quem é | 8 |
+
+- Seção vazia não aparece. **Publicar exige foto de capa e release** (`epkPublishBlock`); enquanto publicado, nenhum dos dois pode ser removido.
+- Não publicado, slug inexistente ou banda desativada → mesmo 404.
+- Cada seção tem o próprio Salvar (`PATCH /api/epk` só com os campos dela). Fotos valem na hora.
+
+## Código
+
+- Regras puras, com teste: `lib/epk.ts` (limites, publicação, linhas de fotos, blocos de vídeos) e `lib/video-link.ts` (link → ID, player, capa).
+- `lib/epk-query.ts`: `getBandEpk` (cadastro e prévia) e `getPublicEpk` (só publicado).
+- `components/epk/EpkPage.tsx` + `EpkPage.module.css`: a página. Cores fixas no CSS, de propósito: ela é igual nos temas claro e escuro. Os tamanhos usam `@container` (quebra em 760px).
+- Rotas (todas `"marketing"`): `PATCH /api/epk`, `POST|DELETE /api/epk/cover`, `POST /api/epk/photos`, `DELETE /api/epk/photos/[id]`, `POST /api/epk/video` (busca título e capa, não grava).
+
+## Vídeos
+
+A URL colada nunca é buscada nem incorporada: extraímos o ID e montamos as URLs. Título e capa vêm do oEmbed oficial. Vídeo privado ou que não permite incorporação é recusado ao adicionar. Na página, o player só carrega no clique (`youtube-nocookie.com` / `player.vimeo.com` com `dnt=1`).
+
+## Imagens
+
+1. O navegador reduz a foto (JPEG, até 4 MB: a Vercel recusa corpos acima de 4,5 MB).
+2. O servidor (`lib/epk-image.ts`, `sharp`) confere, corrige a orientação, descarta metadados (GPS) e gera dois WebP: `small` (celular) e `large` (computador).
+3. `lib/media-storage.ts` grava no Supabase Storage, bucket público `media` (o mesmo das miniaturas de palco, que só aceita WebP), em `epk/<bandId>/<tipo>-<aleatório>-<tamanho>.webp`. Trocar a foto muda a URL.
+
+**Produção** precisa de `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY` na Vercel (sem elas o envio responde 503) e do bucket `media` (criado por `npm run stages:images`). **Local** (`npm run dev:local`): grava em `.local-media/`, nunca no Supabase.
+
+## Pendente
+
+- Botão "Pedir orçamento" (formulário público já existe) e próximos shows na página: decisão do produto em aberto.
+- Formatos do show, links, contato, rider e PDF (`docs/modulos-marketing.md` §3).
+- Banda excluída: os registros somem em cascata, mas os arquivos ficam no storage.
