@@ -6,6 +6,11 @@
 
 export type Email = { to: string; subject: string; text: string; html: string };
 
+/** Texto de terceiros (nome, link) dentro do HTML do email. */
+export function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
 /** `reason` é curto e sem segredos: pode ser mostrado ao administrador da banda para diagnóstico. */
 export type EmailResult = { ok: true } | { ok: false; reason: string };
 

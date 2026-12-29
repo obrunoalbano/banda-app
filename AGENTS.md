@@ -118,7 +118,8 @@ lib/
   passwords.ts             senha provisória + hash · change-password.ts: troca da própria senha
   password-reset.ts        "esqueci minha senha": token (só hash), validade, URL segura, texto do email · email.ts: envio (Resend)
   stages.ts                labels/tons de Stage, reverificação
-  admin-overview.ts        Visão geral do painel: bandas que precisam de atenção, números dos planos (com teste) · admin-overview-query.ts: consultas
+  admin-overview.ts        Visão geral do painel: bandas que precisam de atenção, grupos e números dos planos (com teste) · admin-overview-query.ts: consultas
+  team-email.ts            emails para a equipe: pediu o Pro, pagamento atrasado (com teste) · notify-team.ts: envio às contas do painel (usar em after())
   explore.ts               Explorar Palcos: filtros, where (sempre PUBLISHED), ordem
   deals.ts                 Fluxo de contatos: etapas/labels/tons, origem, canAddToVenues, pré-preenchimento da casa
   validations.ts           schemas Zod que validam E normalizam

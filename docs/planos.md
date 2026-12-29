@@ -80,7 +80,7 @@ Como funciona:
 - **Nunca duas assinaturas:** antes de cobrar, o app confere no Stripe se já existe uma e fecha páginas de pagamento abertas.
 - **Preço conferido:** se o valor no Stripe for diferente do que o app mostra, o pagamento não abre.
 - **"Pro até" do painel é separado:** serve para dar dias extras. Vale o que terminar depois.
-- **Sem as chaves**, "Assinar o Pro" vira um pedido (`POST /api/band/plan/request`): a equipe vê em `/admin/usuarios/bandas`, combina o pagamento e libera em "Pro até".
+- **Sem as chaves**, "Assinar o Pro" vira um pedido (`POST /api/band/plan/request`): a equipe recebe um email e vê na Visão geral do painel, combina o pagamento e libera em "Pro até".
 
 ### 5.1 Configurar
 

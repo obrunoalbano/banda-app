@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { jsonError, parseBody, withBand } from "@/lib/api";
+import { notifyTeam } from "@/lib/notify-team";
 import { isEndingSoon } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { isBillingEnabled } from "@/lib/stripe";
@@ -14,9 +15,10 @@ export const POST = withBand(async (request, { bandId, plan }) => {
   // Quem já assina pode pedir a renovação nos últimos dias.
   if (plan.isPro && plan.source === "assinatura" && !isEndingSoon(plan)) return jsonError(409, "A banda já está no Pro.");
   // Pedido repetido mantém a data do primeiro: a equipe atende por ordem de chegada.
-  await prisma.band.updateMany({
+  const { count } = await prisma.band.updateMany({
     where: { id: bandId, proRequestedAt: null },
     data: { proRequestedAt: new Date(), proRequestedCycle: parsed.data.cycle },
   });
+  if (count > 0) after(() => notifyTeam(bandId, { type: "pedido", cycle: parsed.data.cycle }));
   return NextResponse.json({ ok: true }, { status: 201 });
 }, "admin");

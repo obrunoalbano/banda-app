@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { attentionFor, attentionList, planTotals, subscribersHint, trialHint, type OverviewBand } from "./admin-overview";
+import { attentionFor, attentionList, bandsByPlanGroup, planDateHint, planTotals, subscribersHint, trialHint, type OverviewBand } from "./admin-overview";
+import { resolvePlan } from "./plans";
 
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const today = d("2026-12-29");
@@ -139,6 +140,40 @@ describe("planTotals", () => {
   it("assinou durante o teste: conta como assinante, não como teste", () => {
     const t = planTotals([band({ subscription: sub({ status: "trialing" }) })], today);
     expect(t).toMatchObject({ trial: 0, monthly: 1 });
+  });
+});
+
+describe("grupos do plano", () => {
+  const paid = { trialEndsOn: ended };
+  const bands = [
+    band({ id: "teste" }),
+    band({ id: "acaba-antes", trialEndsOn: d("2026-12-31") }),
+    band({ id: "assinou-no-teste", subscription: sub({ status: "trialing" }) }),
+    band({ id: "atrasada", ...paid, subscription: sub({ status: "past_due", nextChargeOn: null, accessUntil: d("2027-01-05") }) }),
+    band({ id: "cancelada", ...paid, subscription: sub({ nextChargeOn: null }) }),
+    band({ id: "liberada", ...paid, proUntil: d("2027-03-01") }),
+    band({ id: "acabou", ...paid }),
+    band({ id: "tolerancia-vencida", ...paid, subscription: sub({ status: "past_due", nextChargeOn: null, accessUntil: d("2026-12-20") }) }),
+  ];
+  it("cada banda fica em um grupo só", () => {
+    expect(bandsByPlanGroup(bands, today)).toEqual({
+      teste: ["acaba-antes", "teste"],
+      assinante: ["atrasada", "assinou-no-teste"],
+      prazo: ["cancelada", "liberada"],
+      gratis: ["tolerancia-vencida", "acabou"],
+    });
+  });
+  it("data que importa em cada plano", () => {
+    expect(bands.map((b) => planDateHint(resolvePlan(b, today)))).toEqual([
+      "Até 27/02/2027",
+      "Até 31/12/2026",
+      "Próxima cobrança em 20/01/2027",
+      "Pagamento atrasado, Pro até 05/01/2027",
+      "Até 30/01/2027",
+      "Até 01/03/2027",
+      null,
+      null,
+    ]);
   });
 });
 

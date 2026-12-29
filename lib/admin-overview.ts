@@ -1,6 +1,6 @@
 import type { PlanCycle } from "@/app/generated/prisma/enums";
 import type { Tone } from "@/components/ui/styles";
-import { PAYMENT_GRACE_DAYS } from "@/lib/billing";
+import { isLate, PAYMENT_GRACE_DAYS } from "@/lib/billing";
 import { addDays } from "@/lib/finance";
 import { formatDateOnly, formatRelative, formatWeekdayDayMonth } from "@/lib/format";
 import { formatCents } from "@/lib/money";
@@ -86,7 +86,7 @@ export function attentionFor(band: OverviewBand, today: Date, now: Date): Attent
   const base = { bandId: band.id, name: band.name, phone: band.phone };
   const sub = band.subscription;
 
-  if (sub?.accessUntil && (sub.status === "past_due" || sub.status === "unpaid")) {
+  if (sub?.accessUntil && isLate(sub.status)) {
     // A tolerância conta do vencimento (lib/billing.ts).
     const due = formatDateOnly(addDays(sub.accessUntil, -PAYMENT_GRACE_DAYS));
     const end = formatDateOnly(sub.accessUntil);
@@ -156,6 +156,40 @@ export function attentionList(bands: OverviewBand[], today: Date, now: Date): At
     );
 }
 
+/** Situação do plano no painel. Toda banda ativa está em exatamente um grupo. */
+export type PlanGroup = "teste" | "assinante" | "prazo" | "gratis";
+
+export const PLAN_GROUP_LABELS: Record<PlanGroup, string> = {
+  teste: "Em teste",
+  assinante: "Assinantes",
+  prazo: "Pro com data para acabar",
+  gratis: "Grátis",
+};
+
+/** `prazo` = Pro liberado pela equipe ou assinatura cancelada que ainda não acabou. */
+export function planGroup(plan: Pick<BandPlan, "isPro" | "source" | "renewal">): PlanGroup {
+  if (!plan.isPro) return "gratis";
+  if (plan.renewal) return "assinante";
+  return plan.source === "teste" ? "teste" : "prazo";
+}
+
+/** Data que importa em cada plano, para a lista de bandas; `null` no Grátis. */
+export function planDateHint(plan: BandPlan): string | null {
+  if (!plan.isPro) return null;
+  if (plan.renewal === "atrasada") return `Pagamento atrasado, Pro até ${formatDateOnly(plan.lastDay)}`;
+  if (plan.nextChargeOn) return `Próxima cobrança em ${formatDateOnly(plan.nextChargeOn)}`;
+  return `Até ${formatDateOnly(plan.lastDay)}`;
+}
+
+/** Ids das bandas de cada grupo: quem acaba antes primeiro; no Grátis, quem saiu do Pro por último primeiro. */
+export function bandsByPlanGroup(bands: OverviewBand[], today: Date): Record<PlanGroup, string[]> {
+  const rows = bands
+    .map((band) => ({ id: band.id, plan: resolvePlan(band, today) }))
+    .sort((a, b) => a.plan.lastDay.getTime() - b.plan.lastDay.getTime());
+  const ids = (group: PlanGroup) => rows.filter((r) => planGroup(r.plan) === group).map((r) => r.id);
+  return { teste: ids("teste"), assinante: ids("assinante"), prazo: ids("prazo"), gratis: ids("gratis").reverse() };
+}
+
 export type PlanTotals = {
   trial: number;
   trialEndingSoon: number;
@@ -172,8 +206,9 @@ export type PlanTotals = {
 
 export function planTotals(bands: OverviewBand[], today: Date): PlanTotals {
   const rows: { band: OverviewBand; plan: BandPlan }[] = bands.map((band) => ({ band, plan: resolvePlan(band, today) }));
-  const trials = rows.filter(({ plan }) => plan.isPro && plan.source === "teste" && !plan.renewal);
-  const subscribers = rows.filter(({ plan }) => plan.renewal);
+  const inGroup = (group: PlanGroup) => rows.filter(({ plan }) => planGroup(plan) === group);
+  const trials = inGroup("teste");
+  const subscribers = inGroup("assinante");
   const yearly = subscribers.filter(({ band }) => band.subscription?.cycle === "ANUAL").length;
   const monthly = subscribers.length - yearly;
   const ends = trials.map(({ plan }) => plan.lastDay.getTime());
@@ -183,7 +218,7 @@ export function planTotals(bands: OverviewBand[], today: Date): PlanTotals {
     firstTrialEnd: ends.length ? new Date(Math.min(...ends)) : null,
     monthly,
     yearly,
-    released: rows.filter(({ band, plan }) => !plan.renewal && band.proUntil !== null && band.proUntil >= today).length,
+    released: inGroup("prazo").filter(({ band }) => band.proUntil !== null && band.proUntil >= today).length,
     monthlyRevenueCents: monthly * PLAN_PRICE.monthlyCents + Math.round((yearly * PLAN_PRICE.yearlyCents) / 12),
   };
 }

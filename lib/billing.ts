@@ -17,6 +17,10 @@ export const PAYMENT_GRACE_DAYS = 10;
 const MANAGEABLE = new Set(["trialing", "active", "past_due", "unpaid", "paused"]);
 export const isManageable = (status: string | null | undefined): boolean => !!status && MANAGEABLE.has(status);
 
+/** Cobrança que não passou: o Stripe ainda tenta (`past_due`) ou já desistiu (`unpaid`). */
+export const LATE_STATUSES = ["past_due", "unpaid"];
+export const isLate = (status: string | null | undefined): boolean => !!status && LATE_STATUSES.includes(status);
+
 /** Situação da assinatura no painel da equipe. */
 export const SUBSCRIPTION_STATUS_LABELS: Record<string, string> = {
   trialing: "ativa, ainda sem cobrança",
