@@ -1,6 +1,8 @@
 import "server-only";
+import { after } from "next/server";
 import type Stripe from "stripe";
-import { cycleFromInterval, isManageable, subscriptionAccess } from "@/lib/billing";
+import { cycleFromInterval, isLate, isManageable, LATE_STATUSES, subscriptionAccess } from "@/lib/billing";
+import { notifyTeam } from "@/lib/notify-team";
 import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe";
 
@@ -37,27 +39,30 @@ export async function syncSubscription(subscriptionId: string): Promise<string |
     },
     same ? current.accessUntil : null,
   );
-  await prisma.$transaction([
-    prisma.bandSubscription.update({
+  const cycle = cycleFromInterval(item.price.recurring?.interval);
+  const late = isLate(sub.status);
+  const becameLate = await prisma.$transaction(async (tx) => {
+    // Atrasou agora? Com avisos simultâneos, só o primeiro encontra a situação antiga: um email por atraso.
+    const claimed = late
+      ? await tx.bandSubscription.updateMany({
+          where: { bandId: current.bandId, OR: [{ status: null }, { status: { notIn: LATE_STATUSES } }] },
+          data: { status: sub.status },
+        })
+      : { count: 0 };
+    await tx.bandSubscription.update({
       where: { bandId: current.bandId },
-      data: {
-        subscriptionId: sub.id,
-        status: sub.status,
-        cycle: cycleFromInterval(item.price.recurring?.interval),
-        accessUntil,
-        nextChargeOn,
-      },
-    }),
+      data: { subscriptionId: sub.id, status: sub.status, cycle, accessUntil, nextChargeOn },
+    });
     // Assinou: o pedido manual que estava em aberto perdeu o sentido.
-    ...(accessUntil
-      ? [
-          prisma.band.update({
-            where: { id: current.bandId },
-            data: { proRequestedAt: null, proRequestedCycle: null },
-          }),
-        ]
-      : []),
-  ]);
+    if (accessUntil) {
+      await tx.band.update({
+        where: { id: current.bandId },
+        data: { proRequestedAt: null, proRequestedCycle: null },
+      });
+    }
+    return claimed.count > 0;
+  });
+  if (becameLate) after(() => notifyTeam(current.bandId, { type: "atraso", cycle, accessUntil }));
   return current.bandId;
 }
 

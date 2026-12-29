@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { Prisma } from "@/app/generated/prisma/client";
-import { attentionList, planTotals } from "@/lib/admin-overview";
+import { attentionList, bandsByPlanGroup, planTotals } from "@/lib/admin-overview";
 import { OUTREACH_LIMITS } from "@/lib/outreach";
 import { PLAN_SELECT } from "@/lib/plan-query";
 import { prisma } from "@/lib/prisma";
@@ -18,7 +18,7 @@ export function reverifyWhere(now: Date = new Date()): Prisma.StageWhereInput {
 
 /**
  * Pendências e números dos planos das bandas ativas. Uma consulta por request (`cache`): o layout
- * do painel usa a contagem no menu e a visão geral usa a lista.
+ * do painel usa a contagem no menu, a visão geral usa a lista e a lista de bandas filtra pelo plano.
  */
 export const getBandsOverview = cache(async () => {
   const now = new Date();
@@ -47,6 +47,7 @@ export const getBandsOverview = cache(async () => {
   return {
     attention: attentionList(bands, today, now),
     totals: planTotals(bands, today),
+    planGroups: bandsByPlanGroup(bands, today),
     bands: bands.length,
     newBands: bands.filter((b) => b.createdAt.getTime() >= newSince).length,
   };

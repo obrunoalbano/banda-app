@@ -46,7 +46,7 @@ O comando mostra o banco de destino, recusa banco remoto sem `--confirm-remote`,
 | `/admin` | **Visão geral** (primeira tela): o que precisa de atenção hoje, números dos planos, últimas bandas e plataforma — §4.1 |
 | `/admin/palcos` | Lista com resumo (publicados, rascunhos, arquivados, **para reverificar**), filtros (nome/cidade, situação, UF), paginação |
 | `/admin/palcos/novo` · `/admin/palcos/[id]` | Cadastro/edição + curadoria: **Publicar**, **Marcar como verificado**, **Arquivar**, **Voltar para rascunho**, **Excluir** (só rascunho) |
-| `/admin/usuarios/bandas` | Bandas: busca (nome ou email de usuário), situação, administradores, nº de usuários |
+| `/admin/usuarios/bandas` | Bandas: busca (nome ou email de usuário), situação, **plano** (em teste, assinantes, Pro com data para acabar, Grátis), administradores, nº de usuários e a data que importa no plano (fim do teste, próxima cobrança) |
 | `/admin/usuarios/bandas/nova` · `/[id]` | Criar banda + administrador (email existente → só ganha a banda; novo → conta com senha provisória) · dados, usuários, integrações, uso, **Desativar/Reativar banda** |
 | `/admin/usuarios/contas` · `/[id]` | Contas de usuário: busca, situação (ativas, desativadas, senha provisória) · bandas da conta, **Redefinir senha**, **Desativar/Reativar conta** |
 | `/admin/usuarios/administradores` (+`/novo`) | Equipe; desativar/reativar (ninguém desativa a si mesmo) |
@@ -71,6 +71,18 @@ Regras em `lib/admin-overview.ts` (puras, com teste); consultas em `lib/admin-ov
 - O total aparece no menu (`badges` do `DashboardShell`), em todas as telas do painel.
 - **Receita por mês** é estimativa: assinaturas que renovam ou em tolerância, com a anual ÷ 12, sem as taxas. Pro liberado pela equipe não entra na conta (aparece à parte em Assinantes).
 - **Já usa / Sem uso:** se a banda criou algo (casa, show, ensaio, repertório, lançamento, negociação, abordagem, integrante ou EPK). Só sim ou não: o painel não mostra o conteúdo.
+
+O filtro **Plano** da lista de bandas usa os mesmos grupos (`planGroup`), então bate com os números daqui. O plano é calculado, não é coluna: a lista filtra pelos ids de `getBandsOverview` e ordena por quem acaba antes (no Grátis, quem saiu do Pro por último).
+
+### 4.2 Email para a equipe
+Vai para **todas as contas ativas do painel** (`notifyTeam` em `lib/notify-team.ts`; textos em `lib/team-email.ts`, com teste). Traz só o nome da banda, o plano e o link para o painel.
+
+| Quando | De onde sai |
+| --- | --- |
+| A banda pediu o Pro | `POST /api/band/plan/request`. Pedido repetido não manda outro |
+| O pagamento atrasou | `syncSubscription`, quando a assinatura passa para `past_due`/`unpaid`. Um email por atraso, mesmo com avisos repetidos do Stripe |
+
+Usa a Resend (`RESEND_API_KEY`, `EMAIL_FROM`), como o resto do app. Falha de envio só vai para o log: a pendência continua na Visão geral.
 
 ## 5. Palcos (base curada) — `Stage`
 - Global (não pertence a banda). Campos: nome, tipo (`StageType`), cidade/UF, estilos (`genres[]`), Instagram (normalizado `@handle`), site, telefone/email **comerciais**, capacidade, programação/observações, **fonte da informação** (interna), situação (`DRAFT` → `PUBLISHED` → `ARCHIVED`), `verifiedAt/By`, `createdBy`.

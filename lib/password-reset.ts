@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { PRODUCT_NAME } from "@/components/ui/Brand";
+import { escapeHtml } from "@/lib/email";
 
 /**
  * "Esqueci minha senha" do usuário do app: token aleatório de 256 bits enviado por email.
@@ -57,10 +58,6 @@ export function emailLinkBaseUrl(requestUrl: string): string | null {
 
 export function passwordResetUrl(baseUrl: string, token: string): string {
   return `${baseUrl}${PASSWORD_RESET_PAGE}?token=${encodeURIComponent(token)}`;
-}
-
-function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
 export function passwordResetEmail({ name, url }: { name: string; url: string }) {
