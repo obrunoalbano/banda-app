@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { hash } from "bcryptjs";
 
 /** Custo do bcrypt (mesmo do cadastro). */
@@ -15,4 +15,12 @@ export function generateTempPassword(): string {
 
 export function hashPassword(password: string): Promise<string> {
   return hash(password, BCRYPT_COST);
+}
+
+/**
+ * Campos para TROCAR a senha de uma conta que já existe. A marca nova encerra as sessões abertas
+ * em todos os aparelhos (lib/session.ts compara com a do JWT). Nunca grave só o `passwordHash`.
+ */
+export async function passwordChange(password: string): Promise<{ passwordHash: string; sessionStamp: string }> {
+  return { passwordHash: await hashPassword(password), sessionStamp: randomUUID() };
 }

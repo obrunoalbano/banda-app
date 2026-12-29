@@ -34,8 +34,8 @@ try {
       process.exit(1);
     }
     await client.query(
-      `UPDATE "AdminUser" SET "passwordHash" = $1, "mustChangePassword" = true, "disabledAt" = NULL, "updatedAt" = now() WHERE email = $2`,
-      [passwordHash, email],
+      `UPDATE "AdminUser" SET "passwordHash" = $1, "mustChangePassword" = true, "disabledAt" = NULL, "sessionStamp" = $3, "updatedAt" = now() WHERE email = $2`,
+      [passwordHash, email, randomUUID()], // marca nova: encerra as sessões abertas
     );
     console.log(`Senha redefinida para ${email}.`);
   } else {

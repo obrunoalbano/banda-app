@@ -4,6 +4,7 @@ import { cache } from "react";
 import type { Session } from "next-auth";
 import { auth } from "@/auth";
 import type { BandRole } from "@/app/generated/prisma/enums";
+import { sessionStillValid } from "@/lib/access";
 import { pickActiveMembership } from "@/lib/members";
 import { canAccess, resolveAccess, type BandModule, type ModuleAccess, type Need } from "@/lib/permissions";
 import { planAccess, resolvePlan, type BandPlan } from "@/lib/plans";
@@ -26,25 +27,26 @@ export const activeBandCookieOptions = {
 };
 
 /**
- * Conta ainda ativa? Checado no banco a cada request (deduplicado), para que desativar uma
- * conta no painel corte o acesso na hora — o JWT sozinho continuaria válido por até 30 dias.
+ * Sessão ainda vale? Conferido no banco a cada request (deduplicado), porque o JWT sozinho valeria por
+ * até 30 dias: conta desativada no painel e senha trocada em outro lugar cortam o acesso na hora.
  */
-const isUserActive = cache(async (id: string) => {
-  const user = await prisma.user.findUnique({ where: { id }, select: { disabledAt: true } });
-  return !!user && !user.disabledAt;
-});
+const isUserActive = cache(async (id: string, stamp: string | null) =>
+  sessionStillValid(await prisma.user.findUnique({ where: { id }, select: { disabledAt: true, sessionStamp: true } }), stamp),
+);
 
-const isAdminActive = cache(async (id: string) => {
-  const admin = await prisma.adminUser.findUnique({ where: { id }, select: { disabledAt: true } });
-  return !!admin && !admin.disabledAt;
-});
+const isAdminActive = cache(async (id: string, stamp: string | null) =>
+  sessionStillValid(
+    await prisma.adminUser.findUnique({ where: { id }, select: { disabledAt: true, sessionStamp: true } }),
+    stamp,
+  ),
+);
 
 /** Usuário do app logado e ativo (independe de banda). `null` caso contrário. */
 export async function requireUserSession() {
   const session = await getSession();
   const id = session?.user?.id;
   if (!id || session.user.role !== "user") return null;
-  if (!(await isUserActive(id))) return null;
+  if (!(await isUserActive(id, session.user.sessionStamp))) return null;
   return { userId: id, session };
 }
 
@@ -193,7 +195,7 @@ export async function requireAdminSession() {
   const session = await getSession();
   const id = session?.user?.id;
   if (!id || session.user.role !== "superadmin") return null;
-  if (!(await isAdminActive(id))) return null;
+  if (!(await isAdminActive(id, session.user.sessionStamp))) return null;
   return { adminId: id, session };
 }
 

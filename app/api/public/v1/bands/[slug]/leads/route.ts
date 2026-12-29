@@ -20,7 +20,7 @@ type Context = { params: Promise<{ slug: string }> };
 
 async function loadBand(slug: string) {
   return prisma.band.findUnique({
-    where: { slug: slug.toLowerCase() },
+    where: { slug: slug.toLowerCase(), disabledAt: null },
     select: { id: true, slug: true, leadFormEnabled: true, leadAllowedOrigins: true },
   });
 }

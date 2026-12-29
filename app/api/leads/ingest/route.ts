@@ -41,7 +41,8 @@ export async function POST(request: Request) {
   if (!parsed.ok) return parsed.response;
 
   const band = await prisma.band.findUnique({
-    where: { leadIngestTokenHash: tokenHash },
+    // Banda desativada: mesma resposta de token inválido.
+    where: { leadIngestTokenHash: tokenHash, disabledAt: null },
     select: { id: true },
   });
   if (!band) return unauthorized();

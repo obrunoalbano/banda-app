@@ -177,6 +177,8 @@ model User {
   disabledAt             DateTime?
   /// Senha provisória (criada/redefinida por superadmin): obriga a trocar no próximo acesso.
   mustChangePassword     Boolean            @default(false)
+  /// Muda a cada troca de senha: sessões abertas com a marca anterior deixam de valer (lib/session.ts).
+  sessionStamp       String?
   /// "Esqueci minha senha": SHA-256 (hex) do token enviado por email (o token nunca é salvo). Um por vez; uso único.
   passwordResetTokenHash String?            @unique
   passwordResetExpiresAt DateTime?
@@ -432,6 +434,8 @@ model AdminUser {
   passwordHash       String
   /// Senha provisória: obriga a trocar no próximo acesso.
   mustChangePassword Boolean   @default(false)
+  /// Muda a cada troca de senha: sessões abertas com a marca anterior deixam de valer (lib/session.ts).
+  sessionStamp       String?
   disabledAt         DateTime?
   lastLoginAt        DateTime?
   createdAt          DateTime  @default(now())

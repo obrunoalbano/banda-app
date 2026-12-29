@@ -12,6 +12,18 @@ export type Role = "user" | "superadmin";
 
 export type SessionClaims = { role: Role; mustChangePassword: boolean } | null;
 
+/**
+ * O JWT vale por 30 dias; quem decide se a sessão continua é a conta no banco: precisa existir, estar
+ * ativa e ter a mesma marca do login (a marca muda a cada troca de senha). `null` dos dois lados =
+ * conta que nunca trocou a senha desde que a marca existe.
+ */
+export function sessionStillValid(
+  account: { disabledAt: Date | null; sessionStamp: string | null } | null,
+  stamp: string | null | undefined,
+): boolean {
+  return !!account && !account.disabledAt && account.sessionStamp === (stamp ?? null);
+}
+
 export type AccessDecision =
   | { type: "allow" }
   | { type: "redirect"; to: string; withCallback?: boolean }
@@ -76,9 +88,9 @@ export function decideAccess(
 
   // ── Painel superadmin ──────────────────────────────────────────────
   if (isAdminArea) {
-    if (path === ADMIN_LOGIN_PAGE) {
-      return session?.role === "superadmin" ? { type: "redirect", to: "/admin" } : { type: "allow" };
-    }
+    // Sempre aberta: quem já está logado é levado ao painel pela própria página, que confere a sessão no
+    // banco. Redirecionar aqui, só pelo JWT, faria um vai e volta infinito com a sessão já encerrada.
+    if (path === ADMIN_LOGIN_PAGE) return { type: "allow" };
     if (!session) {
       return isApi
         ? { type: "json", status: 401, error: "Não autorizado" }

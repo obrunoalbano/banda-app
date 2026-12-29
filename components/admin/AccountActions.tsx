@@ -37,7 +37,7 @@ export function AccountActions({
   const label = { band: `a banda "${name}"`, user: `a conta de "${name}"`, admin: `o administrador "${name}"` }[kind];
   const disableEffect =
     kind === "band"
-      ? "Ninguém acessa a banda (inclusive sessões abertas); os usuários continuam com acesso às outras bandas."
+      ? "Ninguém acessa a banda (inclusive sessões abertas) e a agenda, o formulário e o EPK saem do ar; os usuários continuam com acesso às outras bandas."
       : "O acesso é cortado na hora (inclusive sessões abertas).";
 
   async function setDisabled(value: boolean): Promise<string | null> {
@@ -66,7 +66,7 @@ export function AccountActions({
             variant="secondary"
             icon={KeyIcon}
             title="Redefinir a senha?"
-            description={<>Uma nova senha provisória será gerada para {label}. A senha atual deixa de funcionar e a pessoa terá que criar outra no próximo acesso.</>}
+            description={<>Uma nova senha provisória será gerada para {label}. A senha atual deixa de funcionar, a pessoa sai de todos os aparelhos e terá que criar outra no próximo acesso.</>}
             confirmLabel="Redefinir"
             onConfirm={resetPassword}
           />

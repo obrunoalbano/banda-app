@@ -7,7 +7,7 @@ import { linkClass } from "@/components/ui/styles";
 import { findBandByLink } from "@/lib/band-access";
 import { BAND_ROLE_SHORT, accessLabel } from "@/lib/band-roles";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/session";
+import { requireUserSession } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -45,11 +45,11 @@ export default async function ConviteBandaPage({ params }: PageProps) {
       ? `com o perfil de acesso ${band.inviteLinkProfile.name}`
       : `com acesso de ${BAND_ROLE_SHORT[band.inviteLinkRole].toLowerCase()}`;
   const description = `Você foi convidado(a) para a ${band.name} ${accessText}.`;
-  const session = await getSession();
-  if (session?.user?.role === "user") {
+  const user = await requireUserSession();
+  if (user) {
     // Já faz parte (entrou antes pelo link ou por convite): não oferece "entrar" de novo.
     const member = await prisma.bandMember.findFirst({
-      where: { bandId: band.id, userId: session.user.id },
+      where: { bandId: band.id, userId: user.userId },
       select: { role: true, profile: { select: { name: true } } },
     });
     if (member) {
