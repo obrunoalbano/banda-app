@@ -1,6 +1,7 @@
 import type { FinanceEntryType } from "@/app/generated/prisma/enums";
 import { FinanceEntryStatusBadge } from "@/components/FinanceEntryStatusBadge";
 import { FinancePeriodFilter } from "@/components/FinancePeriodFilter";
+import { ProLocked } from "@/components/plan/ProLocked";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterField } from "@/components/ui/FilterBar";
@@ -16,7 +17,7 @@ import { formatDateOnly } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import { canAccess } from "@/lib/permissions";
-import { requireBandModule } from "@/lib/session";
+import { requireBandContext, requireBandModule } from "@/lib/session";
 import { todayDateOnly } from "@/lib/shows";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -41,6 +42,8 @@ const SITUATIONS = [
 type Situation = (typeof SITUATIONS)[number]["value"];
 
 export default async function LancamentosPage({ searchParams }: PageProps) {
+  const ctx = await requireBandContext();
+  if (!ctx.plan.isPro) return <ProLocked feature="financeiro" ctx={ctx} />;
   const { bandId, access } = await requireBandModule("financeiro");
   const canEdit = canAccess(access, "financeiro", "edit");
   const sp = await searchParams;

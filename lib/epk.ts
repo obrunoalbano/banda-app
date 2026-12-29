@@ -3,6 +3,8 @@
  * Página pública: /b/<slug>/epk; cadastro: /epk. Ver docs/epk.md.
  */
 
+import { FREE_LIMITS } from "@/lib/plans";
+
 export const EPK_LIMITS = {
   tagline: 140,
   release: 4000,
@@ -60,6 +62,14 @@ export function missingEpkSections(epk: {
   if (epk.photos === 0) missing.push("fotos");
   if (epk.testimonials === 0) missing.push("depoimentos");
   return missing;
+}
+
+/** Seções que o plano Grátis não mostra na página nem no cadastro. */
+export const PRO_EPK_SECTIONS: readonly EpkSection[] = ["fotos", "depoimentos"];
+
+/** Conteúdo do EPK no plano Grátis: capa, frase, release e o primeiro vídeo. O resto fica guardado. */
+export function freeEpk<T extends { photos: unknown[]; videos: unknown[]; testimonials: unknown[] }>(epk: T): T {
+  return { ...epk, photos: [], videos: epk.videos.slice(0, FREE_LIMITS.epkVideos), testimonials: [] };
 }
 
 /** Publicar exige o básico para a página não sair vazia. Mensagem de bloqueio ou `null`. */

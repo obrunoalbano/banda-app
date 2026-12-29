@@ -1,6 +1,7 @@
 import { ShareRepertoireButton } from "@/components/repertoire/ShareRepertoireButton";
 import { getBandLogoUrl } from "@/lib/band-logo-query";
 import { SongList } from "@/components/repertoire/SongList";
+import { PlanNotice } from "@/components/plan/PlanNotice";
 import { ButtonLink } from "@/components/ui/Button";
 import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
 import { DangerZone } from "@/components/ui/DangerZone";
@@ -9,6 +10,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { containerClass, linkClass } from "@/components/ui/styles";
 import { formatDuration } from "@/lib/spotify";
+import { editableRepertoireIds } from "@/lib/plan-query";
 import { prisma } from "@/lib/prisma";
 import { canAccess } from "@/lib/permissions";
 import { requireBandModule } from "@/lib/session";
@@ -21,7 +23,7 @@ export const metadata: Metadata = { title: "Repertório" };
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function RepertorioPage({ params }: PageProps) {
-  const { bandId, bandName, access } = await requireBandModule("administrativo");
+  const { bandId, bandName, access, plan } = await requireBandModule("administrativo");
   const canEdit = canAccess(access, "administrativo", "edit");
   const logoUrl = await getBandLogoUrl(bandId);
   const { id } = await params;
@@ -47,6 +49,8 @@ export default async function RepertorioPage({ params }: PageProps) {
     },
   });
   if (!repertoire) notFound();
+  const editable = await editableRepertoireIds(bandId, plan);
+  const locked = !!editable && !editable.has(id);
 
   const totalMs = repertoire.songs.reduce((sum, s) => sum + (s.durationMs ?? 0), 0);
   const allTimed = repertoire.songs.length > 0 && repertoire.songs.every((s) => s.durationMs);
@@ -68,7 +72,7 @@ export default async function RepertorioPage({ params }: PageProps) {
                 songs={repertoire.songs}
               />
             ) : null}
-            {canEdit ? (
+            {canEdit && !locked ? (
               <ButtonLink href={`/repertorios/${repertoire.id}/editar`} icon={EditIcon}>
                 Alterar
               </ButtonLink>
@@ -86,6 +90,12 @@ export default async function RepertorioPage({ params }: PageProps) {
           </Badge>
         ) : null}
       </PageHeader>
+
+      {canEdit && locked ? (
+        <PlanNotice className="mb-6">
+          No plano Grátis, este repertório abre só para leitura. Ele continua valendo nos shows e ensaios.
+        </PlanNotice>
+      ) : null}
 
       <SongList songs={repertoire.songs} />
 

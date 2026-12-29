@@ -17,9 +17,9 @@ export const PATCH = withBand<{ id: string }>(async (request, { bandId, params: 
     throw error;
   }
   return NextResponse.json({ id });
-}, "admin");
+}, "admin", { pro: "Criar e alterar perfis de acesso" });
 
-/** Remove um perfil SEM uso (integrantes e link de convite precisam trocar de acesso antes). */
+/** Remove um perfil SEM uso, também no Grátis (integrantes e link de convite precisam trocar de acesso antes). */
 export const DELETE = withBand<{ id: string }>(async (_request, { bandId, params: { id } }) => {
   const profile = await prisma.bandProfile.findFirst({
     where: { id, bandId },

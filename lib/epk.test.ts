@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  freeEpk,
   epkPublishBlock,
   isSameSet,
   missingEpkSections,
@@ -89,5 +90,13 @@ describe("isSameSet", () => {
     expect(isSameSet(["a"], ["a", "b"])).toBe(false);
     expect(isSameSet(["a", "a"], ["a", "b"])).toBe(false);
     expect(isSameSet(["a", "c"], ["a", "b"])).toBe(false);
+  });
+});
+
+describe("freeEpk", () => {
+  it("deixa só o primeiro vídeo e tira fotos e depoimentos, sem mexer no original", () => {
+    const epk = { release: "Oi", photos: [1, 2], videos: ["a", "b"], testimonials: ["x"] };
+    expect(freeEpk(epk)).toEqual({ release: "Oi", photos: [], videos: ["a"], testimonials: [] });
+    expect(epk.videos).toHaveLength(2);
   });
 });

@@ -8,7 +8,6 @@ import { Card } from "@/components/ui/Card";
 import { SelectField, TextField } from "@/components/ui/fields";
 import { AddIcon } from "@/components/ui/icons";
 import { cx } from "@/components/ui/styles";
-import { EPK_LIMITS } from "@/lib/epk";
 import { VIDEO_PROVIDER_LABELS, type VideoInfo } from "@/lib/video-link";
 import { useEpkSection } from "./epk-hooks";
 import { ItemActions, SaveRow } from "./EpkParts";
@@ -16,7 +15,7 @@ import { ItemActions, SaveRow } from "./EpkParts";
 const keyOf = (v: VideoInfo) => `${v.provider}:${v.videoId}`;
 
 /** Vídeos do YouTube e do Vimeo: entram pelo link, com título e capa preenchidos sozinhos. */
-export function EpkVideosSection({ videos }: { videos: VideoInfo[] }) {
+export function EpkVideosSection({ videos, max }: { videos: VideoInfo[]; max: number }) {
   const section = useEpkSection<VideoInfo[]>(
     videos.map(({ provider, videoId, videoHash, title, thumbnailUrl, vertical }) => ({
       provider,
@@ -32,7 +31,7 @@ export function EpkVideosSection({ videos }: { videos: VideoInfo[] }) {
   const [lookup, setLookup] = useState<{ loading: boolean; error: string | null }>({ loading: false, error: null });
   const update = (index: number, patch: Partial<VideoInfo>) =>
     setDraft((list) => list.map((v, at) => (at === index ? { ...v, ...patch } : v)));
-  const full = draft.length >= EPK_LIMITS.videos;
+  const full = draft.length >= max;
 
   async function add() {
     const fail = (error: string) => setLookup({ loading: false, error });
@@ -59,7 +58,11 @@ export function EpkVideosSection({ videos }: { videos: VideoInfo[] }) {
   return (
     <Card
       title="Vídeos"
-      description={`Do YouTube ou do Vimeo, até ${EPK_LIMITS.videos}, na horizontal ou na vertical. Comece por um ao vivo.`}
+      description={
+        max === 1
+          ? "Um vídeo do YouTube ou do Vimeo, na horizontal ou na vertical. Prefira um ao vivo."
+          : `Do YouTube ou do Vimeo, até ${max}, na horizontal ou na vertical. Comece por um ao vivo.`
+      }
     >
       <form
         className="flex flex-col gap-5"
@@ -93,7 +96,9 @@ export function EpkVideosSection({ videos }: { videos: VideoInfo[] }) {
           </div>
           {lookup.error ? <Alert>{lookup.error}</Alert> : null}
           {full ? (
-            <p className="text-sm text-fg-muted">Limite de {EPK_LIMITS.videos} vídeos. Remova um para adicionar outro.</p>
+            <p className="text-sm text-fg-muted">
+              {max === 1 ? "Para trocar, remova este vídeo e adicione outro." : `Limite de ${max} vídeos. Remova um para adicionar outro.`}
+            </p>
           ) : null}
         </div>
 

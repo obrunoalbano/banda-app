@@ -19,7 +19,7 @@ import { notFound } from "next/navigation";
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function ContatoDetalhePage({ params }: PageProps) {
-  const { bandId, access } = await requireBandModule("marketing");
+  const { bandId, access, plan } = await requireBandModule("marketing");
   const canEdit = canAccess(access, "marketing", "edit");
   const { id } = await params;
   const lead = await prisma.lead.findFirst({ where: { id, bandId } });
@@ -47,7 +47,7 @@ export default async function ContatoDetalhePage({ params }: PageProps) {
         }
       />
 
-      {canEdit ? (
+      {canEdit && plan.isPro ? (
         <div className="mb-6">
           <AddToFlowButton origin={{ leadId: lead.id }} deal={deal} />
         </div>

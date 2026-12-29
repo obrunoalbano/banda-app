@@ -1,3 +1,4 @@
+import { PlanNotice } from "@/components/plan/PlanNotice";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: "Perfis de acesso" };
 
 /** Perfis de acesso da banda (só administradores): o que cada perfil vê e edita, por módulo. */
 export default async function PerfisPage() {
-  const { bandId } = await requireBandAdmin("/banda");
+  const { bandId, plan } = await requireBandAdmin("/banda");
   const profiles = await prisma.bandProfile.findMany({
     where: { bandId },
     orderBy: { name: "asc" },
@@ -30,14 +31,24 @@ export default async function PerfisPage() {
         title="Perfis de acesso"
         description="Defina o que cada usuário pode ver e editar em cada módulo. Escolha o perfil de cada pessoa em Usuários."
         actions={
-          <ButtonLink href="/banda/perfis/novo" icon={AddIcon}>
-            Novo perfil
-          </ButtonLink>
+          plan.isPro ? (
+            <ButtonLink href="/banda/perfis/novo" icon={AddIcon}>
+              Novo perfil
+            </ButtonLink>
+          ) : null
         }
       />
 
+      {plan.isPro ? null : (
+        <PlanNotice className="mb-6">
+          {profiles.length
+            ? "Criar e alterar perfis faz parte do plano Pro. Quem já tem um perfil continua com o mesmo acesso."
+            : "Os perfis de acesso fazem parte do plano Pro. No Grátis, cada usuário é Administrador ou Visualizador."}
+        </PlanNotice>
+      )}
+
       <div className="flex flex-col gap-8">
-        {profiles.length === 0 ? (
+        {profiles.length === 0 && !plan.isPro ? null : profiles.length === 0 ? (
           <EmptyState
             icon={ShieldIcon}
             title="Nenhum perfil criado"

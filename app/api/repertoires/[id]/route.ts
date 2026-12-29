@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { jsonError, parseBody, withBand } from "@/lib/api";
+import { editableRepertoireIds } from "@/lib/plan-query";
+import { REPERTOIRE_LOCKED_ERROR } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { repertoireUpdateSchema } from "@/lib/validations";
 
@@ -9,10 +11,15 @@ import { repertoireUpdateSchema } from "@/lib/validations";
  * muda: a ordem e as marcações de ensaiada nos ensaios apontam para ele); sem `id` = nova;
  * as que não vieram são removidas (com as marcações delas).
  */
-export const PATCH = withBand<{ id: string }>(async (request, { bandId, params: { id } }) => {
+export const PATCH = withBand<{ id: string }>(async (request, { bandId, plan, params: { id } }) => {
   const parsed = await parseBody(request, repertoireUpdateSchema);
   if (!parsed.ok) return parsed.response;
   const { songs, ...data } = parsed.data;
+  // Repertório de outra banda não está na lista: responde 404 mais abaixo.
+  const editable = await editableRepertoireIds(bandId, plan);
+  if (editable && !editable.has(id) && (await prisma.repertoire.count({ where: { id, bandId } }))) {
+    return jsonError(403, REPERTOIRE_LOCKED_ERROR);
+  }
 
   const updated = await prisma.$transaction(
     async (tx) => {

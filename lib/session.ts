@@ -6,7 +6,10 @@ import { auth } from "@/auth";
 import type { BandRole } from "@/app/generated/prisma/enums";
 import { pickActiveMembership } from "@/lib/members";
 import { canAccess, resolveAccess, type BandModule, type ModuleAccess, type Need } from "@/lib/permissions";
+import { planAccess, resolvePlan, type BandPlan } from "@/lib/plans";
+import { PLAN_SELECT } from "@/lib/plan-query";
 import { prisma } from "@/lib/prisma";
+import { todayDateOnly } from "@/lib/shows";
 
 /** `auth()` deduplicado por request (layout + page não decodificam o JWT duas vezes). */
 export const getSession = cache(auth);
@@ -58,7 +61,11 @@ export type BandMembershipSummary = {
   role: BandRole;
   /** Perfil de acesso (só visualizador). `null` = papel puro (Administrador / Visualizador). */
   profileName: string | null;
+  /** Acesso do papel/perfil JÁ com o plano aplicado (no Grátis, sem Financeiro). */
   access: ModuleAccess;
+  /** Acesso só do papel/perfil: serve para explicar que o bloqueio é do plano, não do perfil. */
+  memberAccess: ModuleAccess;
+  plan: BandPlan;
 };
 
 const PROFILE_LEVELS = {
@@ -74,16 +81,26 @@ export const getMemberships = cache(async (userId: string): Promise<BandMembersh
   const rows = await prisma.bandMember.findMany({
     where: { userId, band: { disabledAt: null } },
     orderBy: [{ joinedAt: "asc" }, { createdAt: "asc" }],
-    select: { bandId: true, role: true, band: { select: { name: true } }, profile: { select: PROFILE_LEVELS } },
+    select: {
+      bandId: true,
+      role: true,
+      band: { select: { name: true, ...PLAN_SELECT } },
+      profile: { select: PROFILE_LEVELS },
+    },
   });
+  const today = todayDateOnly();
   return rows.map((r) => {
     const profile = r.role === "ADMIN" ? null : r.profile;
+    const memberAccess = resolveAccess({ role: r.role, profile });
+    const plan = resolvePlan(r.band, today);
     return {
       bandId: r.bandId,
       bandName: r.band.name,
       role: r.role,
       profileName: profile?.name ?? null,
-      access: resolveAccess({ role: r.role, profile }),
+      access: planAccess(memberAccess, plan),
+      memberAccess,
+      plan,
     };
   });
 });
@@ -95,8 +112,12 @@ export type BandContext = {
   role: BandRole;
   /** Administrador: edita tudo e é o único que gerencia integrantes, perfis e o link de convite. */
   isAdmin: boolean;
-  /** Nível por módulo (perfil de acesso). Use `canAccess(ctx.access, módulo, "edit")` para mostrar ações. */
+  /** Nível por módulo (perfil + plano). Use `canAccess(ctx.access, módulo, "edit")` para mostrar ações. */
   access: ModuleAccess;
+  /** Nível por módulo sem contar o plano (só para telas do plano Pro). */
+  memberAccess: ModuleAccess;
+  /** Plano da banda hoje (lib/plans.ts). */
+  plan: BandPlan;
   /** Nome do perfil de acesso (visualizador com perfil). */
   profileName: string | null;
   session: Session;
@@ -119,6 +140,8 @@ export const getBandContext = cache(async (): Promise<BandContext | { reason: "n
     role: active.role,
     isAdmin: active.role === "ADMIN",
     access: active.access,
+    memberAccess: active.memberAccess,
+    plan: active.plan,
     profileName: active.profileName,
     session: user.session,
   };
@@ -152,7 +175,8 @@ export async function requireBandModule(
   fallback = "/inicio",
 ): Promise<BandContext> {
   const ctx = await requireBandContext();
-  if (!canAccess(ctx.access, module)) redirect("/inicio");
+  // O perfil permite e o plano não (Financeiro no Grátis): a tela de planos explica.
+  if (!canAccess(ctx.access, module)) redirect(canAccess(ctx.memberAccess, module) ? "/banda/plano" : "/inicio");
   if (need === "edit" && !canAccess(ctx.access, module, "edit")) redirect(fallback);
   return ctx;
 }

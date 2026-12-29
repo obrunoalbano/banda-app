@@ -34,4 +34,4 @@ export const POST = withBand(async (request, { bandId }) => {
     return jsonError(409, LIMIT_ERROR);
   }
   return NextResponse.json({ id }, { status: 201 });
-}, "marketing");
+}, "marketing", { pro: "A galeria de fotos do EPK" });

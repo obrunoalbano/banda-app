@@ -380,6 +380,18 @@ export const adminCreateBandSchema = z.object({
 /** Superadmin ativa/desativa banda ou conta de usuário. */
 export const adminUpdateBandSchema = z.object({ disabled: z.boolean() });
 
+/** Superadmin libera o Pro até uma data (`null` = tira) ou dispensa o pedido de assinatura. */
+export const adminBandPlanSchema = z.union([
+  z.object({ proUntil: dateOnly().nullable() }),
+  z.object({ dismissRequest: z.literal(true) }),
+]);
+
+/** Banda pede para assinar o Pro. */
+export const proRequestSchema = z.object({ cycle: z.enum(["MENSAL", "ANUAL"]) });
+
+/** Fim do Pro: repertórios que continuam editáveis no Grátis. */
+export const freePlanSchema = z.object({ repertoireIds: z.array(z.string().trim().min(1).max(40)).max(10) });
+
 /** Superadmin cria outro superadmin. */
 export const adminCreateAdminSchema = z.object({
   name: requiredText("Nome é obrigatório"),

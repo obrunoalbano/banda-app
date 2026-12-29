@@ -42,7 +42,7 @@ export default async function PublicEpkPage({ params }: PageProps) {
   };
   return (
     <>
-      <EpkPage epk={epk} />
+      <EpkPage epk={epk} showBrand={epk.showBrand} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd) }} />
     </>
   );

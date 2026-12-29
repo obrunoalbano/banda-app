@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { jsonError, parseBody, withBand } from "@/lib/api";
 import { canAddToVenues } from "@/lib/deals";
+import { proOnlyMessage } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { venueCreateSchema } from "@/lib/validations";
 
 /** Desfaz a transação quando outra requisição já ligou a negociação a uma casa. */
 class AlreadyLinked extends Error {}
 
-export const POST = withBand(async (request, { bandId }) => {
+export const POST = withBand(async (request, { bandId, plan }) => {
   const parsed = await parseBody(request, venueCreateSchema);
   if (!parsed.ok) return parsed.response;
 
@@ -18,6 +19,7 @@ export const POST = withBand(async (request, { bandId }) => {
     return NextResponse.json(venue, { status: 201 });
   }
 
+  if (!plan.isPro) return jsonError(403, proOnlyMessage("O Fluxo de contatos"));
   // "Adicionar às minhas casas" a partir do Fluxo de contatos: só negociação GANHA e ainda sem casa.
   const deal = await prisma.deal.findFirst({
     where: { id: dealId, bandId },

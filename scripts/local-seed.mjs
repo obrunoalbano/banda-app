@@ -49,6 +49,12 @@ await client.query(
   [BAND, BAND2],
 );
 
+// Planos: a Banda Demo está no teste do Pro (15 dias da criação); a Segunda Banda já ficou no Grátis.
+await client.query(
+  `UPDATE "Band" SET "trialEndsOn" = CURRENT_DATE - 10, "freeAcceptedAt" = now() WHERE id = $1`,
+  [BAND2],
+);
+
 const venues = [
   ["demo-v1", "Bar do Zé", "Zé", "(13) 99999-1111", "ze@bar.test", "Santos", "SP", 150000, "FINALIZADO"],
   ["demo-v2", "Pub Rock", "Rita", "(19) 98888-2222", "", "Campinas", "SP", null, "ENVIADO"],

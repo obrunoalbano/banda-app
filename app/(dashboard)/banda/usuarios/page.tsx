@@ -25,7 +25,7 @@ const STATUS = {
 
 export default async function UsuariosPage() {
   // Lista: quem vê Configurações. Gerenciar (convidar, mudar acesso, remover, link): só administradores.
-  const { bandId, userId, isAdmin: canEdit } = await requireBandModule("configuracoes");
+  const { bandId, userId, isAdmin: canEdit, plan } = await requireBandModule("configuracoes");
   const members = await prisma.bandMember.findMany({
     where: { bandId },
     orderBy: [{ role: "asc" }, { name: "asc" }],
@@ -51,6 +51,8 @@ export default async function UsuariosPage() {
         listBandProfiles(bandId),
       ])
     : [null, []];
+  // No Grátis ninguém recebe um perfil novo: cada seletor oferece só o perfil que já está em uso ali.
+  const profilesFor = (currentId: string | null) => (plan.isPro ? profiles : profiles.filter((p) => p.id === currentId));
   const linkUrl = link?.inviteLinkNonce ? bandLinkUrl(await getPublicBaseUrl(), link.inviteLinkNonce) : null;
 
   return (
@@ -107,7 +109,7 @@ export default async function UsuariosPage() {
                         profileId: m.profileId,
                         pending: !m.userId,
                       }}
-                      profiles={profiles}
+                      profiles={profilesFor(m.profileId)}
                       isSelf={isSelf}
                       blockReason={lastAdminBlock(members, m, {
                         type: "remove",
@@ -129,7 +131,7 @@ export default async function UsuariosPage() {
               url={linkUrl}
               role={link.inviteLinkRole}
               profileId={link.inviteLinkProfileId}
-              profiles={profiles}
+              profiles={profilesFor(link.inviteLinkProfileId)}
             />
           </Card>
         ) : null}
@@ -139,7 +141,7 @@ export default async function UsuariosPage() {
             title="Adicionar usuário"
             description="Informe o email que a pessoa usa (ou vai usar) para entrar no app."
           >
-            <AddMemberForm profiles={profiles} />
+            <AddMemberForm profiles={profilesFor(null)} />
           </Card>
         ) : null}
       </div>

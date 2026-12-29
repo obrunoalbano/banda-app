@@ -20,6 +20,7 @@
     "db:local:seed": "node scripts/local-seed.mjs",
     "dev:local": "node scripts/with-local-db.mjs next dev",
     "admin:create": "node scripts/create-superadmin.mjs",
+    "stripe:setup": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/stripe-setup.mjs",
     "stages:import": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/import-stages.mjs",
     "stages:images": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/migrate-stage-images.mjs"
   },
@@ -38,6 +39,7 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "sharp": "0.34.5",
+    "stripe": "23.4.0",
     "web-push": "^3.6.7",
     "zod": "^4.3.6"
   },

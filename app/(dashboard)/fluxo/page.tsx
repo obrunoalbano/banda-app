@@ -1,6 +1,7 @@
 import type { DealStep } from "@/app/generated/prisma/enums";
 import { DealBoard } from "@/components/deals/DealBoard";
 import type { BoardDeal } from "@/components/deals/DealCard";
+import { ProLocked } from "@/components/plan/ProLocked";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { DealIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -62,7 +63,9 @@ const dealSelect = {
 } as const;
 
 export default async function FluxoPage() {
-  const { bandId, access } = await requireBandModule("marketing");
+  const ctx = await requireBandModule("marketing");
+  if (!ctx.plan.isPro) return <ProLocked feature="fluxo" ctx={ctx} />;
+  const { bandId, access } = ctx;
   const canEdit = canAccess(access, "marketing", "edit");
 
   const [messages, band, counts, ...columns] = await Promise.all([

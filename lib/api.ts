@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import type { BandRole } from "@/app/generated/prisma/enums";
 import { canAccess, MODULE_LABELS, type BandModule, type ModuleAccess, type Need } from "@/lib/permissions";
+import { proOnlyMessage, type BandPlan } from "@/lib/plans";
 import { requireAdminSession, requireBandSession, requireUserSession } from "@/lib/session";
 
 /** Resposta de erro padrão da API: `{ error }` em pt-BR (+ `details` opcional). */
@@ -47,6 +48,8 @@ type BandContext<P> = {
   role: BandRole;
   /** Acesso por módulo (perfil): para regras dentro da rota, ex.: só quem edita o Financeiro muda o cachê. */
   access: ModuleAccess;
+  /** Plano da banda: limites do Grátis (lib/plans.ts). */
+  plan: BandPlan;
   params: P;
 };
 
@@ -65,11 +68,14 @@ function parseRouteAccess(access: Exclude<BandRouteAccess, "admin">): { module: 
  * Envolve um route handler da banda ativa: resolve a sessão (401 se ausente/sem banda) e os `params`.
  * O acesso é OBRIGATÓRIO (perfis de acesso — lib/permissions.ts): `"administrativo"` exige editar o
  * módulo, `"administrativo:view"` basta visualizar, `"admin"` = só administradores (integrantes, perfis).
+ * `options.pro` = recurso que só existe no plano Pro ("O Fluxo de contatos"): no Grátis responde 403.
+ * O módulo Financeiro inteiro já é do Pro, sem precisar da opção.
  * Uso: `export const PATCH = withBand(async (request, { bandId, params }) => { ... }, "administrativo")`.
  */
 export function withBand<P = Record<string, never>>(
   handler: (request: Request, ctx: BandContext<P>) => Promise<Response>,
   access: BandRouteAccess,
+  options?: { pro?: string },
 ) {
   return async (request: Request, context: { params: Promise<P> }) => {
     const session = await requireBandSession();
@@ -80,6 +86,8 @@ export function withBand<P = Record<string, never>>(
       const { module: bandModule, need } = parseRouteAccess(access);
       if (!canAccess(session.access, bandModule, need)) {
         const label = MODULE_LABELS[bandModule];
+        // O perfil permite: quem barrou foi o plano.
+        if (canAccess(session.memberAccess, bandModule, need)) return jsonError(403, proOnlyMessage(`O ${label}`));
         return jsonError(
           403,
           need === "edit"
@@ -88,12 +96,14 @@ export function withBand<P = Record<string, never>>(
         );
       }
     }
+    if (options?.pro && !session.plan.isPro) return jsonError(403, proOnlyMessage(options.pro));
     const params = context?.params ? await context.params : ({} as P);
     return handler(request, {
       bandId: session.bandId,
       userId: session.userId,
       role: session.role,
       access: session.access,
+      plan: session.plan,
       params,
     });
   };

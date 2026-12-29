@@ -1,14 +1,18 @@
 import { financeCsv, parseFinancePeriod, showDueDate, type FinanceCsvRow } from "@/lib/finance";
 import { fetchPeriodMoney, showLabel } from "@/lib/finance-query";
-import { requireBandId } from "@/lib/session";
+import { canAccess } from "@/lib/permissions";
+import { requireBandContext } from "@/lib/session";
 import { todayDateOnly } from "@/lib/shows";
+import { redirect } from "next/navigation";
 
 /**
  * CSV do período (`?ano&mes`, mesmo filtro das telas): cachês dos shows (sem cancelados) + lançamentos.
  * Leitura com sessão da banda — fica fora de /api (que é só escrita) por ser um download de página.
+ * Vale também no plano Grátis: os dados são da banda (por isso `memberAccess`, sem o plano).
  */
 export async function GET(request: Request) {
-  const bandId = await requireBandId("financeiro");
+  const { bandId, memberAccess } = await requireBandContext();
+  if (!canAccess(memberAccess, "financeiro")) redirect("/inicio");
   const params = new URL(request.url).searchParams;
   const period = parseFinancePeriod(
     {

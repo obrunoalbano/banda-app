@@ -4,10 +4,10 @@ import { DropdownMenu, DropdownMenuHeader, DropdownMenuLink, DropdownMenuSeparat
 import { AccountIcon, KeyIcon, SwitchBandIcon, type Icon } from "@/components/ui/icons";
 import { initials } from "@/lib/format";
 
-export type UserMenuLink = { href: string; label: string; icon: Icon };
+type UserMenuLink = { href: string; label: string; icon: Icon };
 
 /** Atalhos da conta por área (app da banda × painel superadmin). */
-export const USER_MENU_LINKS: Record<"band" | "admin", UserMenuLink[]> = {
+const USER_MENU_LINKS: Record<"band" | "admin", UserMenuLink[]> = {
   band: [
     { href: "/conta", label: "Minha conta", icon: AccountIcon },
     { href: "/conta/senha", label: "Alterar senha", icon: KeyIcon },
@@ -23,12 +23,13 @@ export const USER_MENU_LINKS: Record<"band" | "admin", UserMenuLink[]> = {
 export function UserMenu({
   name,
   email,
-  links,
+  area,
   logout,
 }: {
   name: string | null | undefined;
   email: string | null | undefined;
-  links: UserMenuLink[];
+  /** App da banda ou painel superadmin (`USER_MENU_LINKS`). */
+  area: keyof typeof USER_MENU_LINKS;
   logout: React.ReactNode;
 }) {
   const display = name?.trim() || email || "Sua conta";
@@ -51,7 +52,7 @@ export function UserMenu({
         {email && email !== display ? <p className="truncate text-xs text-fg-subtle">{email}</p> : null}
       </DropdownMenuHeader>
       <DropdownMenuSeparator />
-      {links.map((link) => (
+      {USER_MENU_LINKS[area].map((link) => (
         <DropdownMenuLink key={link.href} href={link.href} icon={link.icon}>
           {link.label}
         </DropdownMenuLink>

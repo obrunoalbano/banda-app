@@ -21,6 +21,7 @@ import {
   type OutreachTone,
 } from "@/lib/outreach";
 import type { OutreachItem } from "@/lib/outreach-query";
+import { FREE_LIMITS } from "@/lib/plans";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -30,11 +31,14 @@ export function OutreachForm({
   message,
   band,
   aiEnabled,
+  aiUsedThisWeek,
 }: {
   /** Vazio = nova abordagem. */
   message?: OutreachItem;
   band: { banda: string; epk: string | null };
   aiEnabled: boolean;
+  /** Gerações da semana no plano Grátis (`null` = Pro, sem mostrar cota). */
+  aiUsedThisWeek: number | null;
 }) {
   const router = useRouter();
   const { submit, loading, error } = useJsonSubmit();
@@ -45,6 +49,7 @@ export function OutreachForm({
   /** Texto trocado pela IA ou pelo modelo, para voltar atrás. */
   const [previous, setPrevious] = useState<string | null>(null);
   const [brief, setBrief] = useState("");
+  const [aiUsed, setAiUsed] = useState(aiUsedThisWeek);
   const [tone, setTone] = useState<OutreachTone>("cordial");
 
   function replaceBody(next: string) {
@@ -60,6 +65,7 @@ export function OutreachForm({
       "Não foi possível gerar a mensagem.",
     );
     if (!data) return;
+    setAiUsed((n) => (n === null ? null : n + 1));
     replaceBody(data.body);
     if (!name.trim()) setName(data.name);
   }
@@ -93,6 +99,7 @@ export function OutreachForm({
     router.refresh();
   }
 
+  const aiLeft = aiUsed === null ? null : Math.max(0, FREE_LIMITS.aiPerWeek - aiUsed);
   const preview = fillOutreach(body, { ...band, casa: "Bar do Porto", cidade: "Santos" });
   const missingEpk = !band.epk && pendingFields(body).includes("epk");
 
@@ -130,9 +137,16 @@ export function OutreachForm({
               ))}
             </SelectField>
             <div>
-              <Button variant="secondary" icon={AiIcon} loading={ai.loading} onClick={() => void generate()}>
+              <Button variant="secondary" icon={AiIcon} loading={ai.loading} disabled={aiLeft === 0} onClick={() => void generate()}>
                 {ai.loading ? "Gerando…" : body.trim() ? "Gerar outra mensagem" : "Gerar mensagem"}
               </Button>
+              {aiLeft !== null ? (
+                <p className="mt-2 text-sm text-fg-muted">
+                  {aiLeft === 0
+                    ? `As ${FREE_LIMITS.aiPerWeek} gerações desta semana já foram usadas. Na segunda-feira dá para gerar mais.`
+                    : `${aiLeft === 1 ? "Resta 1 geração" : `Restam ${aiLeft} gerações`} nesta semana no plano Grátis.`}
+                </p>
+              ) : null}
             </div>
           </div>
         </Card>

@@ -1,6 +1,7 @@
 import { ExploreFilterForm } from "@/components/explore/ExploreFilterForm";
 import { StageCard } from "@/components/explore/StageCard";
 import { Alert } from "@/components/ui/Alert";
+import { ProLocked } from "@/components/plan/ProLocked";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ExploreIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -28,7 +29,9 @@ type PageProps = {
 };
 
 export default async function ExplorarPage({ searchParams }: PageProps) {
-  const { bandId, access } = await requireBandModule("marketing");
+  const ctx = await requireBandModule("marketing");
+  if (!ctx.plan.isPro) return <ProLocked feature="explorar" ctx={ctx} />;
+  const { bandId, access } = ctx;
   const canEdit = canAccess(access, "marketing", "edit");
   const sp = await searchParams;
   const filters = parseExploreFilters(sp);

@@ -84,5 +84,7 @@ export {
   CheckCheck as MarkAllReadIcon,
   MailOpen as MarkReadIcon,
   Mail as MarkUnreadIcon,
+  Lock as LockIcon,
+  Minus as NotIncludedIcon,
 } from "lucide-react";
 export type { LucideIcon as Icon } from "lucide-react";

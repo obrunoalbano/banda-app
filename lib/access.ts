@@ -30,6 +30,8 @@ const PUBLIC_API = new Set([
   "/api/password/reset",
   // Cron da Vercel (lembretes diários): protegido por CRON_SECRET na própria rota.
   "/api/cron/notificacoes",
+  // Avisos de pagamento do Stripe: protegido pela assinatura do corpo na própria rota.
+  "/api/stripe/webhook",
 ]);
 
 /** Páginas públicas do app (sem sessão). */

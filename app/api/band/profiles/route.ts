@@ -15,4 +15,4 @@ export const POST = withBand(async (request, { bandId }) => {
     if (isUniqueViolation(error)) return jsonError(409, PROFILE_NAME_TAKEN);
     throw error;
   }
-}, "admin");
+}, "admin", { pro: "Criar e alterar perfis de acesso" });

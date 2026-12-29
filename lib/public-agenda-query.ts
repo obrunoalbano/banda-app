@@ -1,3 +1,5 @@
+import { PLAN_SELECT } from "@/lib/plan-query";
+import { resolvePlan } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import {
   PUBLIC_SHOWS_DEFAULT_LIMIT,
@@ -11,6 +13,8 @@ import { cache } from "react";
 export type PublicAgenda = {
   band: { name: string; slug: string };
   shows: PublicShow[];
+  /** Marca do app na página e no widget (plano Grátis). Não sai na API pública. */
+  showBrand: boolean;
 };
 
 /**
@@ -25,7 +29,7 @@ export const getPublicAgenda = cache(async function getPublicAgenda(
 ): Promise<PublicAgenda | null> {
   const band = await prisma.band.findUnique({
     where: { slug },
-    select: { id: true, name: true, slug: true, publicAgendaEnabled: true },
+    select: { id: true, name: true, slug: true, publicAgendaEnabled: true, ...PLAN_SELECT },
   });
   if (!band?.publicAgendaEnabled) return null;
 
@@ -36,5 +40,9 @@ export const getPublicAgenda = cache(async function getPublicAgenda(
     take: limit,
   });
 
-  return { band: { name: band.name, slug: band.slug }, shows: shows.map(toPublicShow) };
+  return {
+    band: { name: band.name, slug: band.slug },
+    shows: shows.map(toPublicShow),
+    showBrand: !resolvePlan(band, todayDateOnly()).isPro,
+  };
 });

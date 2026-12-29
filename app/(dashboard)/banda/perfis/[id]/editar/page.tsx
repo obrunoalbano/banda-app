@@ -1,10 +1,11 @@
+import { PlanNotice } from "@/components/plan/PlanNotice";
 import { ProfileForm } from "@/components/ProfileForm";
 import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
 import { DangerZone } from "@/components/ui/DangerZone";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass } from "@/components/ui/styles";
 import { PROFILE_LEVEL_SELECT } from "@/lib/band-profiles";
-import { profileDeleteBlock } from "@/lib/permissions";
+import { profileDeleteBlock, profileSummary } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { requireBandAdmin } from "@/lib/session";
 import type { Metadata } from "next";
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Alterar perfil" };
 type PageProps = { params: Promise<{ id: string }> };
 
 export default async function EditarPerfilPage({ params }: PageProps) {
-  const { bandId } = await requireBandAdmin("/banda");
+  const { bandId, plan } = await requireBandAdmin("/banda");
   const { id } = await params;
   const profile = await prisma.bandProfile.findFirst({
     where: { id, bandId },
@@ -42,7 +43,13 @@ export default async function EditarPerfilPage({ params }: PageProps) {
             : "Nenhum usuário usa este perfil ainda."
         }
       />
-      <ProfileForm mode="edit" profile={data} />
+      {plan.isPro ? (
+        <ProfileForm mode="edit" profile={data} />
+      ) : (
+        <PlanNotice>
+          {profileSummary(data)}. No plano Grátis, o perfil continua valendo, mas não pode ser alterado.
+        </PlanNotice>
+      )}
       <DangerZone
         title="Remover perfil"
         description="Usuários com este perfil precisam trocar de acesso antes. Esta ação não pode ser desfeita."

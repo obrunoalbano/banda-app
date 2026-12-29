@@ -3,6 +3,7 @@ import { LogoutButton } from "@/components/LogoutButton";
 import { BAND_ROLE_SHORT } from "@/lib/band-roles";
 import { getNotificationSummary } from "@/lib/notification-query";
 import { canAccess } from "@/lib/permissions";
+import { planLabel } from "@/lib/plans";
 import { pendingRehearsalCount } from "@/lib/rehearsal-query";
 import { todayDateOnly } from "@/lib/shows";
 import { getBandContext, getMemberships, getSession } from "@/lib/session";
@@ -39,9 +40,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
       ? null
       : {
           name: ctx.bandName,
-          roleLabel: ctx.profileName ?? BAND_ROLE_SHORT[ctx.role],
+          roleLabel: `${ctx.profileName ?? BAND_ROLE_SHORT[ctx.role]} · ${planLabel(ctx.plan)}`,
           isAdmin: ctx.isAdmin,
-          access: ctx.access,
+          access: ctx.memberAccess,
+          isFree: !ctx.plan.isPro,
           badges: pendingRehearsals ? { "/ensaios": pendingRehearsals } : undefined,
         };
 

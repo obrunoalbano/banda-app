@@ -52,6 +52,8 @@ O comando mostra o banco de destino, recusa banco remoto sem `--confirm-remote`,
 
 `/admin` → `/admin/palcos` e `/admin/usuarios` → `/admin/usuarios/bandas` (redirects HTTP no `next.config.ts`). Shell: `DashboardShell variant="admin"` (menu próprio + faixa "Painel administrativo"). Páginas `noindex`.
 
+**Plano da banda:** a lista de bandas mostra o plano e os pedidos ("Pediram o Pro"); no detalhe, a equipe vê a assinatura do Stripe (com link), libera o Pro até uma data, tira a liberação ou dispensa o pedido (`PATCH /api/admin/bands/[id]/plan`) — `docs/planos.md` §5.
+
 ## 5. Palcos (base curada) — `Stage`
 - Global (não pertence a banda). Campos: nome, tipo (`StageType`), cidade/UF, estilos (`genres[]`), Instagram (normalizado `@handle`), site, telefone/email **comerciais**, capacidade, programação/observações, **fonte da informação** (interna), situação (`DRAFT` → `PUBLISHED` → `ARCHIVED`), `verifiedAt/By`, `createdBy`.
 - **LGPD:** só canais institucionais. Nome/telefone pessoal de responsável **não** entram (ficam na `Venue` privada de cada banda).
@@ -142,6 +144,8 @@ Minha banda → **Perfis de acesso** (`/banda/perfis`, só administrador): perfi
 - **Email não enviado:** a tela do convite mostra o motivo (ex.: `Resend 403: …`, `EMAIL_FROM` ausente) para diagnóstico — `sendEmailResult` em `lib/email.ts`. Links dos emails usam `NEXT_PUBLIC_APP_URL` ou, na Vercel, `VERCEL_PROJECT_PRODUCTION_URL`.
 - **Painel:** desativar uma **banda** corta o acesso de todos a ela; desativar uma **conta** corta o acesso da pessoa a todas as bandas.
 - **Legado:** `Band.email`, `passwordHash`, `mustChangePassword`, `passwordReset*` ficaram no schema (anuláveis) só para a migração ser aditiva; nada lê esses campos. Remover numa migration futura (contração).
+
+**Plano Grátis:** criar, alterar e atribuir perfis faz parte do Pro. Quem já tem um perfil continua com ele (tirar daria mais acesso) — `docs/planos.md` §3.
 
 ### 8.2 Formação da banda (Integrantes) — `LineupMember`
 

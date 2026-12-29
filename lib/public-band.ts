@@ -1,4 +1,7 @@
+import { PLAN_SELECT } from "@/lib/plan-query";
+import { resolvePlan } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
+import { todayDateOnly } from "@/lib/shows";
 import { cache } from "react";
 
 export type PublicBand = {
@@ -6,6 +9,8 @@ export type PublicBand = {
   slug: string;
   publicAgendaEnabled: boolean;
   leadFormEnabled: boolean;
+  /** Marca do app nas páginas públicas (plano Grátis). */
+  showBrand: boolean;
 };
 
 /**
@@ -13,8 +18,17 @@ export type PublicBand = {
  * Deduplicado por request (página + generateMetadata).
  */
 export const getPublicBand = cache(async function getPublicBand(slug: string): Promise<PublicBand | null> {
-  return prisma.band.findUnique({
+  const band = await prisma.band.findUnique({
     where: { slug: slug.toLowerCase() },
-    select: { name: true, slug: true, publicAgendaEnabled: true, leadFormEnabled: true },
+    select: { name: true, slug: true, publicAgendaEnabled: true, leadFormEnabled: true, ...PLAN_SELECT },
   });
+  if (!band) return null;
+  const { name, publicAgendaEnabled, leadFormEnabled } = band;
+  return {
+    name,
+    slug: band.slug,
+    publicAgendaEnabled,
+    leadFormEnabled,
+    showBrand: !resolvePlan(band, todayDateOnly()).isPro,
+  };
 });
