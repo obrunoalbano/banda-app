@@ -56,3 +56,14 @@ export async function forgetPushSubscriptionHere(userId: string | null | undefin
   if (userId) await prisma.pushSubscription.deleteMany({ where: { id, userId } }).catch(() => undefined);
   store.delete(PUSH_COOKIE);
 }
+
+/**
+ * Senha trocada: os aparelhos que perderam a sessão param de receber os avisos da conta.
+ * `keepHere` mantém o deste navegador (a própria pessoa trocou a senha e continua conectada nele).
+ */
+export async function removePushSubscriptions(userId: string, { keepHere = false } = {}): Promise<void> {
+  const here = keepHere ? (await cookies()).get(PUSH_COOKIE)?.value : undefined;
+  await prisma.pushSubscription
+    .deleteMany({ where: { userId, ...(here && { id: { not: here } }) } })
+    .catch(() => undefined);
+}

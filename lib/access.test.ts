@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decideAccess, type SessionClaims } from "./access";
+import { decideAccess, sessionStillValid, type SessionClaims } from "./access";
 
 const band: SessionClaims = { role: "user", mustChangePassword: false };
 const bandTemp: SessionClaims = { role: "user", mustChangePassword: true };
@@ -57,10 +57,10 @@ describe("painel superadmin", () => {
     expect(decide("/admin/palcos", band)).toEqual({ type: "redirect", to: "/inicio" });
     expect(decide("/api/admin/stages", band)).toMatchObject({ type: "json", status: 403 });
   });
-  it("superadmin acessa; login redireciona para o painel", () => {
+  it("superadmin acessa; o login fica aberto (a página confere a sessão no banco)", () => {
     expect(decide("/admin/palcos", admin)).toEqual({ type: "allow" });
     expect(decide("/api/admin/bands", admin)).toEqual({ type: "allow" });
-    expect(decide("/admin/login", admin)).toEqual({ type: "redirect", to: "/admin" });
+    expect(decide("/admin/login", admin)).toEqual({ type: "allow" });
   });
   it("senha provisória do admin", () => {
     expect(decide("/admin/palcos", adminTemp)).toEqual({ type: "redirect", to: "/admin/senha" });
@@ -70,5 +70,25 @@ describe("painel superadmin", () => {
   });
   it("caminho parecido não vaza para o painel", () => {
     expect(decide("/administrativo", band)).toEqual({ type: "allow" });
+  });
+});
+
+describe("sessionStillValid", () => {
+  const account = { disabledAt: null, sessionStamp: "nova" };
+  it("vale com a mesma marca do login", () => {
+    expect(sessionStillValid(account, "nova")).toBe(true);
+  });
+  it("senha trocada encerra a sessão antiga, com ou sem marca", () => {
+    expect(sessionStillValid(account, "antiga")).toBe(false);
+    expect(sessionStillValid(account, null)).toBe(false);
+    expect(sessionStillValid(account, undefined)).toBe(false);
+  });
+  it("conta que nunca trocou a senha continua conectada", () => {
+    expect(sessionStillValid({ disabledAt: null, sessionStamp: null }, undefined)).toBe(true);
+    expect(sessionStillValid({ disabledAt: null, sessionStamp: null }, "inventada")).toBe(false);
+  });
+  it("conta desativada ou apagada não vale", () => {
+    expect(sessionStillValid({ ...account, disabledAt: new Date() }, "nova")).toBe(false);
+    expect(sessionStillValid(null, "nova")).toBe(false);
   });
 });

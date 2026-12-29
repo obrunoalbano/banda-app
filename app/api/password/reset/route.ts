@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { jsonError, parseBody } from "@/lib/api";
 import { hashPasswordResetToken } from "@/lib/password-reset";
-import { hashPassword } from "@/lib/passwords";
+import { passwordChange } from "@/lib/passwords";
+import { removePushSubscriptions } from "@/lib/notification-query";
 import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS, rateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/request";
@@ -19,20 +20,23 @@ export async function POST(request: Request) {
   const parsed = await parseBody(request, resetPasswordSchema);
   if (!parsed.ok) return parsed.response;
 
+  const tokenHash = hashPasswordResetToken(parsed.data.token);
+  const owner = await prisma.user.findFirst({ where: { passwordResetTokenHash: tokenHash }, select: { id: true } });
   // Uma query só: confere token, validade e conta ativa, troca a senha e consome o token.
   const { count } = await prisma.user.updateMany({
     where: {
-      passwordResetTokenHash: hashPasswordResetToken(parsed.data.token),
+      passwordResetTokenHash: tokenHash,
       passwordResetExpiresAt: { gt: new Date() },
       disabledAt: null,
     },
     data: {
-      passwordHash: await hashPassword(parsed.data.newPassword),
+      ...(await passwordChange(parsed.data.newPassword)),
       mustChangePassword: false,
       passwordResetTokenHash: null,
       passwordResetExpiresAt: null,
     },
   });
   if (count === 0) return jsonError(400, "Este link é inválido ou expirou. Peça um novo.");
+  if (owner) await removePushSubscriptions(owner.id);
   return NextResponse.json({ ok: true });
 }

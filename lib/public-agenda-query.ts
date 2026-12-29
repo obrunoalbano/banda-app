@@ -20,7 +20,7 @@ export type PublicAgenda = {
 /**
  * Agenda pública da banda: só se o opt-in estiver ligado; só shows marcados como públicos,
  * de hoje em diante (fuso de São Paulo), em ordem cronológica.
- * `null` = banda inexistente OU agenda desligada (mesma resposta, não revela existência).
+ * `null` = banda inexistente, desativada OU agenda desligada (mesma resposta, não revela existência).
  * `cache` deduplica a chamada entre generateMetadata e a página no mesmo request.
  */
 export const getPublicAgenda = cache(async function getPublicAgenda(
@@ -28,7 +28,7 @@ export const getPublicAgenda = cache(async function getPublicAgenda(
   limit: number = PUBLIC_SHOWS_DEFAULT_LIMIT,
 ): Promise<PublicAgenda | null> {
   const band = await prisma.band.findUnique({
-    where: { slug },
+    where: { slug, disabledAt: null },
     select: { id: true, name: true, slug: true, publicAgendaEnabled: true, ...PLAN_SELECT },
   });
   if (!band?.publicAgendaEnabled) return null;

@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { linkClass } from "@/components/ui/styles";
 import { findPendingInvite } from "@/lib/band-access";
 import { prisma } from "@/lib/prisma";
-import { getSession } from "@/lib/session";
+import { requireUserSession } from "@/lib/session";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -39,8 +39,7 @@ export default async function ConvitePage({ params }: PageProps) {
   }
 
   const bandName = invite.band.name;
-  const session = await getSession();
-  const loggedEmail = session?.user?.role === "user" ? session.user.email : null;
+  const loggedEmail = (await requireUserSession())?.session.user.email ?? null;
   const self = `/convite/${encodeURIComponent(token)}`;
 
   if (loggedEmail && loggedEmail === invite.email) {

@@ -52,6 +52,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           email: user.email,
           role: "user",
           mustChangePassword: user.mustChangePassword,
+          sessionStamp: user.sessionStamp,
         };
       },
     }),
@@ -79,24 +80,35 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           email: admin.email,
           role: "superadmin",
           mustChangePassword: admin.mustChangePassword,
+          sessionStamp: admin.sessionStamp,
         };
       },
     }),
   ],
   callbacks: {
-    jwt({ token, user, trigger, session }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.sub = user.id!;
         token.name = user.name;
         token.email = user.email;
         token.role = user.role ?? "user";
         token.mustChangePassword = user.mustChangePassword ?? false;
+        token.sessionStamp = user.sessionStamp ?? null;
       }
       // `unstable_update({ user: {...} })`: dados da conta editados e troca de senha.
       if (trigger === "update" && session?.user) {
         if (typeof session.user.name === "string") token.name = session.user.name;
         if (typeof session.user.email === "string") token.email = session.user.email;
-        if (session.user.mustChangePassword === false) token.mustChangePassword = false;
+        // O navegador também consegue pedir um "update". Por isso a marca só entra pelo valor enviado
+        // (só o servidor conhece a nova; errada = sem acesso) e a senha provisória é lida do banco.
+        if (typeof session.user.sessionStamp === "string") token.sessionStamp = session.user.sessionStamp;
+        const where = { id: token.sub };
+        const select = { mustChangePassword: true };
+        const account =
+          token.role === "superadmin"
+            ? await prisma.adminUser.findUnique({ where, select })
+            : await prisma.user.findUnique({ where, select });
+        if (account) token.mustChangePassword = account.mustChangePassword;
       }
       return token;
     },
@@ -108,6 +120,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         // Tokens antigos ("band" = conta de banda, antes de multi-bandas) são de usuário do app.
         session.user.role = token.role === "superadmin" ? "superadmin" : "user";
         session.user.mustChangePassword = token.mustChangePassword ?? false;
+        session.user.sessionStamp = token.sessionStamp ?? null;
       }
       return session;
     },

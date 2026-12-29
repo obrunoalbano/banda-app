@@ -23,7 +23,7 @@ Como a banda conecta o app ao mundo externo. Leia antes de mexer em `app/b/`, `a
 | **API pública v1** | `GET /api/public/v1/bands/<slug>/shows` | Sites com desenvolvedor. JSON, sem token, CORS `*`. |
 
 ### 1.2 O que aparece
-- Só se `Band.publicAgendaEnabled = true` (senão: página/widget/API respondem como inexistente — **mesmo 404**, não revela se a banda existe).
+- Só se `Band.publicAgendaEnabled = true` e a banda não estiver desativada pelo painel (senão: página/widget/API respondem como inexistente — **mesmo 404**, não revela se a banda existe).
 - Só shows com `Show.isPublic = true`, de **hoje em diante** (fuso `America/Sao_Paulo`, `todayDateOnly`), em ordem cronológica.
 - **Visibilidade padrão** (`resolveShowVisibility` em `lib/shows.ts`): show em casa → público; evento particular → oculto. Virar evento particular sem informar `isPublic` → oculta (privacidade). A banda muda por show no formulário ("Mostrar na agenda pública").
 - **Cancelado** (`Show.cancelledAt`) continua listado com status `cancelled` ("Cancelado" na UI) — avisar o público é melhor que sumir.
@@ -127,7 +127,7 @@ Três formas, da mais simples à mais técnica — todas caem em **Contatos**:
 A tela também mostra o **status** (último contato recebido, total em 30 dias) e o botão **"Enviar lead de teste"** (`POST /api/band/lead-form/test`, cria um lead com origem `teste`).
 
 ### 2.2 Formulário público — regras
-- **Opt-in:** `Band.leadFormEnabled` (`PATCH /api/band/lead-form`). Desligado = página/widget mostram indisponível e o POST responde 404.
+- **Opt-in:** `Band.leadFormEnabled` (`PATCH /api/band/lead-form`). Desligado (ou banda desativada pelo painel) = página/widget mostram indisponível e o POST responde 404.
 - **Origem obrigatória** (`classifyOrigin` em `lib/public-lead.ts`): o envio só é aceito se o header `Origin` for
   - o **próprio app** (página e widget — o widget roda em iframe do app, então a origem é sempre o app), ou
   - um domínio em `Band.leadAllowedOrigins` (até 10, normalizados por `normalizeOrigin` em `lib/origins.ts`; CORS liberado só para eles).
