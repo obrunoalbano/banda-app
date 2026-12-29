@@ -10,13 +10,13 @@ import { Pagination, pageArgs, parsePage } from "@/components/ui/Pagination";
 import { containerClass, inputSmClass, linkClass } from "@/components/ui/styles";
 import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { StageThumb } from "@/components/admin/StageThumb";
+import { reverifyWhere } from "@/lib/admin-overview-query";
 import { BRAZIL_UFS } from "@/lib/brazil-states";
 import { formatDateOnly } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { requireAdminId } from "@/lib/session";
 import {
   needsReverification,
-  reverifyCutoff,
   STAGE_STATUS_LABELS,
   STAGE_STATUS_OPTIONS,
   STAGE_STATUS_TONES,
@@ -50,7 +50,6 @@ export default async function AdminPalcosPage({ searchParams }: PageProps) {
       ],
     }),
   };
-  const reverifyBefore = reverifyCutoff();
 
   const [total, filtered, stages, byStatus, toReverify] = await Promise.all([
     prisma.stage.count(),
@@ -72,9 +71,7 @@ export default async function AdminPalcosPage({ searchParams }: PageProps) {
       ...pageArgs(page),
     }),
     prisma.stage.groupBy({ by: ["status"], _count: true }),
-    prisma.stage.count({
-      where: { status: "PUBLISHED", OR: [{ verifiedAt: null }, { verifiedAt: { lt: reverifyBefore } }] },
-    }),
+    prisma.stage.count({ where: reverifyWhere() }),
   ]);
   const count = (s: StageStatus) => byStatus.find((b) => b.status === s)?._count ?? 0;
   const filterParams: Record<string, string> = { ...(q && { q }), ...(status && { status }), ...(uf && { uf }) };

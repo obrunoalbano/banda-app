@@ -89,7 +89,7 @@ app/
     public/v1/bands/[slug]/leads  PÚBLICO — envio do formulário (origem do app ou domínio cadastrado, anti-spam)
   b/[slug]/                PÚBLICO — página da agenda da banda (opt-in); contato/ = formulário público; epk/ = EPK (opt-in próprio)
   embed/[slug]/shows|contato/  PÚBLICO — widgets (agenda e formulário) para iframe em sites externos
-  admin/                   PAINEL SUPERADMIN (docs/admin.md): login/ + (painel)/ palcos, usuarios/bandas|contas|administradores, senha
+  admin/                   PAINEL SUPERADMIN (docs/admin.md): login/ + (painel)/ visão geral (`/admin`), palcos, usuarios/bandas|contas|administradores, senha
   design-system/           galeria viva do design system (só em dev: /design-system)
   manifest.ts, apple-icon.png, offline/  app instalável (PWA) — docs/mobile.md
   not-found.tsx            404 global
@@ -118,6 +118,7 @@ lib/
   passwords.ts             senha provisória + hash · change-password.ts: troca da própria senha
   password-reset.ts        "esqueci minha senha": token (só hash), validade, URL segura, texto do email · email.ts: envio (Resend)
   stages.ts                labels/tons de Stage, reverificação
+  admin-overview.ts        Visão geral do painel: bandas que precisam de atenção, números dos planos (com teste) · admin-overview-query.ts: consultas
   explore.ts               Explorar Palcos: filtros, where (sempre PUBLISHED), ordem
   deals.ts                 Fluxo de contatos: etapas/labels/tons, origem, canAddToVenues, pré-preenchimento da casa
   validations.ts           schemas Zod que validam E normalizam

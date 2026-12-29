@@ -43,6 +43,7 @@ O comando mostra o banco de destino, recusa banco remoto sem `--confirm-remote`,
 | Rota | O quê |
 | --- | --- |
 | `/admin/login` | Login da equipe (Server Action: erro volta para a mesma tela; destino decidido na action) |
+| `/admin` | **Visão geral** (primeira tela): o que precisa de atenção hoje, números dos planos, últimas bandas e plataforma — §4.1 |
 | `/admin/palcos` | Lista com resumo (publicados, rascunhos, arquivados, **para reverificar**), filtros (nome/cidade, situação, UF), paginação |
 | `/admin/palcos/novo` · `/admin/palcos/[id]` | Cadastro/edição + curadoria: **Publicar**, **Marcar como verificado**, **Arquivar**, **Voltar para rascunho**, **Excluir** (só rascunho) |
 | `/admin/usuarios/bandas` | Bandas: busca (nome ou email de usuário), situação, administradores, nº de usuários |
@@ -51,9 +52,25 @@ O comando mostra o banco de destino, recusa banco remoto sem `--confirm-remote`,
 | `/admin/usuarios/administradores` (+`/novo`) | Equipe; desativar/reativar (ninguém desativa a si mesmo) |
 | `/admin/senha` | Troca da própria senha |
 
-`/admin` → `/admin/palcos` e `/admin/usuarios` → `/admin/usuarios/bandas` (redirects HTTP no `next.config.ts`). Shell: `DashboardShell variant="admin"` (menu próprio + faixa "Painel administrativo"). Páginas `noindex`.
+`/admin/usuarios` → `/admin/usuarios/bandas` (redirect HTTP no `next.config.ts`). Shell: `DashboardShell variant="admin"` (menu próprio + faixa "Painel administrativo"). Páginas `noindex`.
 
 **Plano da banda:** a lista de bandas mostra o plano e os pedidos ("Pediram o Pro"); no detalhe, a equipe vê a assinatura do Stripe (com link), libera o Pro até uma data, tira a liberação ou dispensa o pedido (`PATCH /api/admin/bands/[id]/plan`) — `docs/planos.md` §5.
+
+### 4.1 Visão geral
+Regras em `lib/admin-overview.ts` (puras, com teste); consultas em `lib/admin-overview-query.ts`. Só bandas ativas.
+
+**Precisa de atenção** — no máximo uma linha por banda, a primeira situação que valer nesta ordem. A linha some sozinha quando a situação muda.
+
+| Filtro | Quando aparece |
+| --- | --- |
+| Pagamento | Assinatura `past_due`/`unpaid` no Stripe. O vencimento é o fim da tolerância menos `PAYMENT_GRACE_DAYS` |
+| Pedidos | `proRequestedAt` preenchido (só acontece sem o Stripe configurado) |
+| Fim do Pro | Teste ou Pro que não renova: dos últimos 5 dias (`ENDING_SOON_DAYS`) até 7 dias depois do fim, se a banda ainda não escolheu entre Grátis e Pro |
+| Parou no pagamento | Abriu o pagamento do Stripe e não terminou: depois de 1 hora e por 7 dias. Tem prioridade sobre "Fim do Pro" |
+
+- O total aparece no menu (`badges` do `DashboardShell`), em todas as telas do painel.
+- **Receita por mês** é estimativa: assinaturas que renovam ou em tolerância, com a anual ÷ 12, sem as taxas. Pro liberado pela equipe não entra na conta (aparece à parte em Assinantes).
+- **Já usa / Sem uso:** se a banda criou algo (casa, show, ensaio, repertório, lançamento, negociação, abordagem, integrante ou EPK). Só sim ou não: o painel não mostra o conteúdo.
 
 ## 5. Palcos (base curada) — `Stage`
 - Global (não pertence a banda). Campos: nome, tipo (`StageType`), cidade/UF, estilos (`genres[]`), Instagram (normalizado `@handle`), site, telefone/email **comerciais**, capacidade, programação/observações, **fonte da informação** (interna), situação (`DRAFT` → `PUBLISHED` → `ARCHIVED`), `verifiedAt/By`, `createdBy`.
