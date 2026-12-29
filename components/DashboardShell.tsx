@@ -2,7 +2,7 @@
 
 import { InstallAppButton } from "@/components/InstallAppButton";
 import { NotificationBell, type BellNotification } from "@/components/NotificationBell";
-import { USER_MENU_LINKS, UserMenu } from "@/components/UserMenu";
+import { UserMenu } from "@/components/UserMenu";
 import { Brand } from "@/components/ui/Brand";
 import {
   BandIcon,
@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/icons";
 import { cx, iconButtonClass } from "@/components/ui/styles";
 import { canAccess, moduleForPath, type ModuleAccess } from "@/lib/permissions";
+import { isProPath } from "@/lib/plans";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -112,6 +113,7 @@ const NAV_GROUPS: NavGroup[] = [
           { href: "/banda", label: "Dados da banda", exact: true },
           { href: "/banda/usuarios", label: "Usuários" },
           { href: "/banda/perfis", label: "Perfis de acesso", adminOnly: true },
+          { href: "/banda/plano", label: "Plano" },
         ],
       },
     ],
@@ -197,6 +199,15 @@ function AdminBadge() {
   );
 }
 
+/** Item que só existe no plano Pro, visto por uma banda no Grátis (abre a tela que explica o recurso). */
+function ProBadge() {
+  return (
+    <span className="ml-auto shrink-0 rounded-full border border-line-strong px-1.5 text-[0.65rem] font-medium leading-4 text-fg-muted">
+      <span className="sr-only">Plano </span>Pro
+    </span>
+  );
+}
+
 /** Selo "Em breve" do menu. */
 function SoonBadge() {
   return (
@@ -244,8 +255,13 @@ export type ShellBand = {
   roleLabel: string;
   /** Administrador da banda (itens `adminOnly`, ex.: Perfis de acesso). */
   isAdmin: boolean;
-  /** Acesso por módulo: o menu e as abas mostram só os módulos que a pessoa pode ver. */
+  /**
+   * Acesso do papel/perfil, SEM o plano (`memberAccess`): o menu e as abas mostram só os módulos que a
+   * pessoa pode ver; o que é do Pro continua no menu do Grátis, com o selo "Pro".
+   */
   access: ModuleAccess;
+  /** Banda no plano Grátis: selo "Pro" nos itens de `isProPath`. */
+  isFree: boolean;
   /** Selos numéricos por item do menu (href → quantidade), ex.: ensaios sem resposta. */
   badges?: Record<string, number>;
 } | null;
@@ -341,6 +357,7 @@ export function DashboardShell({
   // Abas inferiores no celular: app da banda com banda ativa (o painel /admin tem poucos itens).
   const showTabs = isBandApp && !!band;
   const navGroups = isBandApp ? (band ? visibleBandGroups(NAV_GROUPS, band) : []) : config.groups;
+  const isFree = isBandApp && !!band?.isFree;
   const tabs = band ? MOBILE_TABS.filter((tab) => pathVisible(tab.href, band.access)) : [];
 
   return (
@@ -485,6 +502,7 @@ export function DashboardShell({
                             <span className="sr-only"> para responder</span>
                           </span>
                         ) : null}
+                        {expanded && isFree && isProPath(item.href) ? <ProBadge /> : null}
                       </Link>
                       {hasChildren && expanded ? (
                         <ul className="mb-1 ml-[1.375rem] mt-0.5 flex flex-col gap-0.5 border-l border-line pl-3">
@@ -503,7 +521,8 @@ export function DashboardShell({
                                       : "text-fg-muted hover:bg-surface-sunken hover:text-fg",
                                   )}
                                 >
-                                  {child.label}
+                                  <span className="truncate">{child.label}</span>
+                                  {isFree && isProPath(child.href) ? <ProBadge /> : null}
                                 </Link>
                               </li>
                             );
@@ -543,7 +562,7 @@ export function DashboardShell({
           {config.adminBadge ? <AdminBadge /> : null}
           <div className="ml-auto flex items-center gap-1">
             {notifications ? <NotificationBell unread={notifications.unread} recent={notifications.recent} /> : null}
-            <UserMenu name={userName} email={userEmail} links={USER_MENU_LINKS[variant]} logout={logout} />
+            <UserMenu name={userName} email={userEmail} area={variant} logout={logout} />
           </div>
         </header>
         <main

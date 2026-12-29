@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Contatos" };
 type PageProps = { searchParams: Promise<{ pagina?: string }> };
 
 export default async function ContatosPage({ searchParams }: PageProps) {
-  const { bandId, access } = await requireBandModule("marketing");
+  const { bandId, access, plan } = await requireBandModule("marketing");
   const canEdit = canAccess(access, "marketing", "edit");
   const page = parsePage((await searchParams).pagina);
 
@@ -77,7 +77,7 @@ export default async function ContatosPage({ searchParams }: PageProps) {
               { label: "Email" },
               { label: "WhatsApp" },
               { label: "Origem" },
-              { label: "Fluxo" },
+              ...(plan.isPro ? [{ label: "Fluxo" }] : []),
               { label: "Recebido em" },
               { label: "Ações", align: "right" },
             ]}
@@ -92,7 +92,9 @@ export default async function ContatosPage({ searchParams }: PageProps) {
                 <Td label="Email">{lead.email}</Td>
                 <Td label="WhatsApp">{lead.whatsapp}</Td>
                 <Td label="Origem">{lead.source}</Td>
-                <Td label="Fluxo">{lead.deals[0] ? <DealStepBadge step={lead.deals[0].step} /> : null}</Td>
+                {plan.isPro ? (
+                  <Td label="Fluxo">{lead.deals[0] ? <DealStepBadge step={lead.deals[0].step} /> : null}</Td>
+                ) : null}
                 <Td label="Recebido em" numeric>
                   {formatDateTimeShort(lead.createdAt)}
                 </Td>

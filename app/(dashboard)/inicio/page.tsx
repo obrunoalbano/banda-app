@@ -1,5 +1,6 @@
 import type { AttendanceStatus } from "@/app/generated/prisma/enums";
 import { AttendanceButtons } from "@/components/rehearsals/AttendanceButtons";
+import { PlanEndingNotice } from "@/components/plan/PlanEndingNotice";
 import { ShowPaymentBadge } from "@/components/ShowPaymentBadge";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
@@ -23,6 +24,7 @@ import { requireBandContext } from "@/lib/session";
 import { todayDateOnly, toDateOnlyString } from "@/lib/shows";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 export const metadata: Metadata = { title: "Início" };
 
@@ -45,7 +47,10 @@ function HomeRow({ href, children }: { href: string; children: React.ReactNode }
 }
 
 export default async function InicioPage() {
-  const { bandId, bandName, userId, access } = await requireBandContext();
+  const ctx = await requireBandContext();
+  const { bandId, bandName, userId, access } = ctx;
+  // O Pro acabou: quem administra escolhe como a banda continua (uma vez).
+  if (ctx.isAdmin && ctx.plan.choicePending) redirect("/fim-do-pro");
   const today = todayDateOnly();
   const now = new Date();
   // Cada bloco segue o perfil de acesso: sem o módulo, nem consulta (e o bloco não aparece).
@@ -148,11 +153,15 @@ export default async function InicioPage() {
         }
       />
 
+      <PlanEndingNotice ctx={ctx} />
+
       {!adm && !fin && !mkt ? (
         <EmptyState
           title="Nada para mostrar aqui"
           description={
-            hasAnyModule(access)
+            canAccess(ctx.memberAccess, "financeiro")
+              ? "Seu acesso nesta banda inclui o Financeiro, que faz parte do plano Pro. Ele volta quando a banda assinar."
+              : hasAnyModule(access)
               ? "Seu acesso nesta banda inclui só as Configurações. Use o menu para abri-las."
               : "Seu perfil ainda não tem acesso a nenhum módulo desta banda. Fale com um administrador."
           }

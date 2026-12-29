@@ -1,5 +1,6 @@
 import { AccountStatus } from "@/components/admin/AccountStatus";
 import { AccountActions } from "@/components/admin/AccountActions";
+import { BandPlanForm } from "@/components/admin/BandPlanForm";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { DetailItem, DetailList, ExternalLink } from "@/components/ui/DetailList";
@@ -7,10 +8,15 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass } from "@/components/ui/styles";
 import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { BAND_ROLE_TONES, accessLabel } from "@/lib/band-roles";
-import { formatDateTimeShort } from "@/lib/format";
+import { formatDateOnly, formatDateTimeShort } from "@/lib/format";
 import { memberStatus } from "@/lib/members";
+import { isManageable, SUBSCRIPTION_STATUS_LABELS } from "@/lib/billing";
+import { PLAN_SELECT } from "@/lib/plan-query";
+import { stripeCustomerUrl } from "@/lib/stripe";
+import { cycleEnd, PLAN_CYCLE_LABELS, planLabel, resolvePlan } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
 import { requireAdminId } from "@/lib/session";
+import { todayDateOnly, toDateOnlyString } from "@/lib/shows";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -30,7 +36,11 @@ export default async function AdminBandaDetalhePage({ params }: PageProps) {
       responsible: true,
       phone: true,
       slug: true,
-      createdAt: true,
+      ...PLAN_SELECT,
+      proRequestedAt: true,
+      proRequestedCycle: true,
+      // Depois do PLAN_SELECT: precisa de tudo que ele traz, mais o cliente e o ciclo.
+      subscription: { select: { status: true, accessUntil: true, nextChargeOn: true, customerId: true, cycle: true } },
       disabledAt: true,
       publicAgendaEnabled: true,
       leadFormEnabled: true,
@@ -42,6 +52,14 @@ export default async function AdminBandaDetalhePage({ params }: PageProps) {
     },
   });
   if (!band) notFound();
+  const today = todayDateOnly();
+  const plan = resolvePlan(band, today);
+  // Assinatura nova soma aos dias que a banda já tem.
+  const from = plan.isPro ? (plan.nextChargeOn ?? plan.lastDay) : today;
+  const sub = band.subscription;
+  const paying = isManageable(sub?.status);
+  const month = toDateOnlyString(cycleEnd(from, "MENSAL"));
+  const year = toDateOnlyString(cycleEnd(from, "ANUAL"));
 
   return (
     <div className={containerClass}>
@@ -56,6 +74,47 @@ export default async function AdminBandaDetalhePage({ params }: PageProps) {
       <div className="flex flex-col gap-8">
         <Card title="Banda">
           <AccountActions kind="band" id={band.id} name={band.name} disabled={!!band.disabledAt} />
+        </Card>
+
+        <Card
+          title="Plano"
+          description={
+            plan.nextChargeOn
+              ? `Pro pelo Stripe, com renovação em ${formatDateOnly(plan.nextChargeOn)}.`
+              : plan.isPro
+              ? `${planLabel(plan)} até ${formatDateOnly(plan.lastDay)}.`
+              : `Grátis. ${plan.source === "teste" ? "O teste" : "O Pro"} terminou em ${formatDateOnly(plan.lastDay)}.`
+          }
+        >
+          {band.proRequestedAt ? (
+            <p className="mb-4 text-sm text-fg">
+              Pediu o Pro {PLAN_CYCLE_LABELS[band.proRequestedCycle ?? "MENSAL"].toLowerCase()} em{" "}
+              {formatDateTimeShort(band.proRequestedAt)}. Fale com a banda, combine o pagamento e libere aqui.
+            </p>
+          ) : null}
+          {sub?.status ? (
+            <p className="mb-4 text-sm text-fg">
+              Assinatura {PLAN_CYCLE_LABELS[sub.cycle ?? "MENSAL"].toLowerCase()} no Stripe:{" "}
+              {SUBSCRIPTION_STATUS_LABELS[sub.status] ?? sub.status}.{" "}
+              {paying && band.disabledAt ? (
+                <strong className="font-medium">A banda está desativada e continua sendo cobrada: cancele no Stripe. </strong>
+              ) : null}
+              <ExternalLink href={stripeCustomerUrl(sub.customerId)}>Abrir no Stripe</ExternalLink>
+            </p>
+          ) : null}
+          {paying ? (
+            <p className="mb-4 text-sm text-fg-muted">
+              A cobrança é automática. Use &ldquo;Pro até&rdquo; só para dar dias extras; cancelar e devolver é no Stripe.
+            </p>
+          ) : null}
+          <BandPlanForm
+            key={`${toDateOnlyString(plan.lastDay)}-${plan.source}`}
+            bandId={band.id}
+            bandName={band.name}
+            suggested={{ month, year, initial: band.proRequestedCycle === "ANUAL" ? year : month }}
+            hasSubscription={band.proUntil !== null && band.proUntil >= today}
+            hasRequest={band.proRequestedAt !== null}
+          />
         </Card>
 
         <DetailList>

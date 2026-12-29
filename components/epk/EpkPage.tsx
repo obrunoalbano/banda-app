@@ -10,8 +10,8 @@ import { EpkVideo } from "./EpkVideo";
 const titleFont = Anybody({ subsets: ["latin"], axes: ["wdth"], variable: "--font-epk-titulo" });
 const textFont = Instrument_Sans({ subsets: ["latin"], variable: "--font-epk-texto" });
 
-/** Página do EPK (pública e prévia). Seção sem conteúdo não aparece. */
-export function EpkPage({ epk }: { epk: EpkContent }) {
+/** Página do EPK (pública e prévia). Seção sem conteúdo não aparece; a marca do app sai no plano Pro. */
+export function EpkPage({ epk, showBrand }: { epk: EpkContent; showBrand: boolean }) {
   const { band, cover } = epk;
   const paragraphs = releaseParagraphs(epk.release);
   const ratios = epk.photos.map((p) => p.width / p.height);
@@ -118,9 +118,11 @@ export function EpkPage({ epk }: { epk: EpkContent }) {
         ) : null}
       </main>
 
-      <footer className={cx(styles.lado, styles.rodape)}>
-        Publicado com <a href={PRODUCT_SITE_URL}>{PRODUCT_NAME}</a>
-      </footer>
+      {showBrand ? (
+        <footer className={cx(styles.lado, styles.rodape)}>
+          Publicado com <a href={PRODUCT_SITE_URL}>{PRODUCT_NAME}</a>
+        </footer>
+      ) : null}
     </div>
   );
 }

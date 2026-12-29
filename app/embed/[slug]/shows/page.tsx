@@ -51,7 +51,7 @@ export default async function EmbedShowsPage({ params, searchParams }: PageProps
               rel="noopener"
               className="hover:text-fg hover:underline"
             >
-              Agenda completa · {PRODUCT_NAME}
+              Agenda completa{agenda.showBrand ? ` · ${PRODUCT_NAME}` : ""}
             </a>
           </p>
         </>

@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { isUniqueViolation, jsonError, parseBody, withBand } from "@/lib/api";
 import { inviteMember } from "@/lib/band-invite";
-import { PROFILE_NOT_FOUND, resolveMemberAccess } from "@/lib/band-profiles";
+import { PROFILE_NOT_FOUND, profilePlanBlock, resolveMemberAccess } from "@/lib/band-profiles";
 import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS, rateLimit } from "@/lib/rate-limit";
 import { bandMemberCreateSchema } from "@/lib/validations";
 
 /** Administrador adiciona integrante: com conta → acesso na hora; sem conta → convite por link. */
-export const POST = withBand(async (request, { bandId, userId }) => {
+export const POST = withBand(async (request, { bandId, userId, plan }) => {
   // Cada convite pode disparar um email: limita para a rota não virar disparador de spam.
   const limited = rateLimit(`band-invite:${bandId}`, RATE_LIMITS.bandInvite);
   if (!limited.ok) {
@@ -21,6 +21,8 @@ export const POST = withBand(async (request, { bandId, userId }) => {
   const { profileId, ...data } = parsed.data;
   const access = await resolveMemberAccess(bandId, data.role, profileId);
   if (!access) return jsonError(400, PROFILE_NOT_FOUND);
+  const blocked = profilePlanBlock(plan, access.profileId);
+  if (blocked) return jsonError(403, blocked);
 
   let member: { id: string; email: string };
   try {

@@ -54,6 +54,19 @@ model Band {
   updatedAt              DateTime          @updatedAt
   venues                 Venue[]
   shows                  Show[]
+  /// Plano (lib/plans.ts). Datas puras: ÚLTIMO dia válido, inclusive. Teste vazio = criação + 15 dias.
+  trialEndsOn            DateTime?
+  /// Pro liberado pela EQUIPE até este dia (cortesia ou pagamento por fora). A assinatura paga no
+  /// Stripe fica em BandSubscription: uma não apaga a outra, vale a que terminar depois.
+  proUntil               DateTime?
+  /// Pedido de assinatura feito na tela Plano; some quando a equipe libera o Pro.
+  proRequestedAt         DateTime?
+  proRequestedCycle      PlanCycle?
+  /// Quando a banda escolheu continuar no Grátis (depois do último dia do Pro).
+  freeAcceptedAt         DateTime?
+  /// Repertórios que continuam editáveis no Grátis (escolhidos nessa tela).
+  freeRepertoireIds      String[]          @default([])
+  subscription           BandSubscription?
   leads                  Lead[]
   deals                  Deal[]
   financeEntries         FinanceEntry[]
@@ -173,6 +186,33 @@ model User {
   memberships            BandMember[]
   notifications          Notification[]
   pushSubscriptions      PushSubscription[]
+}
+
+/// Forma de pagamento pedida para o plano Pro.
+enum PlanCycle {
+  MENSAL
+  ANUAL
+}
+
+/// Assinatura do Pro no Stripe (uma por banda). Espelho do que está lá: quem escreve é só a
+/// sincronização (lib/stripe-sync.ts), que busca o estado atual a cada aviso do Stripe.
+/// Nenhum dado de cartão ou Pix passa por aqui.
+model BandSubscription {
+  bandId         String     @id
+  band           Band       @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  /// Cliente no Stripe (cus_…), criado na primeira tentativa de assinar.
+  customerId     String     @unique
+  /// Assinatura no Stripe (sub_…). Vazio = ainda não concluiu nenhuma.
+  subscriptionId String?    @unique
+  /// Situação como o Stripe informa (trialing, active, past_due, canceled…).
+  status         String?
+  cycle          PlanCycle?
+  /// Próxima cobrança (data pura). Vazio = não renova.
+  nextChargeOn   DateTime?
+  /// Último dia de Pro que esta assinatura garante, já com a tolerância do pagamento (data pura).
+  accessUntil    DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 }
 
 /// Papel do integrante na banda: ADMIN altera tudo (inclusive integrantes); VIEWER só visualiza.

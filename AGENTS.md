@@ -51,10 +51,11 @@ app/
     integracoes/           submenu no menu lateral; /integracoes → /integracoes/agenda (next.config.ts)
       agenda/              Integrações → Agenda: agenda pública (ativar, slug, divulgar)
       contato/             Integrações → Contatos: status, formulário pronto, domínios, token de servidor
-    banda/                 dados da banda (Configurações: Editar; senão só lê) + logo da banda (logo/ = GET da imagem, com sessão) · integrantes/ (formação: novo, [id]/editar — a lista fica em /banda#integrantes; /banda/integrantes redireciona para usuarios/) · usuarios/ (quem acessa o app: convites, acesso) · perfis/ (perfis de acesso: só administrador)
+    banda/                 dados da banda (Configurações: Editar; senão só lê) + logo da banda (logo/ = GET da imagem, com sessão) · integrantes/ (formação: novo, [id]/editar — a lista fica em /banda#integrantes; /banda/integrantes redireciona para usuarios/) · usuarios/ (quem acessa o app: convites, acesso) · perfis/ (perfis de acesso: só administrador) · plano/ (Grátis × Pro e assinatura; retorno/ = GET da volta do Stripe)
     bandas/                Minhas bandas: escolher a banda ativa, criar outra
     conta/                 dados da conta do usuário · senha/ (troca da senha)
     notificacoes/          Central de notificações (todas as bandas da pessoa): Todas × Não lidas, lida/não lida, push no aparelho; [id]/abrir = GET que marca lida, troca a banda ativa e redireciona — docs/notificacoes.md
+  fim-do-pro/              fim do teste/assinatura: continuar no Grátis ou assinar (com sessão, fora do layout com menu) — docs/planos.md
   epk/previa/              prévia do EPK em tela cheia (com sessão, fora do layout com menu)
   api/                     só ESCRITA (leitura é feita direto nos Server Components)
     auth/[...nextauth]     next-auth
@@ -65,12 +66,14 @@ app/
     band/members (POST), band/members/[id] (PATCH, DELETE), band/members/[id]/invite (POST: novo link),
     band/invite-link (PATCH: link de convite da banda — ativar, regenerar, acesso, desativar),
     band/profiles (POST), band/profiles/[id] (PATCH, DELETE: 409 se em uso)  perfis de acesso — só administrador
+    band/plan/checkout (POST: pagar o Pro no Stripe), band/plan/portal (POST: gerenciar a assinatura), band/plan/request (POST: pedido manual, sem Stripe), band/plan/free (POST: continuar no Grátis)  só administrador — docs/planos.md
     band/lineup (POST), band/lineup/[id] (PATCH, DELETE)  formação da banda (Configurações; parte do cachê só com Financeiro = Editar)
     account (PATCH), account/password (POST), bands (POST: nova banda), bands/current (POST: trocar),
     invites/[token] (POST: aceitar convite logado), invites/band/[token] (POST: entrar pelo link da banda),
     notifications/[id] (PATCH: lida/não lida), notifications/read-all (POST), push/subscription (POST/DELETE: push no aparelho)   ← rotas da CONTA usam withUser
+    stripe/webhook         PÚBLICO — avisos de pagamento do Stripe (assinatura do corpo com STRIPE_WEBHOOK_SECRET)
     cron/notificacoes      CRON da Vercel (vercel.json, diário): lembretes de show/ensaio amanhã e cachê atrasado — protegido por CRON_SECRET
-    admin/*                SUPERADMIN (withAdmin): stages, bands, users (+reset-password), admins, password
+    admin/*                SUPERADMIN (withAdmin): stages, bands (+plan: liberar o Pro), users (+reset-password), admins, password
     venues (POST), venues/[id] (PATCH, DELETE)
     deals (POST), deals/[id] (PATCH, DELETE)  Fluxo de contatos (incluir contato/palco, mover etapa, tirar)
     shows (POST), shows/[id] (PATCH, DELETE), shows/[id]/songs (PATCH: ordem das músicas no show)
@@ -97,6 +100,7 @@ components/
   public/                  PublicShowList, EmbedAutoResize (página pública e widget)
   epk/                     EpkPage (página pública e prévia, CSS module com cores fixas) e as seções do cadastro
   explore/                 StageCard, ExploreFilterForm (Explorar Palcos)
+  plan/                    ProLocked (tela de recurso do Pro), PlanNotice (limite do Grátis), SubscribeButton (Stripe ou pedido), SubscriptionCard, aviso do Início e fim do Pro
   deals/                   DealBoard (client: arrastar e soltar com @dnd-kit/core, estado local), DealCard, DealDetails (painel), DealOutreach (abordagem: copiar/abrir no WhatsApp), DealStepBadge, AddToFlowButton
   *Form.tsx                formulários client (POST/PATCH na API)
   DashboardShell.tsx       menu lateral (gaveta no mobile) + header (marca à esquerda, avatar com UserMenu à direita)
@@ -105,6 +109,8 @@ lib/
   api.ts                   withBand(handler, "<módulo>" | "<módulo>:view" | "admin"), withUser, withAdmin, parseBody, jsonError…
   session.ts               getBandContext/requireBandContext (banda ativa + papel + isAdmin + access), requireBandModule, requireBandAdmin, requireUserId, requireAdminId…
   permissions.ts           perfis de acesso: módulos, resolveAccess/canAccess, moduleForPath, escolha do acesso (com teste) · band-profiles.ts: consultas (resolveMemberAccess, moduleViewersWhere)
+  plans.ts                 planos Grátis/Pro: resolvePlan, FREE_LIMITS, preços, textos (com teste) · plan-query.ts: itens liberados no Grátis, uso da banda
+  billing.ts               assinatura: acesso por situação, tolerância, primeira cobrança (com teste) · stripe.ts: cliente, preços, portal · stripe-sync.ts: copia a situação do Stripe para o banco
   band-link.ts             link de convite da banda: token = nonce + HMAC (AUTH_SECRET), só o nonce no banco (com teste)
   members.ts               convites (token só hash), lastAdminBlock, banda ativa (com teste) · band-roles.ts: labels/tons dos papéis
   band-access.ts           criar banda com admin, achar/aceitar convite, cookie da banda ativa · band-invite.ts: convidar/vincular
@@ -139,6 +145,7 @@ prisma/schema.prisma       modelo de dados
 docs/design-system.md      tokens, componentes, modelos de página, microcopy, acessibilidade
 docs/integracoes.md        agenda pública + formulário: contratos, privacidade, fases futuras
 docs/admin.md              painel superadmin: papéis, acesso, senhas provisórias, bootstrap, palcos
+docs/planos.md             planos Grátis e Pro: limites, teste de 15 dias, assinatura pelo Stripe (configuração)
 docs/ensaios.md            Ensaios e Repertórios: recorrência, presença, aviso aos integrantes, Spotify
 docs/epk.md                EPK profissional: seções, publicação, vídeos, imagens no storage
 docs/mobile.md             app no celular (PWA): instalação, service worker, barra de abas, safe areas
@@ -156,9 +163,10 @@ tests/                     testes fora de lib/ (contraste WCAG dos tokens)
 - **BandMember** — usuário da banda (quem acessa o app; na UI "Usuários"): `bandId`, `userId?` (vazio = convite pendente), `name`, `email`, `role` (`ADMIN | VIEWER`), `profileId?` (perfil de acesso, só com VIEWER; vazio = vê tudo), `inviteTokenHash`/`inviteExpiresAt`, `joinedAt`. Únicos `(bandId, email)` e `(bandId, userId)`.
 - **BandProfile** — perfil de acesso da banda: `name` (único por banda) + `administrativo`, `financeiro`, `marketing`, `configuracoes` (`AccessLevel` `VIEW | EDIT`, vazio = sem acesso). Referenciado por `BandMember.profileId` e `Band.inviteLinkProfileId` com `NoAction` (perfil em uso não é apagado; o cascade Band → BandProfile continua funcionando). Ver `docs/admin.md` §8.1.
 - **LineupMember** — integrante da **formação** (Dados da banda; na UI "Integrantes"): `name`, `instrument?`, `memberId?` (usuário ligado, único; `SetNull` ao remover o usuário), parte do cachê `cacheShareType` (`PERCENT | FIXED`, vazio = não definida) + `cachePercentBps` (1250 = 12,5%) **ou** `cacheFixedCents`; chave Pix `pixKeyType` (`CPF | TELEFONE | OUTRO`) + `pixKey` (CPF/telefone só dígitos — `lib/pix.ts`; dado pessoal: só com acesso ao Financeiro, muda só com Financeiro = Editar). Porcentagens da formação somam no máx. 100%. A divisão aparece no detalhe do show (Financeiro), com o repasse por integrante (despesa `INTEGRANTES`). Regras em `lib/lineup.ts`.
-- **Band** — tenant. `responsible`/`phone` (contato), `leadIngestTokenHash` (SHA-256 do token; o token em si nunca é salvo), `slug` único (endereço público `/b/<slug>`), `publicAgendaEnabled` (opt-in da agenda pública), `leadFormEnabled` (opt-in do formulário público), `leadAllowedOrigins` (domínios autorizados a enviar o formulário pelo navegador), `disabledAt` (banda desativada pelo painel), `inviteLinkNonce`/`inviteLinkRole` (link de convite da banda — `lib/band-link.ts`). Logo em **BandLogo** (1:1, `data` PNG ≤ 1 MB/800 px, `width`, `height`) — `lib/band-logo.ts`. `email`/`passwordHash`/`mustChangePassword`/`passwordReset*` são **legado** (pré multi-bandas; anuláveis, não usar).
+- **Band** — tenant. `responsible`/`phone` (contato), `leadIngestTokenHash` (SHA-256 do token; o token em si nunca é salvo), `slug` único (endereço público `/b/<slug>`), `publicAgendaEnabled` (opt-in da agenda pública), `leadFormEnabled` (opt-in do formulário público), `leadAllowedOrigins` (domínios autorizados a enviar o formulário pelo navegador), `disabledAt` (banda desativada pelo painel), `inviteLinkNonce`/`inviteLinkRole` (link de convite da banda — `lib/band-link.ts`). Plano: `trialEndsOn`, `proUntil` (datas puras, último dia incluído), `freeAcceptedAt`, `freeRepertoireIds`, `proRequestedAt/Cycle` — nunca leia direto: use `ctx.plan` ou `resolvePlan` (`docs/planos.md`). Logo em **BandLogo** (1:1, `data` PNG ≤ 1 MB/800 px, `width`, `height`) — `lib/band-logo.ts`. `email`/`passwordHash`/`mustChangePassword`/`passwordReset*` são **legado** (pré multi-bandas; anuláveis, não usar).
 - **Venue** (casa de show) — `sendStatus`: `NAO_ENVIADO | ENVIADO | FINALIZADO` (status do envio de material/proposta). `valorCacheCents` opcional = cachê de **referência** da casa. `stageId?` = palco do diretório de onde veio (`@@unique([bandId, stageId])`, `onDelete: SetNull`).
 - **Show** — pode ser em uma `Venue` (`venueId`) **ou** um *evento particular* (`venueId = null` + `privateCity`, `privateState`, `privateEventDetails`). Todo show tem o próprio `cacheCents` (**snapshot**): na criação, se não vier no payload, copia o `valorCacheCents` da casa; ao trocar de casa no PATCH sem enviar cachê, copia o da nova casa (`resolveShowCache` em `lib/shows.ts`). Exibir sempre `show.cacheCents`, nunca `show.venue.valorCacheCents`. A regra "sem casa ⇒ cidade e UF obrigatórias" está em `showCreateSchema.superRefine`. `date` é **data pura armazenada em UTC 00:00**; `time` é string `HH:mm`. `paymentStatus`: `PAGO | AGUARDANDO_PAGAMENTO`; `paymentDueDate` (vencimento do cachê, vazio = data do show) e `paidAt` (data do recebimento, preenchida ao marcar pago — `resolveShowPaidAt`), ambos data pura. Agenda pública: `isPublic` (padrão: casa = true, particular = false — `resolveShowVisibility`), `ticketUrl`, `cancelledAt` (cancelado continua listado). Setlist: `repertoireId?` (`SetNull`) + `songOrder` (ordem própria, como no ensaio; trocar o repertório zera). `eventName?` = nome do evento (interno, fora da agenda pública; título opcional no Compartilhar). `splitExcludedIds` = integrantes (`LineupMember`) que não fizeram o show: fora da divisão do cachê e do "a repassar"; a porcentagem deles é redistribuída entre quem tocou (`cacheSplit`).
+- **BandSubscription** — assinatura no Stripe (1:1): `customerId`, `subscriptionId?`, `status` (como o Stripe informa), `cycle`, `nextChargeOn?`, `accessUntil?` (já com a tolerância). Só `lib/stripe-sync.ts` escreve; separada do `Band.proUntil` (liberação da equipe).
 - **AdminUser** — equipe do produto (painel `/admin`), separado de `Band`. `mustChangePassword`, `disabledAt`, `lastLoginAt`.
 - **Stage** — palco da base curada (Explorar Palcos), global. Campos de contato: `whatsapp`, `publicPhone`, `publicEmail`, `instagram` (institucionais); `neighborhood`, `imageUrl` (link de ORIGEM, nunca exibido), `imageThumbUrl` (única imagem servida), `lastActivityAt`; `externalSource`+`externalId` (únicos) para reimportação. `status` `DRAFT|PUBLISHED|ARCHIVED`, `verifiedAt/By`. Só canais institucionais (LGPD).
 - **Lead** — contato recebido pela ingestão. Campos livres (`eventDate` é string, não data). `metadata` JSON arbitrário.
@@ -187,7 +195,7 @@ Sempre **centavos em `Int`** (campos com sufixo `Cents`), máx. `MAX_CENTS` (Pos
 ### Multi-tenant / segurança
 - **Toda** query de Venue/Show/Lead deve filtrar por `bandId` da banda ativa (`requireBandContext`/`withBand` — já conferem que o usuário é integrante). Por id: `findFirst({ where: { id, bandId } })`, ou `updateMany`/`deleteMany({ where: { id, bandId } })` checando `count` (uma query só). Nunca `findUnique/update/delete({ where: { id } })` sem checar posse antes.
 - Ao associar um Show a uma Venue, validar que a venue pertence à mesma banda (ver `app/api/shows/route.ts`).
-- Rotas públicas precisam ser liberadas explicitamente em `proxy.ts` (`/login`, `/cadastro`, `/esqueci-senha`, `/redefinir-senha`, `/convite/*`, `/api/auth/*`, `/api/register`, `/api/leads/ingest`, `/api/password/forgot|reset`, `/api/cron/notificacoes` (CRON_SECRET) e, em `isPublicIntegrationPath`, `/b/*`, `/embed/*`, `/embed.js`, `/api/public/*`). Qualquer nova rota é protegida por padrão.
+- Rotas públicas precisam ser liberadas explicitamente em `proxy.ts` (`/login`, `/cadastro`, `/esqueci-senha`, `/redefinir-senha`, `/convite/*`, `/api/auth/*`, `/api/register`, `/api/leads/ingest`, `/api/password/forgot|reset`, `/api/cron/notificacoes` (CRON_SECRET), `/api/stripe/webhook` (assinatura do Stripe) e, em `isPublicIntegrationPath`, `/b/*`, `/embed/*`, `/embed.js`, `/api/public/*`). Qualquer nova rota é protegida por padrão.
 - **Privacidade da agenda:** toda saída pública de show passa por `toPublicShow` (lista fechada; cachê, pagamento, detalhes de evento particular e contatos da casa nunca saem). Detalhes e contratos em `docs/integracoes.md`.
 - Endpoints públicos ou de autenticação usam `rateLimit` (`lib/rate-limit.ts`). É por instância (em memória); para limite global, trocar a implementação por Redis/Upstash mantendo a assinatura.
 - Segredos de integração: guardar só hash (ver `lead-ingest-auth.ts`).
@@ -197,6 +205,7 @@ Sempre **centavos em `Int`** (campos com sufixo `Cents`), máx. `MAX_CENTS` (Pos
 - Regras de acesso só em `lib/access.ts` (`decideAccess`) — o `proxy.ts` apenas executa. Mudou regra? Atualize `lib/access.test.ts`.
 - Acesso da banda é **por módulo** (Administrativo, Financeiro, Marketing, Configurações — `lib/permissions.ts`). Rotas: `withBand(handler, "<módulo>")` (editar), `"<módulo>:view"` (ver) ou `"admin"` (integrantes, perfis, link de convite) — o 2º argumento é obrigatório. Páginas: `requireBandModule("<módulo>")` (ver) / `requireBandModule("<módulo>", "edit", fallback)` (criar/editar) / `requireBandAdmin()`; `requireBandContext` só em páginas fora de módulo (Início). Da conta: `withUser`/`requireUserId`; do painel: `withAdmin`/`requireAdminId`. Todos conferem **papel, perfil e conta ativa no banco**.
 - Quem não edita o módulo nunca vê botão de ação: `const canEdit = canAccess(access, "<módulo>", "edit")` (a API já recusa com 403). Rota nova de página? Mapeie em `moduleForPath` (menu e abas filtram por ela). Dado de outro módulo numa tela (ex.: lançamentos no show) também segue `canAccess`.
+- **Plano (Grátis × Pro)** — `docs/planos.md`: `ctx.access` já vem com o plano aplicado (no Grátis, sem Financeiro) e `ctx.plan.isPro` decide o resto. Recurso só do Pro: `withBand(handler, módulo, { pro: "O Fluxo de contatos" })` na API e `<ProLocked>` na página. Limite do Grátis: `FREE_LIMITS`, com `<PlanNotice>`. Nunca apague o que ficou acima do limite.
 - Primeiro superadmin: `npm run admin:create -- --email … --name …` (recusa banco remoto sem `--confirm-remote`).
 - Login do painel é Server Action (`app/admin/login/actions.ts`): falhas não podem cair em `/login` (das bandas).
 
@@ -239,7 +248,7 @@ Sempre **centavos em `Int`** (campos com sufixo `Cents`), máx. `MAX_CENTS` (Pos
 - Confirmação/exclusão: `ConfirmButton`/`ConfirmDeleteButton` (nunca `window.confirm`/`alert`); bloqueios com `disabledReason`. No detalhe, Remover fica no fim (`DangerZone`).
 - Sucesso que muda de página: `showToast("Show cadastrado.")` antes do `router.push` (`components/ui/Toast.tsx`; `<Toaster>` no layout raiz). Erro continua em `Alert` no formulário.
 - Ícones de `components/ui/icons.ts` por nome semântico (`VenueIcon`, `ShowIcon`…). Nome do produto: `PRODUCT_NAME`/`Brand`.
-- Menu por **módulos** (`NAV_GROUPS` em `components/DashboardShell.tsx`), com o seletor da banda ativa no topo: Início (grupo sem título) · Administrativo (Casas, Shows, Ensaios — com selo de pendências, Repertórios) · Financeiro (Visão geral, Lançamentos) · Marketing (Contatos, Fluxo de contatos, Abordagem, Explorar Palcos, EPK profissional) · Configurações (Integrações — `need: "edit"`, Minha banda → Dados da banda (com a formação: Integrantes), Usuários, Perfis de acesso — filho `adminOnly`). Itens e abas do celular são filtrados pelo acesso (`moduleForPath` + `canAccess`); módulo sem item visível some. Header no topo do conteúdo: marca à esquerda; sino de notificações e avatar à direita (`UserMenu` → `DropdownMenu`: Minha conta, Alterar senha, Minhas bandas, Sair). URLs não têm prefixo de módulo. Recurso não lançado não aparece no menu (sem aviso "Em breve"); módulo inteiro não lançado = `soon: { icon }`. `matchNova: false` se houver sub-rota `nova`/`novo`; selos numéricos por item via `band.badges` (href → número); `children` para submenu (cada filho é uma rota com `PageHeader eyebrow`).
+- Menu por **módulos** (`NAV_GROUPS` em `components/DashboardShell.tsx`), com o seletor da banda ativa no topo: Início (grupo sem título) · Administrativo (Casas, Shows, Ensaios — com selo de pendências, Repertórios) · Financeiro (Visão geral, Lançamentos) · Marketing (Contatos, Fluxo de contatos, Abordagem, Explorar Palcos, EPK profissional) · Configurações (Integrações — `need: "edit"`, Minha banda → Dados da banda (com a formação: Integrantes), Usuários, Perfis de acesso — filho `adminOnly`, Plano). No plano Grátis, os itens do Pro ficam no menu com o selo "Pro" (`isProPath`). Itens e abas do celular são filtrados pelo acesso (`moduleForPath` + `canAccess`); módulo sem item visível some. Header no topo do conteúdo: marca à esquerda; sino de notificações e avatar à direita (`UserMenu` → `DropdownMenu`: Minha conta, Alterar senha, Minhas bandas, Sair). URLs não têm prefixo de módulo. Recurso não lançado não aparece no menu (sem aviso "Em breve"); módulo inteiro não lançado = `soon: { icon }`. `matchNova: false` se houver sub-rota `nova`/`novo`; selos numéricos por item via `band.badges` (href → número); `children` para submenu (cada filho é uma rota com `PageHeader eyebrow`).
 - Microcopy em pt-BR, botões com verbo, vocabulário fixo (Casa de show, Show, Contato, Cachê…; **Usuário** = quem acessa o app (`BandMember`), **Integrante** = quem está na formação da banda (`LineupMember`)). Teste em 390px e no tema escuro.
 - **Mobile/PWA** (`docs/mobile.md`): no celular o app da banda tem barra de abas fixa embaixo (`MOBILE_TABS`) — elementos fixos no rodapé precisam considerar essa barra e `env(safe-area-inset-bottom)`; campos com ≥ 16px no celular (zoom do iPhone).
 
@@ -261,6 +270,7 @@ npm run build        # prisma generate + next build
 npm run deploy:check -- --pr <n>   # verificação pré-deploy (só leitura); `post --sha <sha>` espera o deploy e faz smoke test — docs/deploy.md
 
 npm run admin:create -- --email … --name …   # primeiro superadmin (painel /admin)
+npm run stripe:setup                          # produto, preços e portal no Stripe (docs/planos.md §5.1)
 npm run stages:import -- --file <json> --dry-run   # importação em lote de palcos (docs/admin.md §6)
 npm run stages:images -- --hosts <bucket> --dry-run  # gera miniaturas (WebP 400×300) dos palcos no storage (docs/admin.md §6.1)
 
@@ -288,6 +298,7 @@ Testes: funções puras em `lib/` têm `*.test.ts` ao lado. Ao criar regra de ne
 - Marketing: EPK Profissional, Explorar Palcos e Abordagem com IA desenhados em `docs/modulos-marketing.md`. Feito: painel superadmin com cadastro de palcos (base do Explorar). Feito: Explorar Palcos das bandas (`/explorar`, §4.2.1) e Fluxo de contatos (`/fluxo`, §4.4). Feito: EPK (`docs/epk.md`) e Abordagem (`/abordagem`, §5). Pendente: registro de envio e follow-up.
 - Painel: sem log de auditoria das ações da equipe; importação em lote só por script (sem upload no painel); superadmin não redefine senha de outro admin pela tela (usar `npm run admin:create -- --reset`).
 - Financeiro V1 feito (`docs/financeiro.md`). Caixa e repasse aos integrantes feitos (botão no show cria os lançamentos). Pendente (v2): sinal/pagamento parcial, repasse parcial, Pix copia e cola com valor, comissão automática, recibo/PDF, extrato do caixa.
+- Planos (`docs/planos.md`): cobrança pelo Stripe feita; sem troca mensal/anual pelo app, sem NFS-e e sem notificação de pagamento recusado na central.
 - Perfis de acesso: sem permissão por tela dentro do módulo nem por campo (o cachê segue o Administrativo); usuários/perfis só pelo administrador.
 - Notificações (`docs/notificacoes.md`): sem preferências por tipo, sem resumo por email, sem limpeza de antigas. Ação nova que a banda precisa saber? Dispare com `after(() => notifyBand(...))`.
 - Integrações — fase 3 (iCal, redirecionamento de slug antigo, webhooks, email de novo lead, captcha): `docs/integracoes.md`.

@@ -1,8 +1,12 @@
 import "server-only";
 import { cache } from "react";
 import type { VideoInfo } from "@/lib/video-link";
+import { freeEpk } from "@/lib/epk";
 import { mediaUrl } from "@/lib/media-storage";
+import { PLAN_SELECT } from "@/lib/plan-query";
+import { resolvePlan, type BandPlan } from "@/lib/plans";
 import { prisma } from "@/lib/prisma";
+import { todayDateOnly } from "@/lib/shows";
 
 export type EpkImage = { small: string; large: string; width: number; height: number };
 
@@ -16,6 +20,14 @@ export type EpkContent = {
   videos: (VideoInfo & { id: string })[];
   testimonials: { id: string; quote: string; author: string; role: string | null }[];
 };
+
+/** O que a página mostra no plano da banda (o cadastro guarda tudo). */
+export function epkForPlan<T extends EpkContent>(epk: T, plan: Pick<BandPlan, "isPro">): T {
+  return plan.isPro ? epk : freeEpk(epk);
+}
+
+/** Página pública: conteúdo já no plano da banda; `showBrand` = rodapé com a marca do app (Grátis). */
+export type PublicEpk = EpkContent & { showBrand: boolean };
 
 const byPosition = { orderBy: { position: "asc" as const } };
 
@@ -77,10 +89,13 @@ export async function getBandEpk(bandId: string): Promise<(EpkContent & { enable
  * EPK publicado. `null` = banda inexistente, desativada ou EPK não publicado (mesma resposta, não
  * revela existência). `cache` deduplica entre generateMetadata e a página.
  */
-export const getPublicEpk = cache(async (slug: string): Promise<EpkContent | null> => {
+export const getPublicEpk = cache(async (slug: string): Promise<PublicEpk | null> => {
   const band = await prisma.band.findFirst({
     where: { slug: slug.toLowerCase(), disabledAt: null, epk: { enabled: true } },
-    select: { id: true },
+    select: { id: true, ...PLAN_SELECT },
   });
-  return band ? getBandEpk(band.id) : null;
+  const epk = band && (await getBandEpk(band.id));
+  if (!epk) return null;
+  const plan = resolvePlan(band, todayDateOnly());
+  return { ...epkForPlan(epk, plan), showBrand: !plan.isPro };
 });

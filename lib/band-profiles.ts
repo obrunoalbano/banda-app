@@ -1,6 +1,7 @@
 import type { Prisma } from "@/app/generated/prisma/client";
 import type { BandRole } from "@/app/generated/prisma/enums";
 import type { BandModule } from "./permissions";
+import { proOnlyMessage, type BandPlan } from "./plans";
 import { prisma } from "./prisma";
 
 /**
@@ -32,6 +33,19 @@ export async function resolveMemberAccess(
   if (role === "ADMIN" || !profileId) return { role, profileId: null };
   const profile = await prisma.bandProfile.findFirst({ where: { id: profileId, bandId }, select: { id: true } });
   return profile ? { role, profileId: profile.id } : null;
+}
+
+/**
+ * No Grátis, ninguém recebe um perfil novo; quem já tem continua com ele (tirar o perfil daria MAIS
+ * acesso à pessoa). Mensagem de bloqueio ou `null`.
+ */
+export function profilePlanBlock(
+  plan: Pick<BandPlan, "isPro">,
+  nextProfileId: string | null | undefined,
+  currentProfileId: string | null = null,
+): string | null {
+  if (plan.isPro || !nextProfileId || nextProfileId === currentProfileId) return null;
+  return proOnlyMessage("Dar um perfil de acesso");
 }
 
 export const PROFILE_NAME_TAKEN = "Já existe um perfil com este nome.";

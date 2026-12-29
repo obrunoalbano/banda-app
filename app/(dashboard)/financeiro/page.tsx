@@ -1,5 +1,6 @@
 import { CashOpeningForm } from "@/components/CashOpeningForm";
 import { FinancePeriodFilter } from "@/components/FinancePeriodFilter";
+import { ProLocked } from "@/components/plan/ProLocked";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -31,7 +32,7 @@ import { formatDateOnly, monthLabel } from "@/lib/format";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import { canAccess } from "@/lib/permissions";
-import { requireBandModule } from "@/lib/session";
+import { requireBandContext, requireBandModule } from "@/lib/session";
 import { toDateOnlyString, todayDateOnly } from "@/lib/shows";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -141,6 +142,8 @@ function CashLine({ label, cents, sign }: { label: string; cents: number; sign?:
 }
 
 export default async function FinanceiroPage({ searchParams }: PageProps) {
+  const ctx = await requireBandContext();
+  if (!ctx.plan.isPro) return <ProLocked feature="financeiro" ctx={ctx} />;
   const { bandId, access } = await requireBandModule("financeiro");
   const canEdit = canAccess(access, "financeiro", "edit");
   const today = todayDateOnly();

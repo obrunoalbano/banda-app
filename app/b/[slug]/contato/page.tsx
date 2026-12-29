@@ -48,12 +48,14 @@ export default async function PublicContactPage({ params }: PageProps) {
         </div>
       </main>
 
-      <footer className="border-t border-line py-6">
-        <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 px-4 text-sm text-fg-subtle">
-          <span>Formulário publicado com</span>
-          <Brand href={PRODUCT_SITE_URL} />
-        </div>
-      </footer>
+      {band.showBrand ? (
+        <footer className="border-t border-line py-6">
+          <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 px-4 text-sm text-fg-subtle">
+            <span>Formulário publicado com</span>
+            <Brand href={PRODUCT_SITE_URL} />
+          </div>
+        </footer>
+      ) : null}
     </div>
   );
 }

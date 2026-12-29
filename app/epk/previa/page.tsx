@@ -1,7 +1,7 @@
 import { EpkPage } from "@/components/epk/EpkPage";
 import { ButtonLink } from "@/components/ui/Button";
 import { BackIcon } from "@/components/ui/icons";
-import { getBandEpk } from "@/lib/epk-query";
+import { epkForPlan, getBandEpk } from "@/lib/epk-query";
 import { requireBandModule } from "@/lib/session";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Prévia do EPK", robots: { index: fa
 
 /** Prévia do EPK (publicado ou não), em tela cheia: fica fora do layout com menu. Exige sessão. */
 export default async function EpkPreviewPage() {
-  const { bandId } = await requireBandModule("marketing");
+  const { bandId, plan } = await requireBandModule("marketing");
   const epk = await getBandEpk(bandId);
   if (!epk) notFound();
   return (
@@ -23,7 +23,7 @@ export default async function EpkPreviewPage() {
           Voltar ao EPK
         </ButtonLink>
       </div>
-      <EpkPage epk={epk} />
+      <EpkPage epk={epkForPlan(epk, plan)} showBrand={!plan.isPro} />
     </>
   );
 }

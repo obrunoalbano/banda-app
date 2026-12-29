@@ -54,8 +54,8 @@ async function loadDeal(bandId: string, dealId: string) {
 
 export default async function NovaCasaPage({ searchParams }: PageProps) {
   const dealId = (await searchParams).negociacao;
-  const { bandId } = await requireBandModule("administrativo", "edit", "/casas");
-  const deal = dealId ? await loadDeal(bandId, dealId) : null;
+  const { bandId, plan } = await requireBandModule("administrativo", "edit", "/casas");
+  const deal = dealId && plan.isPro ? await loadDeal(bandId, dealId) : null;
   const usable = deal && canAddToVenues(deal);
 
   return (
