@@ -30,5 +30,5 @@ export async function adminLogin(_prev: AdminLoginState, formData: FormData): Pr
     throw error;
   }
   const admin = await prisma.adminUser.findUnique({ where: { email }, select: { mustChangePassword: true } });
-  redirect(admin?.mustChangePassword ? "/admin/senha" : "/admin/palcos");
+  redirect(admin?.mustChangePassword ? "/admin/senha" : "/admin");
 }

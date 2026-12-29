@@ -12,7 +12,7 @@ export default async function AdminSenhaPage() {
   return (
     <div className={containerClass}>
       <PageHeader title="Alterar senha" eyebrow="Painel" />
-      <ChangePasswordForm endpoint="/api/admin/password" forced={forced} redirectTo="/admin/palcos" />
+      <ChangePasswordForm endpoint="/api/admin/password" forced={forced} redirectTo="/admin" />
     </div>
   );
 }

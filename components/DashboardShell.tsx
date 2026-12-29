@@ -122,6 +122,7 @@ const NAV_GROUPS: NavGroup[] = [
 
 /** Menu do painel superadmin (/admin). Mesmas regras de NAV_GROUPS. */
 const ADMIN_NAV_GROUPS: NavGroup[] = [
+  { items: [{ href: "/admin", label: "Visão geral", icon: HomeIcon, exact: true }] },
   {
     label: "Cadastros",
     items: [
@@ -143,7 +144,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
 /** Configuração por área: o shell é o mesmo, muda menu, início e perfil. */
 const VARIANTS = {
   band: { groups: NAV_GROUPS, home: "/inicio", adminBadge: false },
-  admin: { groups: ADMIN_NAV_GROUPS, home: "/admin/palcos", adminBadge: true },
+  admin: { groups: ADMIN_NAV_GROUPS, home: "/admin", adminBadge: true },
 } as const;
 
 /**
@@ -306,6 +307,8 @@ type DashboardShellProps = {
   band?: ShellBand;
   /** Item "Sair" do menu do avatar (<LogoutButton variant="menu" />, server action). */
   logout: React.ReactNode;
+  /** Selos numéricos do menu do painel (href → quantidade). No app da banda, `band.badges`. */
+  badges?: Record<string, number>;
   /** Central de notificações (sino no header). Ausente = sem sino (painel superadmin). */
   notifications?: { unread: number; recent: BellNotification[] };
   children: React.ReactNode;
@@ -316,6 +319,7 @@ export function DashboardShell({
   userName,
   userEmail,
   band = null,
+  badges,
   logout,
   notifications,
   children,
@@ -466,7 +470,7 @@ export function DashboardShell({
                   const active = navActive(pathname, item);
                   const ItemIcon = item.icon;
                   const hasChildren = !!item.children?.length;
-                  const badge = isBandApp ? band?.badges?.[item.href] : undefined;
+                  const badge = (isBandApp ? band?.badges : badges)?.[item.href];
                   return (
                     <li key={item.href}>
                       <Link
@@ -499,7 +503,7 @@ export function DashboardShell({
                             )}
                           >
                             {badge}
-                            <span className="sr-only"> para responder</span>
+                            <span className="sr-only">{isBandApp ? " para responder" : " com pendência"}</span>
                           </span>
                         ) : null}
                         {expanded && isFree && isProPath(item.href) ? <ProBadge /> : null}
