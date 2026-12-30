@@ -5,7 +5,7 @@ import { cx } from "./styles";
 export const PRODUCT_NAME = "banda app";
 
 /** Site de apresentação do produto (projeto separado, `banda-site`). Destino da marca nas páginas públicas. */
-export const PRODUCT_SITE_URL = "https://banda-site-six.vercel.app";
+export const PRODUCT_SITE_URL = "https://bandaapp.com.br";
 
 /** Marca (logotipo só em texto: "banda app"). Não é título de página — não usa <h1>. */
 export function Brand({ href = "/", size = "md" }: { href?: string; size?: "md" | "lg" }) {
