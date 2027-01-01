@@ -1,13 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
 import { ConfirmButton } from "@/components/ui/ConfirmButton";
-import { TextField } from "@/components/ui/fields";
+import { CheckboxField, TextField } from "@/components/ui/fields";
 import { DeleteIcon, ImageIcon } from "@/components/ui/icons";
-import { hintClass, labelClass } from "@/components/ui/styles";
+import { hintClass, labelClass, linkClass } from "@/components/ui/styles";
 import { showToast } from "@/components/ui/Toast";
 import { EPK_LIMITS, EPK_PHOTO_LABEL } from "@/lib/epk";
 import type { EpkContent } from "@/lib/epk-query";
@@ -20,18 +21,27 @@ const PHONE_RATIO = 390 / 460;
 export function EpkCoverSection({
   bandName,
   tagline,
+  showBandType,
+  showRating,
+  typeText,
+  canEditBand,
   cover,
   enabled,
 }: {
   bandName: string;
   tagline: string | null;
+  showBandType: boolean;
+  showRating: boolean;
+  /** "Banda autoral", como aparece na capa; `null` = tipo não informado em Dados da banda. */
+  typeText: string | null;
+  canEditBand: boolean;
   cover: EpkContent["cover"];
   enabled: boolean;
 }) {
   const router = useRouter();
   const focusId = useId();
   const { upload, progress, error: uploadError } = useEpkUpload("/api/epk/cover");
-  const section = useEpkSection({ tagline: tagline ?? "", focus: cover?.focus ?? 50 });
+  const section = useEpkSection({ tagline: tagline ?? "", showBandType, showRating, focus: cover?.focus ?? 50 });
   const { draft, setDraft } = section;
   const cropped = cover && cover.width / cover.height > PHONE_RATIO;
 
@@ -41,7 +51,8 @@ export function EpkCoverSection({
         className="flex flex-col gap-5"
         onSubmit={(e) => {
           e.preventDefault();
-          void section.save({ tagline: draft.tagline, coverFocus: draft.focus }, "Capa salva.");
+          const { tagline, showBandType, showRating, focus } = draft;
+          void section.save({ tagline, showBandType, showRating, coverFocus: focus }, "Capa salva.");
         }}
       >
         <div className="flex flex-col gap-3">
@@ -100,6 +111,45 @@ export function EpkCoverSection({
           value={draft.tagline}
           onChange={(e) => setDraft((d) => ({ ...d, tagline: e.target.value }))}
           hint={`Uma linha que diz como é o show de ${bandName}. ${draft.tagline.length}/${EPK_LIMITS.tagline}`}
+        />
+
+        <CheckboxField
+          label="Mostrar o tipo da banda"
+          // Sem tipo informado não há o que mostrar, mas quem já tinha marcado pode desmarcar.
+          disabled={!typeText && !draft.showBandType}
+          checked={draft.showBandType}
+          onChange={(e) => setDraft((d) => ({ ...d, showBandType: e.target.checked }))}
+          hint={
+            typeText ? (
+              `Aparece na capa, abaixo da frase: “${typeText}”.`
+            ) : (
+              <>
+                O tipo ainda não foi informado.{" "}
+                {canEditBand ? (
+                  <Link href="/banda" className={linkClass}>
+                    Informar em Dados da banda
+                  </Link>
+                ) : (
+                  "Peça para quem administra a banda informar em Dados da banda."
+                )}
+              </>
+            )
+          }
+        />
+
+        <CheckboxField
+          label="Mostrar a avaliação geral"
+          checked={draft.showRating}
+          onChange={(e) => setDraft((d) => ({ ...d, showRating: e.target.checked }))}
+          hint={
+            <>
+              Coloca na capa a média das notas de quem contratou a banda. Vocês acompanham a nota no{" "}
+              <Link href="/inicio" className={linkClass}>
+                Início
+              </Link>
+              .
+            </>
+          }
         />
 
         {cropped ? (

@@ -65,6 +65,9 @@
   text-wrap: balance;
   overflow-wrap: break-word;
 }
+.tipo { position: relative; font-size: 17px; line-height: 1.35; }
+.nota { position: relative; display: flex; align-items: center; gap: 8px; font-size: 17px; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.nota svg { flex: none; width: 18px; height: 18px; fill: currentColor; }
 
 .titulo {
   font-family: var(--font-epk-titulo), "Arial Black", sans-serif;

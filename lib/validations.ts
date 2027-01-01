@@ -2,6 +2,7 @@ import { z } from "zod";
 import {
   AccessLevel,
   BandRole,
+  BandType,
   CacheShareType,
   PixKeyType,
   DealStep,
@@ -17,9 +18,13 @@ import {
   VenueSendStatus,
 } from "@/app/generated/prisma/enums";
 import { isCategoryAllowed } from "./finance-categories";
+import { whatsappHref } from "@/lib/format";
 import { MAX_CENTS } from "@/lib/money";
 import { normalizePixKey } from "@/lib/pix";
 import { slugError } from "@/lib/slug";
+import { sortBandTypes } from "@/lib/band-type";
+import { CONTRACTOR_LIMITS, EVENT_TYPES } from "@/lib/contractor-requests";
+import { MAX_STARS, REVIEW_LIMITS } from "@/lib/reviews";
 import { EPK_LIMITS } from "@/lib/epk";
 import { OUTREACH_LIMITS, OUTREACH_TONES } from "@/lib/outreach";
 import { isValidVideoRef, safeVideoThumbnail } from "@/lib/video-link";
@@ -73,6 +78,31 @@ const centsSchema = z.number().int().min(0).max(MAX_CENTS, "Valor muito alto");
 /** Senha nova (cadastro, troca e redefinição). */
 const password = z.string().min(8, "Senha deve ter pelo menos 8 caracteres").max(200);
 
+/** Tipos da banda: pelo menos um (banda criada antes do campo existir continua sem, até salvar os dados). */
+const bandTypes = z
+  .array(z.enum(BandType))
+  .min(1, "Marque pelo menos um tipo de banda")
+  .max(10)
+  .transform(sortBandTypes);
+
+/** Cidade do IBGE escolhida junto com a UF. */
+const cityName = requiredText("Cidade é obrigatória").pipe(z.string().max(120));
+
+/** Onde a banda fica e se aparece na busca de contratantes (cadastro da banda). */
+const bandPlace = {
+  state: uf,
+  city: cityName,
+  contractorSearch: z.boolean().default(false),
+  /** Telefone da banda; sem ele, vale o da conta. */
+  bandPhone: optionalText(40),
+};
+
+/** Quem aparece na busca é chamado pelo WhatsApp: precisa de um telefone com DDD. */
+const searchNeedsPhone = {
+  message: "Informe o WhatsApp da banda, com DDD, para aparecer na busca",
+  path: ["bandPhone"],
+};
+
 /**
  * Cadastro público de USUÁRIO. Sem convite cria também a primeira banda (`bandName` obrigatório);
  * com convite (`inviteToken`) a pessoa entra na banda que convidou e o email é o do convite.
@@ -84,6 +114,13 @@ export const registerSchema = z
     email: email(),
     password,
     bandName: optionalText(120),
+    /** Tipos da banda criada: obrigatório sem convite, ignorado com convite. */
+    types: bandTypes.optional(),
+    /** Como os tipos: obrigatórias só quando o cadastro cria uma banda. */
+    state: uf.optional(),
+    city: cityName.optional(),
+    contractorSearch: z.boolean().default(false),
+    bandPhone: optionalText(40),
     inviteToken: z.string().trim().min(1).max(200).optional(),
     /** Link de convite da banda (grupo): entra na banda em vez de criar uma. */
     bandLinkToken: z.string().trim().min(1).max(200).optional(),
@@ -91,7 +128,19 @@ export const registerSchema = z
   .refine((d) => d.inviteToken || d.bandLinkToken || d.bandName, {
     message: "Nome da banda é obrigatório",
     path: ["bandName"],
-  });
+  })
+  .refine((d) => d.inviteToken || d.bandLinkToken || d.types, {
+    message: "Marque pelo menos um tipo de banda",
+    path: ["types"],
+  })
+  .refine((d) => d.inviteToken || d.bandLinkToken || (d.state && d.city), {
+    message: "Informe o estado e a cidade da banda",
+    path: ["city"],
+  })
+  .refine(
+    (d) => d.inviteToken || d.bandLinkToken || !d.contractorSearch || whatsappHref(d.bandPhone ?? d.phone),
+    searchNeedsPhone,
+  );
 
 /** Dados da conta (usuário). */
 export const accountUpdateSchema = z.object({
@@ -101,9 +150,13 @@ export const accountUpdateSchema = z.object({
 });
 
 /** Nova banda criada por um usuário logado (vira administrador dela). */
-export const bandCreateSchema = z.object({
-  name: requiredText("Nome da banda é obrigatório").pipe(z.string().max(120)),
-});
+export const bandCreateSchema = z
+  .object({
+    name: requiredText("Nome da banda é obrigatório").pipe(z.string().max(120)),
+    types: bandTypes,
+    ...bandPlace,
+  })
+  .refine((d) => !d.contractorSearch || whatsappHref(d.bandPhone), searchNeedsPhone);
 
 /** Perfil de acesso escolhido (id). `null` = sem perfil (Administrador ou Visualizador puro). */
 const profileRef = z.string().trim().min(1).max(40).nullable();
@@ -124,6 +177,11 @@ export const bandUpdateSchema = z.object({
   name: requiredText().optional(),
   responsible: requiredText().optional(),
   phone: requiredText().optional(),
+  types: bandTypes.optional(),
+  state: uf.optional(),
+  city: cityName.optional(),
+  contractorSearch: z.boolean().optional(),
+  contractorShowPhone: z.boolean().optional(),
 });
 
 /** Adicionar integrante (com conta: acesso imediato; sem conta: convite por link). */
@@ -372,6 +430,10 @@ export const resetPasswordSchema = z.object({
 /** Superadmin cria banda + administrador (conta existente pelo email, ou nova com senha provisória). */
 export const adminCreateBandSchema = z.object({
   name: requiredText("Nome da banda é obrigatório"),
+  types: bandTypes,
+  // A busca de contratantes fica desligada: quem decide aparecer é a banda.
+  state: uf,
+  city: cityName,
   responsible: requiredText("Responsável é obrigatório"),
   phone: requiredText("Telefone é obrigatório"),
   email: email(),
@@ -662,6 +724,8 @@ const epkVideoSchema = z
 export const epkUpdateSchema = z.object({
   enabled: z.boolean().optional(),
   tagline: optionalText(EPK_LIMITS.tagline),
+  showBandType: z.boolean().optional(),
+  showRating: z.boolean().optional(),
   coverFocus: z.number().int().min(0).max(100).optional(),
   release: optionalText(EPK_LIMITS.release),
   photoOrder: z.array(z.string().min(1).max(40)).max(EPK_LIMITS.photos).optional(),
@@ -688,3 +752,99 @@ export const outreachGenerateSchema = z.object({
   tone: z.enum(OUTREACH_TONES),
   brief: optionalText(OUTREACH_LIMITS.brief).transform((v) => v ?? null),
 });
+
+/* ── Contratantes (docs/contratantes.md) ────────────────────────────── */
+
+const contractorName = requiredText("Nome é obrigatório").pipe(z.string().max(120));
+const contractorPhone = z
+  .string()
+  .trim()
+  .max(40)
+  .refine((v) => v.replace(/\D/g, "").length >= 10, "Informe o telefone com DDD");
+
+/** Cadastro do contratante. A conta só entra depois de confirmar o email. */
+export const contractorRegisterSchema = z.object({
+  name: contractorName,
+  email: email(),
+  phone: contractorPhone,
+  state: uf,
+  city: cityName,
+  password,
+  acceptTerms: z.literal(true, "Aceite os termos de uso para criar a conta"),
+});
+
+/** Minha conta. O email não muda por aqui: ele foi confirmado e é por ele que a banda responde. */
+export const contractorAccountSchema = z.object({
+  name: contractorName.optional(),
+  phone: contractorPhone.optional(),
+  state: uf.optional(),
+  city: cityName.optional(),
+  /** "Agora não" no aviso das casas. */
+  hideVenuesNotice: z.literal(true).optional(),
+});
+
+export const contractorVenueSchema = z.object({
+  name: requiredText("Nome da casa é obrigatório").pipe(z.string().max(120)),
+  state: uf,
+  city: cityName,
+  capacity: z.number().int().min(1, "Capacidade inválida").max(1_000_000, "Capacidade inválida").nullable().optional(),
+});
+
+const time = z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Horário inválido");
+
+/** Pedir contato a uma banda: em uma casa cadastrada (a cidade vem dela) ou informando a cidade do evento. */
+export const contactRequestSchema = z
+  .object({
+    band: z.string().trim().min(1).max(80),
+    venueId: z.string().trim().min(1).max(40).optional(),
+    state: uf.optional(),
+    city: cityName.optional(),
+    eventDate: dateOnly(),
+    eventType: z.enum(EVENT_TYPES),
+    message: requiredText("Escreva uma mensagem para a banda").pipe(z.string().max(CONTRACTOR_LIMITS.message)),
+  })
+  .refine((d) => d.venueId || (d.state && d.city), { message: "Informe a cidade do evento", path: ["city"] });
+
+/** Tirar pedidos da lista ou desfazer. */
+export const contactRequestsRemoveSchema = z.object({
+  ids: z.array(z.string().trim().min(1).max(40)).min(1).max(200),
+  removed: z.boolean(),
+});
+
+/** Avaliação de uma banda contratada: nota (0 é nota; vazio = sem nota) e depoimento, os dois opcionais. */
+export const bandReviewSchema = z.object({
+  bandId: z.string().trim().min(1).max(40),
+  stars: z.number().int().min(0).max(MAX_STARS).nullable(),
+  quote: optionalText(REVIEW_LIMITS.quote).transform((v) => v ?? null),
+  role: optionalText(REVIEW_LIMITS.role).transform((v) => v ?? null),
+});
+
+/** Avaliação enviada pelo link do show: nota obrigatória; depoimento opcional, com o nome de quem escreveu. */
+export const showReviewSchema = z
+  .object({
+    stars: z.number({ error: "Escolha uma nota de 0 a 5" }).int().min(0).max(MAX_STARS),
+    quote: optionalText(REVIEW_LIMITS.quote).transform((v) => v ?? null),
+    author: optionalText(REVIEW_LIMITS.author).transform((v) => v ?? null),
+    role: optionalText(REVIEW_LIMITS.role).transform((v) => v ?? null),
+  })
+  .refine((d) => !d.quote || d.author, { message: "Informe seu nome para enviar o depoimento", path: ["author"] });
+
+/** Resposta da banda a um depoimento. `sentAt` = versão do texto que a pessoa leu. */
+export const testimonialShowSchema = z.object({
+  show: z.boolean(),
+  sentAt: z.iso.datetime(),
+});
+
+/** O que ficou combinado com a banda contratada. */
+export const hireSchema = z
+  .object({
+    date: dateOnly(),
+    startTime: time,
+    endTime: z.preprocess((v) => (v === "" ? null : v), time.nullable().optional()),
+    place: requiredText("Informe o local").pipe(z.string().max(200)),
+    valueCents: centsSchema.nullable().optional(),
+  })
+  .refine((d) => d.endTime !== d.startTime, {
+    message: "O fim precisa ser diferente do início",
+    path: ["endTime"],
+  });

@@ -26,6 +26,7 @@ export const NOTIFICATION_AUDIENCE: Record<NotificationType, NotificationAudienc
   SHOW_REMINDER: "members",
   PAYMENT_OVERDUE: "admins",
   MEMBER_JOINED: "admins",
+  TESTIMONIAL_RECEIVED: "admins",
 };
 
 /** Módulo de cada aviso (perfis de acesso). `null` = só administradores da banda (gestão de integrantes). */
@@ -41,6 +42,7 @@ export const NOTIFICATION_MODULE: Record<NotificationType, BandModule | null> = 
   SHOW_REMINDER: "administrativo",
   PAYMENT_OVERDUE: "financeiro",
   MEMBER_JOINED: null,
+  TESTIMONIAL_RECEIVED: "marketing",
 };
 
 /**
@@ -57,7 +59,7 @@ export function receivesNotification(
 }
 
 /** Assunto (selo e ícone na central). */
-export type NotificationTopic = "lead" | "rehearsal" | "show" | "finance" | "band";
+export type NotificationTopic = "lead" | "rehearsal" | "show" | "finance" | "band" | "epk";
 
 export const NOTIFICATION_TOPIC: Record<NotificationType, NotificationTopic> = {
   LEAD_RECEIVED: "lead",
@@ -71,6 +73,7 @@ export const NOTIFICATION_TOPIC: Record<NotificationType, NotificationTopic> = {
   SHOW_REMINDER: "show",
   PAYMENT_OVERDUE: "finance",
   MEMBER_JOINED: "band",
+  TESTIMONIAL_RECEIVED: "epk",
 };
 
 export const NOTIFICATION_TOPIC_LABELS: Record<NotificationTopic, string> = {
@@ -79,6 +82,7 @@ export const NOTIFICATION_TOPIC_LABELS: Record<NotificationTopic, string> = {
   show: "Show",
   finance: "Financeiro",
   band: "Banda",
+  epk: "EPK",
 };
 
 /** Tom do selo: alerta (cancelado, atrasado, não vai) se destaca dos avisos comuns. */
@@ -208,6 +212,15 @@ export function memberJoined(m: { name: string; roleLabel: string }): Notificati
     title: `${m.name} entrou na banda`,
     body: `Acesso: ${m.roleLabel}.`,
     href: "/banda/usuarios",
+  };
+}
+
+export function testimonialReceived(author: string): NotificationContent {
+  return {
+    type: "TESTIMONIAL_RECEIVED",
+    title: `Novo depoimento: ${author}`,
+    body: "Leia e escolha se ele aparece no EPK da banda.",
+    href: "/epk#depoimentos",
   };
 }
 

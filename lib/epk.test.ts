@@ -95,8 +95,8 @@ describe("isSameSet", () => {
 
 describe("freeEpk", () => {
   it("deixa só o primeiro vídeo e tira fotos e depoimentos, sem mexer no original", () => {
-    const epk = { release: "Oi", photos: [1, 2], videos: ["a", "b"], testimonials: ["x"] };
-    expect(freeEpk(epk)).toEqual({ release: "Oi", photos: [], videos: ["a"], testimonials: [] });
+    const epk = { release: "Oi", photos: [1, 2], videos: ["a", "b"], testimonials: ["x"], contractorTestimonials: ["y"] };
+    expect(freeEpk(epk)).toEqual({ release: "Oi", photos: [], videos: ["a"], testimonials: [], contractorTestimonials: [] });
     expect(epk.videos).toHaveLength(2);
   });
 });

@@ -16,6 +16,15 @@ model Band {
   /// Contato da banda (cadastro). Quem entra no app são os User via BandMember.
   responsible            String
   phone                  String
+  /// Tipos da banda (Dados da banda), um ou mais (obrigatório nos formulários). Vazio = banda anterior ao campo.
+  types                  BandType[]        @default([])
+  /// Onde a banda fica (UF + cidade do IBGE). Vazio = banda anterior ao campo: não entra na busca.
+  state                  String?
+  city                   String?
+  /// Aparece na busca de contratantes (docs/contratantes.md). Banda antiga começa fora, até confirmar.
+  contractorSearch       Boolean           @default(false)
+  /// Mostra responsável e telefone na página que o contratante vê.
+  contractorShowPhone    Boolean           @default(false)
   /// LEGADO (antes de multi-bandas a banda era a conta). Migrado para User; não usar. Remover num próximo deploy.
   email                  String?           @unique
   /// LEGADO — ver `email`.
@@ -80,6 +89,10 @@ model Band {
   notifications          Notification[]
   profiles               BandProfile[]     @relation("BandProfiles")
   lineup                 LineupMember[]
+  contactRequests        ContactRequest[]
+  reviews                BandReview[]
+
+  @@index([contractorSearch, state, city])
 }
 
 /// Logo da banda (Minha banda). PNG já reduzido no navegador (até 800 px, até 1 MB); o servidor
@@ -103,6 +116,10 @@ model BandEpk {
   enabled      Boolean          @default(false)
   /// Frase da capa.
   tagline      String?
+  /// Mostra os tipos da banda (`Band.types`) na capa. Opt-in.
+  showBandType Boolean          @default(false)
+  /// Mostra a média das notas de quem contratou na capa. Opt-in.
+  showRating   Boolean          @default(false)
   /// Release em texto puro; quebra de linha = novo parágrafo.
   release      String?
   coverPath    String?
@@ -178,7 +195,7 @@ model User {
   /// Senha provisória (criada/redefinida por superadmin): obriga a trocar no próximo acesso.
   mustChangePassword     Boolean            @default(false)
   /// Muda a cada troca de senha: sessões abertas com a marca anterior deixam de valer (lib/session.ts).
-  sessionStamp       String?
+  sessionStamp           String?
   /// "Esqueci minha senha": SHA-256 (hex) do token enviado por email (o token nunca é salvo). Um por vez; uso único.
   passwordResetTokenHash String?            @unique
   passwordResetExpiresAt DateTime?
@@ -215,6 +232,13 @@ model BandSubscription {
   accessUntil    DateTime?
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
+}
+
+/// Tipo da banda (labels em lib/band-type.ts).
+enum BandType {
+  INSTRUMENTAL
+  COVER
+  AUTORAL
 }
 
 /// Papel do integrante na banda: ADMIN altera tudo (inclusive integrantes); VIEWER só visualiza.
@@ -401,6 +425,7 @@ model Show {
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
   financeEntries      FinanceEntry[]
+  review              BandReview?
 
   @@index([bandId, date])
   @@index([venueId])
@@ -408,9 +433,9 @@ model Show {
 }
 
 model Lead {
-  id               String   @id @default(cuid())
+  id               String          @id @default(cuid())
   bandId           String
-  band             Band     @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  band             Band            @relation(fields: [bandId], references: [id], onDelete: Cascade)
   name             String
   email            String
   whatsapp         String?
@@ -420,8 +445,14 @@ model Lead {
   eventDescription String?
   metadata         Json?
   source           String?
-  createdAt        DateTime @default(now())
+  createdAt        DateTime        @default(now())
+  /// Veio de um pedido da busca de contratantes (`source` é texto livre e não serve de prova).
+  fromContractor   Boolean         @default(false)
+  /// UF do evento e casa do contratante (só na busca de contratantes).
+  state            String?
+  venueName        String?
   deals            Deal[]
+  contactRequest   ContactRequest?
 
   @@index([bandId, createdAt])
 }
@@ -442,6 +473,132 @@ model AdminUser {
   updatedAt          DateTime  @updatedAt
   stagesCreated      Stage[]   @relation("StageCreatedBy")
   stagesVerified     Stage[]   @relation("StageVerifiedBy")
+}
+
+/// Contratante: conta separada da banda (User) e da equipe (AdminUser). Busca bandas e pede contato.
+model Contractor {
+  id                     String            @id @default(cuid())
+  name                   String
+  email                  String            @unique
+  /// Só chega à banda para quem a pessoa pediu contato.
+  phone                  String
+  state                  String
+  city                   String
+  passwordHash           String
+  /// Muda a cada troca de senha: sessões abertas com a marca anterior deixam de valer (lib/session.ts).
+  sessionStamp           String?
+  /// Vazio = email não confirmado: a conta ainda não entra.
+  emailVerifiedAt        DateTime?
+  /// SHA-256 do token enviado por email (o token em si nunca é salvo).
+  verifyTokenHash        String?           @unique
+  verifyExpiresAt        DateTime?
+  passwordResetTokenHash String?           @unique
+  passwordResetExpiresAt DateTime?
+  termsAcceptedAt        DateTime
+  /// Dispensou o aviso "Você cuida de uma ou mais casas de show?".
+  venuesNoticeHiddenAt   DateTime?
+  disabledAt             DateTime?
+  lastLoginAt            DateTime?
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+  venues                 ContractorVenue[]
+  requests               ContactRequest[]
+  reviews                BandReview[]
+}
+
+/// Casa de show do contratante (opcional). Não tem relação com `Venue`, que é cadastro da banda.
+model ContractorVenue {
+  id           String           @id @default(cuid())
+  contractorId String
+  contractor   Contractor       @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  name         String
+  state        String
+  city         String
+  capacity     Int?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  requests     ContactRequest[]
+
+  @@index([contractorId, name])
+}
+
+/// Pedido de contato do contratante para UMA banda. A banda recebe uma cópia como `Lead`: remover o
+/// pedido daqui não mexe no contato dela. Com `hiredAt`, é um show na agenda do contratante.
+model ContactRequest {
+  id           String           @id @default(cuid())
+  contractorId String
+  contractor   Contractor       @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  bandId       String?
+  band         Band?            @relation(fields: [bandId], references: [id], onDelete: SetNull)
+  /// Cópias: o pedido continua legível se a banda ou a casa deixarem de existir.
+  bandName     String
+  leadId       String?          @unique
+  lead         Lead?            @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  venueId      String?
+  venue        ContractorVenue? @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  venueName    String?
+  /// Data pura do evento pedido.
+  eventDate    DateTime
+  eventType    String
+  state        String
+  city         String
+  message      String
+  createdAt    DateTime         @default(now())
+  /// Tirado da lista pelo contratante (dá para desfazer).
+  removedAt    DateTime?
+  /// O que ficou combinado. Só o contratante vê.
+  hiredAt      DateTime?
+  hiredDate    DateTime?
+  startTime    String?
+  endTime      String?
+  place        String?
+  valueCents   Int?
+
+  @@index([contractorId, eventDate])
+  @@index([bandId])
+  @@index([venueId])
+}
+
+/// A banda escolhe se o depoimento aparece no EPK.
+enum TestimonialStatus {
+  /// Ainda não escolheu (não aparece).
+  PENDING
+  /// Aparece.
+  ACCEPTED
+  /// Não aparece.
+  REFUSED
+}
+
+/// O que um contratante achou da banda: nota e depoimento. Vem do link que a banda envia depois do show
+/// (`showId`, um por show) ou, no fluxo de pedidos hoje escondido, da conta do contratante (`contractorId`,
+/// um por banda). Quais contam: `validReviewWhere` (lib/review-query.ts).
+model BandReview {
+  id                    String             @id @default(cuid())
+  contractorId          String?
+  contractor            Contractor?        @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  bandId                String
+  band                  Band               @relation(fields: [bandId], references: [id], onDelete: Cascade)
+  /// Show avaliado pelo link. Apagar o show não apaga a nota: senão bastaria apagar o show para sumir com ela.
+  showId                String?            @unique
+  show                  Show?              @relation(fields: [showId], references: [id], onDelete: SetNull)
+  /// 0 a 5; vazio = só deixou depoimento. Entra na média da banda, sem aprovação dela.
+  stars                 Int?
+  /// Depoimento: aparece no EPK só se a banda escolher mostrar.
+  quote                 String?
+  /// Nome de quem escreveu o depoimento.
+  author                String?
+  /// Quem é a pessoa: casa de show, evento.
+  role                  String?
+  testimonialStatus     TestimonialStatus?
+  /// Muda a cada texto novo: a banda responde ao texto que leu.
+  testimonialSentAt     DateTime?
+  /// Quando a banda escolheu mostrar ou não.
+  testimonialAnsweredAt DateTime?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  @@unique([contractorId, bandId])
+  @@index([bandId, testimonialStatus])
 }
 
 enum StageType {
@@ -744,6 +901,7 @@ enum NotificationType {
   SHOW_REMINDER
   PAYMENT_OVERDUE
   MEMBER_JOINED
+  TESTIMONIAL_RECEIVED
 }
 
 /// Notificação de UMA pessoa (central + push). Pertence à banda de origem: a central lista as de

@@ -1,5 +1,6 @@
 "use client";
 
+import { PrivacyLink } from "@/components/legal/LegalLinks";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { PhoneField, SelectField, TextAreaField, TextField } from "@/components/ui/fields";
@@ -145,7 +146,9 @@ export function PublicLeadForm({
         <Button type="submit" loading={loading} className="w-full sm:w-auto">
           {loading ? "Enviando…" : "Pedir orçamento"}
         </Button>
-        <p className="mt-2 text-xs text-fg-subtle">Seus dados são enviados só para a banda.</p>
+        <p className="mt-2 text-xs text-fg-subtle">
+          Seus dados são enviados só para a banda. <PrivacyLink>Política de privacidade</PrivacyLink>
+        </p>
       </div>
     </form>
   );

@@ -45,7 +45,7 @@ export default async function ContatosPage({ searchParams }: PageProps) {
         title="Contatos"
         description={
           <>
-            Pedidos de orçamento que chegam pelo formulário do seu site.{" "}
+            Pedidos que chegam pelo formulário do seu site e pela busca de contratantes.{" "}
             <Link href="/integracoes/contato" className={linkClass}>
               Configurar o formulário
             </Link>
@@ -57,7 +57,7 @@ export default async function ContatosPage({ searchParams }: PageProps) {
         <EmptyState
           icon={LeadIcon}
           title="Nenhum contato recebido ainda"
-          description="Conecte o formulário do seu site para receber pedidos de orçamento aqui."
+          description="Conecte o formulário do seu site ou apareça na busca de contratantes, em Dados da banda."
           action={
             canEdit
               ? {

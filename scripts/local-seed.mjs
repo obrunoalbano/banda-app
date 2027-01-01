@@ -112,6 +112,7 @@ for (const [id, name, type, city, state, genres, instagram, status] of stages) {
 }
 
 await client.end();
+await import("./local-seed-contractors.mjs");
 console.log(`Seed ok.
   Painel admin:    http://localhost:3000/admin/login  (admin@local.test / senha-admin-123)
   Login admin:     demo@local.test / senha-local-123   (administra Banda Demo e Segunda Banda)

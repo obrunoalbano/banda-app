@@ -10,16 +10,17 @@ import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { entryStatus, isShowOverdue, showDueDate, showResultCents } from "@/lib/finance";
 import { FINANCE_CATEGORY_LABELS, FINANCE_TYPE_LABELS } from "@/lib/finance-categories";
 import { entryMoneySelect } from "@/lib/finance-query";
-import { todayDateOnly } from "@/lib/shows";
+import { showHasStarted, todayDateOnly } from "@/lib/shows";
 import { Badge } from "@/components/ui/Badge";
 import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
 import { DangerZone } from "@/components/ui/DangerZone";
 import { DetailItem, DetailList, ExternalLink } from "@/components/ui/DetailList";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ButtonLink } from "@/components/ui/Button";
-import { AddIcon, EditIcon } from "@/components/ui/icons";
+import { CopyButton } from "@/components/ui/CopyButton";
+import { AddIcon, EditIcon, WhatsappIcon } from "@/components/ui/icons";
 import { containerClass, linkClass } from "@/components/ui/styles";
-import { formatDateOnly, formatDateOnlyLong } from "@/lib/format";
+import { formatDateOnly, formatDateOnlyLong, formatDateTimeShort } from "@/lib/format";
 import { Alert } from "@/components/ui/Alert";
 import { LineupPayoutButton } from "@/components/LineupPayoutButton";
 import { SplitToggleButton } from "@/components/SplitToggleButton";
@@ -29,7 +30,10 @@ import { listLineup } from "@/lib/lineup-query";
 import { formatCents } from "@/lib/money";
 import { prisma } from "@/lib/prisma";
 import { canAccess } from "@/lib/permissions";
+import { getPublicBaseUrl } from "@/lib/public-base-url";
+import { reviewRequestText } from "@/lib/reviews";
 import { requireBandModule } from "@/lib/session";
+import { showReviewUrl } from "@/lib/show-review-link";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -55,6 +59,7 @@ export default async function ShowDetalhePage({ params }: PageProps) {
     where: { id, bandId },
     include: {
       venue: { select: { id: true, name: true, city: true, state: true } },
+      review: { select: { createdAt: true, quote: true } },
       repertoire: {
         select: {
           id: true,
@@ -81,6 +86,7 @@ export default async function ShowDetalhePage({ params }: PageProps) {
   });
   if (!show) notFound();
 
+  const reviewUrl = showReviewUrl(await getPublicBaseUrl(), show.id);
   const today = todayDateOnly();
   const overdue = isShowOverdue(show, today);
   const entries = show.financeEntries;
@@ -177,6 +183,40 @@ export default async function ShowDetalhePage({ params }: PageProps) {
           ) : null}
         </DetailItem>
       </DetailList>
+
+      {canEdit && showHasStarted(show) ? (
+        <Card
+          title="Avaliação do contratante"
+          collapseId="show:avaliacao"
+          description="Envie o link para quem contratou o show. A nota entra na avaliação geral da banda, no Início. Vocês escolhem o que aparece no EPK."
+          className="mt-8"
+          actions={show.review ? <Badge tone="success">Recebida</Badge> : null}
+        >
+          {show.review ? (
+            <p className="text-sm text-fg-muted">
+              Recebida em {formatDateTimeShort(show.review.createdAt)}.{" "}
+              {show.review.quote && canAccess(access, "marketing", "edit") ? (
+                <Link href="/epk#depoimentos" className={linkClass}>
+                  Ver depoimento
+                </Link>
+              ) : null}
+            </p>
+          ) : (
+            <div className="flex flex-wrap gap-3">
+              <ButtonLink
+                href={`https://wa.me/?text=${encodeURIComponent(reviewRequestText({ band: bandName, date, url: reviewUrl }))}`}
+                icon={WhatsappIcon}
+                variant="secondary"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Enviar no WhatsApp
+              </ButtonLink>
+              <CopyButton text={reviewUrl} label="Copiar link" size="md" />
+            </div>
+          )}
+        </Card>
+      ) : null}
 
       {show.repertoire ? (
         <CollapsibleSection

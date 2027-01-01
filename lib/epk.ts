@@ -67,9 +67,17 @@ export function missingEpkSections(epk: {
 /** Seções que o plano Grátis não mostra na página nem no cadastro. */
 export const PRO_EPK_SECTIONS: readonly EpkSection[] = ["fotos", "depoimentos"];
 
-/** Conteúdo do EPK no plano Grátis: capa, frase, release e o primeiro vídeo. O resto fica guardado. */
-export function freeEpk<T extends { photos: unknown[]; videos: unknown[]; testimonials: unknown[] }>(epk: T): T {
-  return { ...epk, photos: [], videos: epk.videos.slice(0, FREE_LIMITS.epkVideos), testimonials: [] };
+/** Conteúdo do EPK no plano Grátis: capa, frase, release, nota e o primeiro vídeo. O resto fica guardado. */
+export function freeEpk<
+  T extends { photos: unknown[]; videos: unknown[]; testimonials: unknown[]; contractorTestimonials: unknown[] },
+>(epk: T): T {
+  return {
+    ...epk,
+    photos: [],
+    videos: epk.videos.slice(0, FREE_LIMITS.epkVideos),
+    testimonials: [],
+    contractorTestimonials: [],
+  };
 }
 
 /** Publicar exige o básico para a página não sair vazia. Mensagem de bloqueio ou `null`. */

@@ -1,5 +1,6 @@
 import { InstallAppToast } from "@/components/InstallAppToast";
 import { LoginForm } from "@/components/LoginForm";
+import { LoginTypeSwitch } from "@/components/LoginTypeSwitch";
 import { AuthLayout } from "@/components/ui/AuthLayout";
 import { linkClass } from "@/components/ui/styles";
 import type { Metadata } from "next";
@@ -11,8 +12,9 @@ export const metadata: Metadata = { title: "Entrar" };
 export default function LoginPage() {
   return (
     <AuthLayout
-      title="Entrar"
-      description="Use o email e a senha da sua conta."
+      top={<LoginTypeSwitch current="musico" />}
+      title="Entrar como músico"
+      description="Gerencie os shows, a agenda e os contatos da sua banda."
       footer={
         <>
           Ainda não tem conta?{" "}

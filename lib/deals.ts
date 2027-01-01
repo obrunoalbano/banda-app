@@ -38,12 +38,12 @@ export function canAddToVenues(deal: { step: DealStep; venueId: string | null })
   return deal.step === "GANHOU" && deal.venueId === null;
 }
 
-type LeadOrigin = { id: string; name: string; city: string | null };
+type LeadOrigin = { id: string; name: string; city: string | null; state: string | null };
 type StageOrigin = { id: string; name: string; city: string; state: string };
 
 /** Dados copiados para a negociação ao incluir um contato no fluxo. */
 export function dealFromLead(lead: LeadOrigin, bandId: string) {
-  return { bandId, source: "CONTATO" as const, leadId: lead.id, name: lead.name, city: lead.city, state: null };
+  return { bandId, source: "CONTATO" as const, leadId: lead.id, name: lead.name, city: lead.city, state: lead.state };
 }
 
 /** Dados copiados para a negociação ao incluir um palco do Explorar no fluxo. */
@@ -92,17 +92,25 @@ export function venuePrefillFromStage(stage: StageContact): VenuePrefill {
   };
 }
 
-type LeadContact = { name: string; email: string; whatsapp: string | null; city: string | null };
+type LeadContact = {
+  name: string;
+  email: string;
+  whatsapp: string | null;
+  city: string | null;
+  state: string | null;
+  /** Casa cadastrada pelo contratante (busca de contratantes). */
+  venueName: string | null;
+};
 
-/** Contato → casa: a pessoa vira o responsável; o nome da casa a banda preenche. */
+/** Contato → casa: a pessoa vira o responsável; sem casa informada, o nome a banda preenche. */
 export function venuePrefillFromLead(lead: LeadContact): VenuePrefill {
   return {
-    name: "",
+    name: lead.venueName ?? "",
     responsible: lead.name,
     phone: lead.whatsapp ?? "",
     email: lead.email,
     city: lead.city ?? "",
-    state: "",
+    state: lead.state ?? "",
     instagram: "",
   };
 }

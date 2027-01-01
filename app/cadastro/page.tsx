@@ -39,6 +39,14 @@ export default async function CadastroPage({ searchParams }: PageProps) {
           >
             Entrar
           </Link>
+          {joining ? null : (
+            <span className="mt-2 block">
+              Quer contratar uma banda?{" "}
+              <Link href="/contratante/cadastro" className={linkClass}>
+                Criar conta de contratante
+              </Link>
+            </span>
+          )}
         </>
       }
     >

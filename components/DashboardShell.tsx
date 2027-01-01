@@ -134,6 +134,7 @@ const ADMIN_NAV_GROUPS: NavGroup[] = [
         children: [
           { href: "/admin/usuarios/bandas", label: "Bandas" },
           { href: "/admin/usuarios/contas", label: "Contas" },
+          { href: "/admin/usuarios/contratantes", label: "Contratantes" },
           { href: "/admin/usuarios/administradores", label: "Administradores" },
         ],
       },

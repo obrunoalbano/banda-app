@@ -13,7 +13,7 @@ import { adminCreateBandSchema } from "@/lib/validations";
 export const POST = withAdmin(async (request) => {
   const parsed = await parseBody(request, adminCreateBandSchema);
   if (!parsed.ok) return parsed.response;
-  const { name, responsible, phone, email } = parsed.data;
+  const { name, types, state, city, responsible, phone, email } = parsed.data;
 
   let tempPassword: string | null = null;
   let owner = await prisma.user.findUnique({ where: { email }, select: { id: true, name: true, email: true, phone: true } });
@@ -24,7 +24,7 @@ export const POST = withAdmin(async (request) => {
       select: { id: true, name: true, email: true, phone: true },
     });
   }
-  const band = await createBandWithAdmin(owner, name);
+  const band = await createBandWithAdmin(owner, { name, types, state, city });
   if (!band) return jsonError(503, "Não foi possível criar a banda. Tente novamente.");
   // Contato da banda = o informado no formulário (não o da conta, se ela já existia).
   await prisma.band.update({ where: { id: band.id }, data: { responsible, phone } });

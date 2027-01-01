@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
-import { decideAccess, isPublicIntegrationPath, type SessionClaims } from "@/lib/access";
+import { decideAccess, isPublicIntegrationPath, toRole, type SessionClaims } from "@/lib/access";
 
 /**
  * Proxy (antigo middleware no Next ≤15). Protege tudo por padrão e separa as áreas por papel
- * (usuário × superadmin). As regras ficam em lib/access.ts (função pura, com teste).
+ * (usuário × superadmin × contratante). As regras ficam em lib/access.ts (função pura, com teste).
  */
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
@@ -25,8 +25,7 @@ export async function proxy(request: NextRequest) {
   const token = secret ? await getToken({ req: request, secret, secureCookie }) : null;
   const session: SessionClaims = token
     ? {
-        // Tokens antigos ("band" ou sem papel) são de usuário do app.
-        role: token.role === "superadmin" ? "superadmin" : "user",
+        role: toRole(token.role),
         mustChangePassword: token.mustChangePassword === true,
       }
     : null;

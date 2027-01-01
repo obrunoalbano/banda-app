@@ -1,5 +1,9 @@
 "use client";
 
+import type { BandType } from "@/app/generated/prisma/enums";
+import { BandPlaceFields } from "@/components/BandPlaceFields";
+import { BandTypesField } from "@/components/BandTypesField";
+import { PrivacyLink, TermsLink } from "@/components/legal/LegalLinks";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { PasswordField, PhoneField, TextField } from "@/components/ui/fields";
@@ -22,7 +26,14 @@ export function RegisterForm({ invite, bandLink }: { invite?: RegisterInvite; ba
     email: invite?.email ?? "",
     password: "",
     bandName: "",
+    types: [] as BandType[],
+    state: "",
+    city: "",
+    contractorSearch: true,
+    /** `null` = ainda não mexeu: acompanha o telefone da conta. */
+    bandPhone: null as string | null,
   });
+  const bandPhone = form.bandPhone ?? form.phone;
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
 
   async function handleSubmit(e: React.FormEvent) {
@@ -32,7 +43,7 @@ export function RegisterForm({ invite, bandLink }: { invite?: RegisterInvite; ba
       ? { ...account, inviteToken: invite.token }
       : bandLink
         ? { ...account, bandLinkToken: bandLink.token }
-        : form;
+        : { ...form, bandPhone };
     const data = await submit("/api/register", "POST", body, "Não foi possível cadastrar.");
     if (!data) return;
     const params = new URLSearchParams({ registered: "1", email: form.email.trim().toLowerCase() });
@@ -70,16 +81,23 @@ export function RegisterForm({ invite, bandLink }: { invite?: RegisterInvite; ba
         hint="Mínimo de 8 caracteres"
       />
       {invite || bandLink ? null : (
-        <TextField
-          label="Nome da banda"
-          required
-          autoComplete="organization"
-          value={form.bandName}
-          onChange={(e) => set({ bandName: e.target.value })}
-          hint="Você poderá criar outras bandas e convidar outras pessoas depois."
-        />
+        <>
+          <TextField
+            label="Nome da banda"
+            required
+            autoComplete="organization"
+            value={form.bandName}
+            onChange={(e) => set({ bandName: e.target.value })}
+            hint="Você poderá criar outras bandas e convidar outras pessoas depois."
+          />
+          <BandTypesField value={form.types} onValueChange={(types) => set({ types })} />
+          <BandPlaceFields value={{ ...form, bandPhone }} onValueChange={set} />
+        </>
       )}
-      <Button type="submit" loading={loading} className="mt-2 w-full">
+      <p className="mt-2 text-sm text-fg-muted">
+        Ao criar a conta, você concorda com os <TermsLink /> e a <PrivacyLink />.
+      </p>
+      <Button type="submit" loading={loading} className="w-full">
         {loading
           ? "Cadastrando…"
           : invite || bandLink

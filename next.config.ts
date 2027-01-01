@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
       // "Integrantes" (acesso ao app) virou "Usuários"; Integrantes agora é a formação da banda (Dados da banda).
       // Só a raiz: /banda/integrantes/novo e /banda/integrantes/<id>/editar são da formação.
       { source: "/banda/integrantes", destination: "/banda/usuarios", permanent: false },
+      // Área do contratante: abre na busca.
+      { source: "/contratante", destination: "/contratante/buscar", permanent: false },
       // Painel superadmin: o grupo de usuários abre a primeira página.
       { source: "/admin/usuarios", destination: "/admin/usuarios/bandas", permanent: false },
     ];

@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 
   const parsed = await parseBody(request, registerSchema);
   if (!parsed.ok) return parsed.response;
-  const { password, bandName, inviteToken, bandLinkToken, ...data } = parsed.data;
+  const { password, bandName, types, state, city, contractorSearch, bandPhone, inviteToken, bandLinkToken, ...data } = parsed.data;
 
   const invite = inviteToken ? await findPendingInvite(inviteToken) : null;
   if (inviteToken) {
@@ -74,7 +74,14 @@ export async function POST(request: Request) {
     return setActiveBandCookie(NextResponse.json({ ok: true, bandId: linkBand.id }, { status: 201 }), linkBand.id);
   }
 
-  const band = await createBandWithAdmin(user, bandName!);
+  const band = await createBandWithAdmin(user, {
+    name: bandName!,
+    types: types!,
+    state: state!,
+    city: city!,
+    contractorSearch,
+    bandPhone,
+  });
   if (!band) {
     // Conta criada; a banda pode ser criada depois em /bandas.
     return NextResponse.json({ ok: true, bandId: null }, { status: 201 });

@@ -1,5 +1,6 @@
 import { AccountForm } from "@/components/AccountForm";
 import { InstallAppButton } from "@/components/InstallAppButton";
+import { AccountLegalNote } from "@/components/legal/LegalLinks";
 import { ButtonLink } from "@/components/ui/Button";
 import { KeyIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -34,6 +35,7 @@ export default async function ContaPage() {
         }
       />
       <AccountForm initial={{ ...user, phone: user.phone ?? "" }} />
+      <AccountLegalNote />
     </div>
   );
 }

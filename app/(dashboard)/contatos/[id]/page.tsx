@@ -3,11 +3,13 @@ import { ConfirmDeleteButton } from "@/components/ui/ConfirmDeleteButton";
 import { DangerZone } from "@/components/ui/DangerZone";
 import { DetailItem, DetailList, ExternalLink } from "@/components/ui/DetailList";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { EditIcon, EmailIcon, WhatsappIcon } from "@/components/ui/icons";
 import { CodeBlock } from "@/components/ui/CodeBlock";
 import { containerClass } from "@/components/ui/styles";
-import { formatDateTimeFull, whatsappHref } from "@/lib/format";
+import { CONTRACTOR_LEAD_SOURCE } from "@/lib/contractor-requests";
+import { formatDateTimeFull, formatSentAt, whatsappHref } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { canAccess } from "@/lib/permissions";
 import { requireBandModule } from "@/lib/session";
@@ -30,6 +32,52 @@ export default async function ContatoDetalhePage({ params }: PageProps) {
   });
 
   const wa = whatsappHref(lead.whatsapp);
+  const contact = {
+    email: (
+      <ExternalLink href={`mailto:${lead.email}`} icon={EmailIcon}>
+        {lead.email}
+      </ExternalLink>
+    ),
+    whatsapp: wa ? (
+      <ExternalLink href={wa} icon={WhatsappIcon}>
+        {lead.whatsapp}
+      </ExternalLink>
+    ) : (
+      lead.whatsapp
+    ),
+  };
+  const addToFlow =
+    canEdit && plan.isPro ? <AddToFlowButton origin={{ leadId: lead.id }} deal={deal} /> : null;
+
+  // Pedido da busca de contratantes: os dados são de quem pediu, então a única ação é "Adicionar ao fluxo".
+  if (lead.fromContractor) {
+    return (
+      <div className={containerClass}>
+        <PageHeader
+          eyebrow={<Badge tone="info">{CONTRACTOR_LEAD_SOURCE}</Badge>}
+          title={lead.name}
+          description={`Recebido ${formatSentAt(lead.createdAt)}`}
+          back={{ href: "/contatos", label: "Voltar aos contatos" }}
+          actions={addToFlow}
+        />
+        <DetailList className="max-w-3xl">
+          <DetailItem label="WhatsApp">{contact.whatsapp}</DetailItem>
+          <DetailItem label="Email">{contact.email}</DetailItem>
+          {lead.venueName ? <DetailItem label="Casa de show">{lead.venueName}</DetailItem> : null}
+          <DetailItem label="Origem">{CONTRACTOR_LEAD_SOURCE}</DetailItem>
+          <DetailItem label="Data do evento">{lead.eventDate}</DetailItem>
+          <DetailItem label="Cidade do evento">
+            {lead.city}/{lead.state}
+          </DetailItem>
+          <DetailItem label="Tipo de evento">{lead.eventType}</DetailItem>
+          <DetailItem label="Mensagem" wide preserveLines>
+            {lead.eventDescription}
+          </DetailItem>
+        </DetailList>
+      </div>
+    );
+  }
+
   const metadataStr = lead.metadata == null ? null : JSON.stringify(lead.metadata, null, 2);
 
   return (
@@ -47,29 +95,13 @@ export default async function ContatoDetalhePage({ params }: PageProps) {
         }
       />
 
-      {canEdit && plan.isPro ? (
-        <div className="mb-6">
-          <AddToFlowButton origin={{ leadId: lead.id }} deal={deal} />
-        </div>
-      ) : null}
+      {addToFlow ? <div className="mb-6">{addToFlow}</div> : null}
 
       <DetailList className="max-w-3xl">
         <DetailItem label="Email" wide>
-          <ExternalLink href={`mailto:${lead.email}`} icon={EmailIcon}>
-            {lead.email}
-          </ExternalLink>
+          {contact.email}
         </DetailItem>
-        <DetailItem label="WhatsApp">
-          {lead.whatsapp ? (
-            wa ? (
-              <ExternalLink href={wa} icon={WhatsappIcon}>
-                {lead.whatsapp}
-              </ExternalLink>
-            ) : (
-              lead.whatsapp
-            )
-          ) : null}
-        </DetailItem>
+        <DetailItem label="WhatsApp">{contact.whatsapp}</DetailItem>
         <DetailItem label="Origem">{lead.source}</DetailItem>
         <DetailItem label="Data do evento">{lead.eventDate}</DetailItem>
         <DetailItem label="Cidade">{lead.city}</DetailItem>

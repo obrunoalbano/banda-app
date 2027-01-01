@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { decideAccess, sessionStillValid, type SessionClaims } from "./access";
+import { decideAccess, sessionStillValid, toRole, type SessionClaims } from "./access";
 
 const band: SessionClaims = { role: "user", mustChangePassword: false };
 const bandTemp: SessionClaims = { role: "user", mustChangePassword: true };
 const admin: SessionClaims = { role: "superadmin", mustChangePassword: false };
 const adminTemp: SessionClaims = { role: "superadmin", mustChangePassword: true };
+const contractor: SessionClaims = { role: "contractor", mustChangePassword: false };
 const opts = { isProduction: true };
 const decide = (path: string, s: SessionClaims) => decideAccess(path, s, opts);
 
 describe("áreas públicas", () => {
-  it.each(["/login", "/cadastro", "/b/banda", "/embed/banda/shows", "/embed.js", "/api/public/v1/bands/x/shows", "/api/auth/session", "/api/register", "/api/leads/ingest", "/esqueci-senha", "/redefinir-senha", "/convite/abc", "/offline", "/manifest.webmanifest", "/sw.js", "/api/password/forgot", "/api/password/reset", "/api/cron/notificacoes", "/api/stripe/webhook", "/admin/login"])(
+  it.each(["/login", "/cadastro", "/b/banda", "/embed/banda/shows", "/embed.js", "/api/public/v1/bands/x/shows", "/api/auth/session", "/api/register", "/api/leads/ingest", "/esqueci-senha", "/redefinir-senha", "/convite/abc", "/termos", "/privacidade", "/offline", "/manifest.webmanifest", "/sw.js", "/api/password/forgot", "/api/password/reset", "/api/cron/notificacoes", "/api/stripe/webhook", "/admin/login"])(
     "%s sem sessão → allow",
     (path) => expect(decide(path, null)).toEqual({ type: "allow" }),
   );
@@ -70,6 +71,65 @@ describe("painel superadmin", () => {
   });
   it("caminho parecido não vaza para o painel", () => {
     expect(decide("/administrativo", band)).toEqual({ type: "allow" });
+  });
+});
+
+describe("área do contratante", () => {
+  it.each(["/contratante/entrar", "/contratante/cadastro", "/contratante/confirmar", "/contratante/esqueci-senha", "/contratante/redefinir-senha", "/api/contractor/register", "/api/contractor/verify", "/api/contractor/password/forgot", "/api/contractor/password/reset"])(
+    "%s sem sessão → allow",
+    (path) => expect(decide(path, null)).toEqual({ type: "allow" }),
+  );
+  it("sem sessão: página → login do contratante, API → 401", () => {
+    expect(decide("/contratante/buscar", null)).toEqual({
+      type: "redirect",
+      to: "/contratante/entrar",
+      withCallback: true,
+    });
+    expect(decide("/contratante/bandas/x/logo", null)).toMatchObject({ type: "redirect" });
+    expect(decide("/api/contractor/requests", null)).toMatchObject({ type: "json", status: 401 });
+  });
+  it("contratante acessa a própria área", () => {
+    expect(decide("/", contractor)).toEqual({ type: "redirect", to: "/contratante/buscar" });
+    expect(decide("/contratante/bandas/x", contractor)).toEqual({ type: "allow" });
+  });
+  it("fluxo de pedidos: some quando desligado e volta quando ligado", () => {
+    const at = (path: string, contractorRequests: boolean) =>
+      decideAccess(path, contractor, { isProduction: true, contractorRequests });
+    for (const path of ["/contratante/pedidos", "/contratante/agenda", "/contratante/contratadas", "/contratante/casas/nova"]) {
+      expect(at(path, false)).toEqual({ type: "redirect", to: "/contratante/buscar" });
+      expect(at(path, true)).toEqual({ type: "allow" });
+    }
+    for (const path of ["/api/contractor/requests", "/api/contractor/reviews", "/api/contractor/venues/x"]) {
+      expect(at(path, false)).toMatchObject({ type: "json", status: 404 });
+      expect(at(path, true)).toEqual({ type: "allow" });
+    }
+  });
+  it("link de avaliação do show abre sem sessão e com qualquer papel", () => {
+    for (const session of [null, band, contractor, admin]) {
+      expect(decide("/avaliar/abc.def", session)).toEqual({ type: "allow" });
+      expect(decide("/api/reviews/abc.def", session)).toEqual({ type: "allow" });
+    }
+  });
+  it("contratante não entra no app da banda nem no painel", () => {
+    for (const path of ["/casas", "/contatos", "/financeiro", "/admin/palcos"]) {
+      expect(decide(path, contractor)).toEqual({ type: "redirect", to: "/contratante/buscar" });
+    }
+    for (const path of ["/api/shows", "/api/leads/x", "/api/band", "/api/admin/stages"]) {
+      expect(decide(path, contractor)).toMatchObject({ type: "json", status: 403 });
+    }
+  });
+  it("banda e equipe não entram na área do contratante", () => {
+    expect(decide("/contratante/buscar", band)).toEqual({ type: "redirect", to: "/inicio" });
+    expect(decide("/contratante/buscar", admin)).toEqual({ type: "redirect", to: "/admin" });
+    expect(decide("/api/contractor/requests", band)).toMatchObject({ type: "json", status: 403 });
+  });
+  it("papel do token: desconhecido ou antigo = usuário do app", () => {
+    expect([toRole("contractor"), toRole("superadmin"), toRole("band"), toRole(undefined)]).toEqual([
+      "contractor",
+      "superadmin",
+      "user",
+      "user",
+    ]);
   });
 });
 

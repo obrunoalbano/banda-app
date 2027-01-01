@@ -28,7 +28,7 @@ describe("canAddToVenues", () => {
 
 describe("origem da negociação", () => {
   it("contato", () => {
-    expect(dealFromLead({ id: "l1", name: "Ana", city: "Santos" }, "b1")).toEqual({
+    expect(dealFromLead({ id: "l1", name: "Ana", city: "Santos", state: null }, "b1")).toEqual({
       bandId: "b1",
       source: "CONTATO",
       leadId: "l1",
@@ -72,7 +72,14 @@ describe("pré-preenchimento da casa", () => {
     expect(venuePrefillFromStage({ ...stage, whatsapp: "(13) 99999-0000" }).phone).toBe("(13) 99999-0000");
   });
   it("contato: a pessoa vira o responsável", () => {
-    expect(venuePrefillFromLead({ name: "Ana", email: "ana@x.com", whatsapp: null, city: null })).toEqual({
+    const lead = { name: "Ana", email: "ana@x.com", whatsapp: null, city: null, state: null, venueName: null };
+    // Pedido da busca de contratantes já traz a casa e a UF.
+    expect(venuePrefillFromLead({ ...lead, city: "Curitiba", state: "PR", venueName: "Casa do Porto" })).toMatchObject({
+      name: "Casa do Porto",
+      city: "Curitiba",
+      state: "PR",
+    });
+    expect(venuePrefillFromLead(lead)).toEqual({
       name: "",
       responsible: "Ana",
       phone: "",

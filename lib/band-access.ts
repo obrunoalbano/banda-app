@@ -1,5 +1,5 @@
 import type { NextResponse } from "next/server";
-import type { BandRole } from "@/app/generated/prisma/enums";
+import type { BandRole, BandType } from "@/app/generated/prisma/enums";
 import { isUniqueViolation } from "@/lib/api";
 import { parseBandLinkToken } from "@/lib/band-link";
 import { findAvailableSlug } from "@/lib/band-slug";
@@ -16,15 +16,19 @@ import { ACTIVE_BAND_COOKIE, activeBandCookieOptions } from "@/lib/session";
 type Owner = { id: string; name: string; email: string; phone: string | null };
 
 /** Cria a banda com o usuário como ADMINISTRADOR. O slug pode colidir com um cadastro simultâneo: tenta de novo. */
-export async function createBandWithAdmin(owner: Owner, name: string): Promise<{ id: string } | null> {
+export async function createBandWithAdmin(
+  owner: Owner,
+  band: { name: string; types: BandType[]; state: string; city: string; contractorSearch?: boolean; bandPhone?: string | null },
+): Promise<{ id: string } | null> {
+  const { bandPhone, ...data } = band;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       return await prisma.band.create({
         data: {
-          name,
+          ...data,
           responsible: owner.name,
-          phone: owner.phone ?? "",
-          slug: await findAvailableSlug(name),
+          phone: bandPhone ?? owner.phone ?? "",
+          slug: await findAvailableSlug(band.name),
           members: {
             create: { userId: owner.id, name: owner.name, email: owner.email, role: "ADMIN", joinedAt: new Date() },
           },

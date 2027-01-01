@@ -142,7 +142,7 @@ Tamanhos: **16px** dentro de botões (automático), **20px** no menu, **40px** (
 | `ConfirmButton` | Qualquer ação que precise de confirmação (irreversível ou com efeito colateral). | `label`, `title`, `description`, `confirmLabel`, `tone` `primary`·`danger`, `onConfirm(): Promise<string \| null>` (retorne a mensagem de erro para manter aberto), `disabledReason`, `size`, `result` (conteúdo mostrado no próprio modal após confirmar — ex.: link gerado para copiar; com ele o modal troca a pergunta pelo resultado e um botão Fechar) |
 | `Sheet` | Painel lateral modal com detalhes de um item sem sair da tela (ex.: card do Fluxo de contatos). Controlado: `open`/`onClose`; Esc, X e clique fora passam pelo estado do pai; ao abrir, o foco vai para o título. | `open`, `onClose`, `title`, `description`, `children` |
 | `DropdownMenu` | Menu suspenso de ações a partir de um botão (ex.: avatar do header → conta e Sair). Padrão "menu button" do WAI-ARIA: abre com clique/Enter/Espaço/seta ↓ (foco no 1º item), setas/Home/End navegam, Esc fecha e devolve o foco, Tab/clique fora/escolher item fecham. Botão `type="submit"` dentro de `<form>` não fecha o menu ao ser escolhido (fechar desmontaria o form e cancelaria o envio). | `label` (nome acessível), `trigger`, `triggerClassName`, `panelClassName` (ex.: largura maior), `align` `start`·`end`; itens `DropdownMenuLink` (`href`, `icon`), `DropdownMenuSeparator`, `DropdownMenuHeader`, ou botão com `role="menuitem"` + `menuItemClass` |
-| `SegmentedLinks` | Alternar visões da mesma lista pela URL (ex.: Próximos × Anteriores nos Shows), com contagem opcional. | `label`, `options` (`href`, `label`, `count`, `current`) |
+| `SegmentedLinks` | Alternar visões da mesma lista pela URL (ex.: Próximos × Anteriores nos Shows), com contagem opcional. `fullWidth` para escolher entre telas irmãs (login). | `label`, `options` (`href`, `label`, `count`, `current`) |
 | `DangerZone` | Bloco no **fim** da página de detalhe para a ação destrutiva (fora do cabeçalho, longe de "Alterar"). | `title` ("Remover show"), `description` (consequência), filho `ConfirmDeleteButton` |
 | `ConfirmDeleteButton` | Remover um registro via `DELETE` na API. | `endpoint`, `redirectTo`, `itemLabel` (ex.: `a casa "Bar X"`), `disabledReason`, `successMessage` (aviso depois, ex.: "Show removido.") |
 | `showToast` / `Toaster` | Aviso curto de sucesso quando a ação **muda de página** (cadastrar, salvar e voltar ao detalhe, remover). Chame `showToast("Casa cadastrada.")` antes do `router.push`; o `<Toaster>` (layout raiz, `role="status"`) mostra por ~4,5 s, acima da barra de abas no celular. Erros nunca viram toast: ficam no `Alert` do formulário. Quem continua na mesma página usa `Alert tone="success"`. | `message` |
@@ -187,6 +187,7 @@ Complementos: `Alert` (erro/sucesso no topo do form), `FormActions` (rodapé com
 | `Table` + `Tr` + `Td` | Listagens. `caption` (sr-only) obrigatório; **todo `Td` recebe `label`** (vira rótulo no card). `strong` = coluna principal; o nome que abre o detalhe é **`RowLink`** (a linha/card inteiro vira área de clique — outros links na mesma linha levam `relative z-10`); `numeric`; `align="right"` = ações; `cardHidden` = só na tabela (ex.: "Detalhes", redundante no card). Vira tabela pelo **espaço disponível** (container query `@3xl`, ≥ 768px), não pela janela — com o menu lateral aberto num notebook, continua em cards; `overflow-x-auto` garante que nenhuma coluna fique escondida. |
 | `Pagination` + `parsePage`/`pageArgs` | `?pagina=N`, 50 por página, preserva filtros via `searchParams`. |
 | `FilterBar` + `FilterField` | Filtros de listagem como `<form method="get">` (estado na URL). Aplicar/Limpar inclusos; `extraActions` para atalhos. No celular fica recolhida atrás do botão "Filtros (n)" (`FilterDisclosure`). |
+| `chipClass` | Filtro em pílula (link com `aria-current` ou botão com `aria-pressed`): casas e situação na área do contratante. Poucas opções, escolha única. |
 | `Badge` | Status curto (1–3 palavras) por `tone`. Componentes de domínio: `StatusBadge`, `ShowPaymentBadge` (`overdue` → "Atrasado"), `FinanceEntryStatusBadge` (Pago · Pendente · Atrasado). |
 | `Stat` | Indicador numérico de resumo (rótulo, valor grande `tabular`, `hint`). `tone="danger"` só quando o valor tem significado (ex.: resultado negativo). Em grade: `grid gap-3 sm:grid-cols-2 lg:grid-cols-5`. |
 | `Alert` | Feedback em bloco: `tone` `danger`(padrão)·`success`·`warning`·`info`; `title` opcional. |
@@ -194,7 +195,7 @@ Complementos: `Alert` (erro/sucesso no topo do form), `FormActions` (rodapé com
 | `CodeBlock` | Valores técnicos (URL, token, JSON) com `copyable` e `wrap`. |
 | `StatusPage` | Telas de não encontrado / erro (ícone, título, descrição, ações). |
 | `Brand` / `PRODUCT_NAME` | Marca: logotipo só em texto, "**banda** app" (minúsculo; "app" em `text-fg-muted`). Nunca escreva o nome do produto à mão. |
-| `AuthLayout` | Telas públicas de autenticação (marca + card + link alternativo no rodapé). |
+| `AuthLayout` | Telas públicas de autenticação (marca + card + link alternativo no rodapé; `top` = acima do título). |
 
 Receitas de classe (`styles.ts`) para casos sem componente: `cx`, `buttonClass(variant,size)`, `iconButtonClass(size)`, `inputClass`/`inputSmClass`, `labelClass`, `hintClass`, `linkClass`, `subtleLinkClass`, `containerClass`/`containerNarrowClass`/`containerWideClass`, `toneClass`.
 
@@ -256,7 +257,8 @@ Para itens com foto e ações (não cabem numa tabela): `FilterBar` + contagem (
 
 ### Público
 - **Raiz (`/`):** sem página; leva ao login ou ao Início. O site do produto fica fora do app (projeto `banda-site`, endereço em `PRODUCT_SITE_URL`); a marca das páginas públicas (agenda, contato, EPK) leva a ele.
-- **Login / cadastro:** `AuthLayout` (título, descrição, form com botão `w-full`, link alternativo no `footer`).
+- **Termos e privacidade (`/termos`, `/privacidade`):** `LegalPage`, texto corrido em `containerNarrowClass`, sem shell. O texto vem de `docs/legal/*.md`; campo entre colchetes aparece destacado, com aviso de rascunho. Links sempre por `TermsLink`/`PrivacyLink` (abrem em outra aba, para não perder o formulário).
+- **Login / cadastro:** `AuthLayout` (título, descrição, form com botão `w-full`, link alternativo no `footer`). Os dois logins têm no topo a escolha **Músico × Contratante** (`LoginTypeSwitch`), que troca entre `/login` e `/contratante/entrar`.
 
 ### Público (agenda da banda) — ver `docs/integracoes.md`
 - **Página `/b/[slug]`:** sem shell do app; `h1` = nome da banda; `PublicShowList`; rodapé "Agenda publicada com" + `Brand`; JSON-LD.

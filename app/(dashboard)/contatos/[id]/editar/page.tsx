@@ -14,7 +14,8 @@ export default async function EditarContatoPage({ params }: PageProps) {
   const { bandId } = await requireBandModule("marketing", "edit", "/contatos");
   const { id } = await params;
   const lead = await prisma.lead.findFirst({
-    where: { id, bandId },
+    // Pedido de contratante não é alterado pela banda.
+    where: { id, bandId, fromContractor: false },
     select: {
       id: true,
       name: true,

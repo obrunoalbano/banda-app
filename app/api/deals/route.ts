@@ -32,7 +32,7 @@ export const POST = withBand(async (request, { bandId }) => {
   if ("leadId" in origin) {
     const lead = await prisma.lead.findFirst({
       where: { id: origin.leadId, bandId },
-      select: { id: true, name: true, city: true },
+      select: { id: true, name: true, city: true, state: true },
     });
     if (!lead) return jsonError(404, "Contato não encontrado");
     data = dealFromLead(lead, bandId);

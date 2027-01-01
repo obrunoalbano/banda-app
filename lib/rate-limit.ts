@@ -73,6 +73,20 @@ export const RATE_LIMITS = {
   outreachAi: { limit: 5, windowMs: 60_000 },
   /** Ativações de push (inscrição do aparelho) por conta. */
   pushSubscribe: { limit: 20, windowMs: 10 * 60_000 },
+  /** Emails de confirmação por endereço (cadastro e reenvio do contratante). */
+  contractorVerifyEmail: { limit: 4, windowMs: 60 * 60_000 },
+  /** Páginas da busca e das bandas por contratante (anti-raspagem). */
+  contractorSearch: { limit: 300, windowMs: 10 * 60_000 },
+  /** Pedidos de contato por contratante (cada um vira contato e notificação em uma banda). */
+  contactRequest: { limit: 20, windowMs: 60 * 60_000 },
+  /** Pedidos do mesmo contratante para a mesma banda. */
+  contactRequestBand: { limit: 5, windowMs: 24 * 60 * 60_000 },
+  /** Envio da avaliação de um show pelo link, por IP. */
+  showReview: { limit: 20, windowMs: 10 * 60_000 },
+  /** Avaliações salvas por contratante (depoimento novo avisa a banda). */
+  contractorReview: { limit: 30, windowMs: 60 * 60_000 },
+  /** Casas cadastradas por contratante. */
+  contractorVenue: { limit: 30, windowMs: 60 * 60_000 },
   /** Leads recebidos por token. */
   leadIngest: { limit: 60, windowMs: 60_000 },
   /** Envios do formulário público por IP + banda. */
