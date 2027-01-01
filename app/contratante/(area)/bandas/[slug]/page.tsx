@@ -1,20 +1,19 @@
 import styles from "@/components/contractor/BandCover.module.css";
 import { BandVideo } from "@/components/contractor/BandVideo";
-import { ContactRequestForm } from "@/components/contractor/ContactRequestForm";
+import { ContactRequestForm, type ContactRequestValues } from "@/components/contractor/ContactRequestForm";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
-import { BackIcon, ExternalLinkIcon, LocationIcon, PhoneIcon, StarIcon, WhatsappIcon } from "@/components/ui/icons";
+import { BackIcon, ExternalLinkIcon, LocationIcon, PhoneIcon, StarIcon } from "@/components/ui/icons";
 import { containerClass, cx, subtleLinkClass } from "@/components/ui/styles";
 import { BAND_TYPE_LABELS, sortBandTypes } from "@/lib/band-type";
 import { getVisibleBand, requireContractor } from "@/lib/contractor-query";
-import { capitalize, EVENT_TYPES, hourLabel, type EventType } from "@/lib/contractor-requests";
+import { capitalize, EVENT_TYPES, hourLabel, VENUE_EVENT_TYPE } from "@/lib/contractor-requests";
 import { bandInitial, SEARCH_PATH } from "@/lib/contractor-search";
 import { releaseParagraphs } from "@/lib/epk";
 import { getPublicEpk } from "@/lib/epk-query";
 import { CONTRACTOR_REQUESTS } from "@/lib/features";
-import { formatDayMonthWeekday, whatsappHref } from "@/lib/format";
-import { whatsappMessageHref } from "@/lib/outreach";
+import { formatDayMonthWeekday } from "@/lib/format";
 import { getPublicAgenda } from "@/lib/public-agenda-query";
 import { prisma } from "@/lib/prisma";
 import { RATE_LIMITS, rateLimit } from "@/lib/rate-limit";
@@ -41,7 +40,18 @@ async function lastRequest(contractorId: string) {
   const last = await prisma.contactRequest.findFirst({
     where: { contractorId, removedAt: null, hiredAt: null, eventDate: { gte: todayDateOnly() } },
     orderBy: { createdAt: "desc" },
-    select: { eventDate: true, eventType: true, state: true, city: true, message: true, venueId: true },
+    select: {
+      eventDate: true,
+      eventType: true,
+      state: true,
+      city: true,
+      message: true,
+      venueId: true,
+      venueName: true,
+      venueAddress: true,
+      venueCapacity: true,
+      venueInstagram: true,
+    },
   });
   return last && { ...last, eventDate: toDateOnlyString(last.eventDate) };
 }
@@ -73,7 +83,7 @@ export default async function BandaPage({ params, searchParams }: PageProps) {
   const [epk, agenda, last] = await Promise.all([
     getPublicEpk(band.slug),
     getPublicAgenda(band.slug, SHOWS_LIMIT + 10),
-    CONTRACTOR_REQUESTS ? lastRequest(contractor.id) : null,
+    lastRequest(contractor.id),
   ]);
   // A banda escolhe se a nota aparece (opção do EPK).
   const rating = epk?.rating;
@@ -82,19 +92,22 @@ export default async function BandaPage({ params, searchParams }: PageProps) {
   const cover = epk?.cover;
   const { venues } = contractor;
 
-  const phoneHref = whatsappHref(band.phone);
-
-  // "Buscar para" da busca: a casa escolhida já vem marcada no pedido.
+  // "Buscar para" da busca: a casa escolhida já vem preenchida no pedido.
   const venue = typeof sp.casa === "string" ? venues.find((v) => v.id === sp.casa) : undefined;
-  const reuse = last && (!venue || last.venueId === venue.id) ? last : null;
-  const reusedVenue = reuse && venues.find((v) => v.id === reuse.venueId);
-  const initial = {
-    venueId: (venue ?? reusedVenue)?.id ?? (reuse ? "" : (venues[0]?.id ?? "")),
+  const reuse = !venue && last ? last : null;
+  const initial: ContactRequestValues = {
     eventDate: reuse?.eventDate ?? "",
-    eventType: EVENT_TYPES.find((t) => t === reuse?.eventType) ?? ("" as EventType | ""),
-    state: reuse?.state ?? contractor.state,
-    city: reuse?.city ?? contractor.city,
+    state: venue?.state ?? reuse?.state ?? contractor.state,
+    city: venue?.city ?? reuse?.city ?? contractor.city,
+    eventType: venue ? VENUE_EVENT_TYPE : (EVENT_TYPES.find((t) => t === reuse?.eventType) ?? ""),
     message: reuse?.message ?? "",
+    venue: {
+      id: venue?.id ?? reuse?.venueId ?? null,
+      name: venue?.name ?? reuse?.venueName ?? "",
+      address: reuse?.venueAddress ?? "",
+      capacity: venue?.capacity ?? reuse?.venueCapacity ?? null,
+      instagram: reuse?.venueInstagram ?? "",
+    },
   };
 
   return (
@@ -158,20 +171,9 @@ export default async function BandaPage({ params, searchParams }: PageProps) {
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          {CONTRACTOR_REQUESTS ? (
-            <ButtonLink href="#pedir" className="lg:hidden">
-              Pedir contato
-            </ButtonLink>
-          ) : phoneHref ? (
-            <ButtonLink
-              href={whatsappMessageHref(phoneHref, "Olá! Encontrei vocês no banda app e quero falar sobre um show.")}
-              icon={WhatsappIcon}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Chamar no WhatsApp
-            </ButtonLink>
-          ) : null}
+          <ButtonLink href="#pedir" className="lg:hidden">
+            Pedir contato
+          </ButtonLink>
           {epk ? (
             <ButtonLink
               href={`/b/${band.slug}/epk`}
@@ -186,7 +188,7 @@ export default async function BandaPage({ params, searchParams }: PageProps) {
         </div>
       </div>
 
-      <div className={cx("mt-6 grid items-start gap-8", CONTRACTOR_REQUESTS && "lg:grid-cols-[minmax(0,1fr)_24rem]")}>
+      <div className="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col gap-8">
           {paragraphs.length ? (
             <section aria-labelledby="sobre">
@@ -237,15 +239,13 @@ export default async function BandaPage({ params, searchParams }: PageProps) {
             )}
           </section>
         </div>
-        {CONTRACTOR_REQUESTS ? (
-          <ContactRequestForm
-            band={{ slug: band.slug, name: band.name }}
-            venues={venues}
-            initial={initial}
-            reused={!!reuse}
-            minDate={toDateOnlyString(todayDateOnly())}
-          />
-        ) : null}
+        <ContactRequestForm
+          band={{ slug: band.slug, name: band.name }}
+          contact={{ email: contractor.email, phone: contractor.phone }}
+          initial={initial}
+          reused={!!reuse}
+          minDate={toDateOnlyString(todayDateOnly())}
+        />
       </div>
     </div>
   );

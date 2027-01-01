@@ -3,5 +3,8 @@
  * textos públicos (docs/legal) e a documentação (docs/contratantes.md §6).
  */
 
-/** Contratante: pedidos pelo formulário, agenda, bandas contratadas e minhas casas. */
+/**
+ * Contratante: Meus pedidos, agenda, bandas contratadas e minhas casas. O formulário "Pedir contato" da página
+ * da banda não depende daqui: o pedido já fica gravado na conta para quando a tela for ligada.
+ */
 export const CONTRACTOR_REQUESTS: boolean = false;

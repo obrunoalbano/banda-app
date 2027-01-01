@@ -30,6 +30,7 @@ Temos dois papéis:
 | --- | --- | --- |
 | **Conta de banda:** nome, email, telefone (opcional), senha | Criar a conta, entrar, recuperar a senha | Contrato (art. 7º, V) |
 | **Conta de contratante:** nome, email, telefone, estado, cidade, senha, data do aceite dos termos | Criar a conta, confirmar o email, abrir a busca na sua cidade | Contrato (art. 7º, V) |
+| **Pedido de contato a uma banda, feito pelo contratante:** nome, email, WhatsApp, data, cidade e tipo do evento, mensagem e, se for casa de show, nome, endereço, capacidade e Instagram da casa | Entregar o pedido à banda escolhida, avisá-la e preencher seu próximo pedido | Contrato (art. 7º, V) |
 | **Dados da banda:** nome, logo, tipo, cidade, responsável, telefone, shows, ensaios, repertórios, financeiro | Oferecer as ferramentas do app e, se a banda escolher, mostrar nome, logo, tipo, cidade e telefone na busca de contratantes | Contrato (art. 7º, V) |
 | **Dados de outras pessoas cadastrados pela banda:** integrantes (nome, instrumento, parte do cachê, chave Pix, que pode ser um CPF ou telefone), responsáveis por casas, contatos | Guardar e organizar para a banda | Definida pela banda |
 | **Formulário da página ou do site da banda:** nome, email, WhatsApp, evento, mensagem | Entregar o contato à banda | Definida pela banda |
@@ -47,7 +48,7 @@ A senha é guardada embaralhada, de um jeito que não conseguimos ler. **Os dado
 
 - **Usuários da banda:** veem o que o administrador permite para cada um.
 - **Contratantes:** veem nome, logo, tipo, cidade e telefone das bandas que escolheram aparecer na busca, e o EPK e a agenda que elas publicaram.
-- **Bandas:** não veem quem procurou por elas na busca. Se você chamar uma banda no WhatsApp, ela recebe seu número pelo próprio WhatsApp. Veem a média das notas que receberam, em quais shows já houve avaliação, e os depoimentos com o nome de quem escreveu. Como a banda sabe para quem enviou o link, com poucas notas ela pode deduzir de quem é cada uma.
+- **Bandas:** não veem quem procurou por elas na busca. Se você pedir contato pelo formulário, só a banda escolhida recebe o pedido, com seus dados, e ele fica nos contatos dela. Se você ligar ou escrever para o telefone de uma banda, ela recebe seu número por ali. Veem a média das notas que receberam, em quais shows já houve avaliação, e os depoimentos com o nome de quem escreveu. Como a banda sabe para quem enviou o link, com poucas notas ela pode deduzir de quem é cada uma.
 - **Qualquer pessoa com o endereço:** vê a agenda pública e o EPK que a banda ativou, com a média das notas e os depoimentos que ela escolheu mostrar.
 - **Nossa equipe:** acessa dados de contas e bandas para dar suporte, cuidar da segurança e cobrar a assinatura.
 

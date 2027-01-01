@@ -67,17 +67,20 @@ const PUBLIC_CONTRACTOR = new Set([
   "/api/contractor/password/reset",
 ]);
 
-/** Fluxo de pedidos do contratante: some por completo enquanto `CONTRACTOR_REQUESTS` estiver desligado. */
+/**
+ * Acompanhamento de pedidos do contratante: some enquanto `CONTRACTOR_REQUESTS` estiver desligado. Enviar um
+ * pedido (`/api/contractor/requests`, exato) funciona sempre: é o formulário da página da banda.
+ */
 const CONTRACTOR_REQUEST_PATHS = [
   "/contratante/pedidos",
   "/contratante/agenda",
   "/contratante/contratadas",
   "/contratante/casas",
-  "/api/contractor/requests",
   "/api/contractor/reviews",
   "/api/contractor/venues",
 ];
 const isContractorRequestPath = (path: string) =>
+  path.startsWith("/api/contractor/requests/") ||
   CONTRACTOR_REQUEST_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
 /** APIs sem sessão (cada uma tem sua própria proteção: token, rate limit, opt-in…). */

@@ -98,8 +98,9 @@ type LeadContact = {
   whatsapp: string | null;
   city: string | null;
   state: string | null;
-  /** Casa cadastrada pelo contratante (busca de contratantes). */
+  /** Casa informada pelo contratante (busca de contratantes). */
   venueName: string | null;
+  venueInstagram: string | null;
 };
 
 /** Contato → casa: a pessoa vira o responsável; sem casa informada, o nome a banda preenche. */
@@ -111,7 +112,7 @@ export function venuePrefillFromLead(lead: LeadContact): VenuePrefill {
     email: lead.email,
     city: lead.city ?? "",
     state: lead.state ?? "",
-    instagram: "",
+    instagram: lead.venueInstagram ?? "",
   };
 }
 

@@ -1,40 +1,53 @@
 "use client";
 
 import { CitySelectFields } from "@/components/CitySelectFields";
+import { PrivacyLink } from "@/components/legal/LegalLinks";
 import { Alert } from "@/components/ui/Alert";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/fields";
 import { InfoIcon } from "@/components/ui/icons";
+import { cx, linkClass } from "@/components/ui/styles";
 import { useJsonSubmit } from "@/hooks/useJsonSubmit";
-import {
-  CONTRACTOR_LIMITS,
-  EVENT_TYPES_WITHOUT_VENUE,
-  VENUE_EVENT_TYPES,
-  type EventType,
-} from "@/lib/contractor-requests";
+import { CONTRACTOR_LIMITS, EVENT_TYPES, VENUE_EVENT_TYPE, type EventType } from "@/lib/contractor-requests";
+import { CONTRACTOR_REQUESTS } from "@/lib/features";
+import Link from "next/link";
 import { useState } from "react";
 
-type Values = {
-  /** "" = em outro lugar (ou conta sem casas). */
-  venueId: string;
-  eventDate: string;
-  eventType: EventType | "";
-  state: string;
-  city: string;
-  message: string;
+type VenueValues = {
+  /** Casa de "Minhas casas" de onde os dados vieram. */
+  id: string | null;
+  name: string;
+  address: string;
+  capacity: number | null;
+  instagram: string;
 };
 
+export type ContactRequestValues = {
+  eventDate: string;
+  state: string;
+  city: string;
+  eventType: EventType | "";
+  message: string;
+  venue: VenueValues;
+};
+
+/**
+ * "Pedir contato" na página da banda: o formulário público (PublicLeadForm) sem o que já está no cadastro.
+ * Nome, email e WhatsApp vão da conta; a cidade vem preenchida e só vira campo se o evento for em outra.
+ * O tipo "Casa de show" abre os dados da casa.
+ */
 export function ContactRequestForm({
   band,
-  venues,
+  contact,
   initial,
   reused,
   minDate,
 }: {
   band: { slug: string; name: string };
-  venues: { id: string; name: string; state: string; city: string }[];
-  initial: Values;
+  /** Dados da conta que vão no pedido. */
+  contact: { email: string; phone: string };
+  initial: ContactRequestValues;
   /** Os dados vieram do último pedido. */
   reused: boolean;
   minDate: string;
@@ -42,28 +55,45 @@ export function ContactRequestForm({
   const { submit, loading, error } = useJsonSubmit();
   const [form, setForm] = useState(initial);
   const [sent, setSent] = useState(false);
-  const set = (patch: Partial<Values>) => setForm((f) => ({ ...f, ...patch }));
-  const types = form.venueId ? VENUE_EVENT_TYPES : EVENT_TYPES_WITHOUT_VENUE;
-  const eventType = form.eventType && types.includes(form.eventType) ? form.eventType : "";
+  const [changingCity, setChangingCity] = useState(false);
+  const set = (patch: Partial<ContactRequestValues>) => setForm((f) => ({ ...f, ...patch }));
+  const setVenue = (patch: Partial<VenueValues>) => setForm((f) => ({ ...f, venue: { ...f.venue, ...patch } }));
+  const isVenue = form.eventType === VENUE_EVENT_TYPE;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const { venueId, state, city, ...rest } = form;
-    const body = { band: band.slug, ...rest, eventType, ...(venueId ? { venueId } : { state, city }) };
-    if (await submit("/api/contractor/requests", "POST", body, "Não foi possível enviar.")) setSent(true);
+    const { venue, ...rest } = form;
+    const body = { band: band.slug, ...rest, ...(isVenue ? { venue } : {}) };
+    if (await submit("/api/contractor/requests", "POST", body, "Não foi possível enviar. Tente novamente.")) {
+      setSent(true);
+    }
   }
 
   return (
     <div id="pedir" className="scroll-mt-20">
-      <Card title="Pedir contato" description="A banda recebe o pedido com seu nome, email e telefone.">
+      <Card title="Pedir contato" description="Conte sobre o evento. A banda responde pelo WhatsApp ou email.">
         {sent ? (
           <div className="flex flex-col gap-4">
             <Alert tone="success" title={`Pedido enviado para ${band.name}`}>
-              A banda responde pelo seu WhatsApp ou email.
+              A banda vai entrar em contato pelo WhatsApp ou email da sua conta.
             </Alert>
-            <ButtonLink href="/contratante/pedidos" variant="secondary" className="w-full">
-              Ver meus pedidos
-            </ButtonLink>
+            {CONTRACTOR_REQUESTS ? (
+              <ButtonLink href="/contratante/pedidos" variant="secondary" className="w-full">
+                Ver meus pedidos
+              </ButtonLink>
+            ) : (
+              <Button
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  // Continua preenchido: muda só a data, que é o que costuma mudar.
+                  set({ eventDate: "" });
+                  setSent(false);
+                }}
+              >
+                Pedir para outra data
+              </Button>
+            )}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -73,65 +103,115 @@ export function ContactRequestForm({
                 Preenchido com os dados do seu último pedido.
               </p>
             ) : null}
-            {venues.length ? (
-              <SelectField
-                label="Para qual casa"
-                value={form.venueId}
-                onChange={(e) => set({ venueId: e.target.value })}
-              >
-                {venues.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name}, {v.city}/{v.state}
-                  </option>
-                ))}
-                <option value="">Outro lugar</option>
-              </SelectField>
-            ) : null}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                label="Data do evento"
-                type="date"
-                required
-                min={minDate}
-                value={form.eventDate}
-                onChange={(e) => set({ eventDate: e.target.value })}
-              />
-              <SelectField
-                label="Tipo de evento"
-                required
-                value={eventType}
-                onChange={(e) => set({ eventType: e.target.value as EventType })}
-              >
-                <option value="">Selecione</option>
-                {types.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </SelectField>
-              {form.venueId ? null : (
-                <CitySelectFields
-                  state={form.state}
-                  city={form.city}
-                  onChange={set}
-                  stateLabel="Estado do evento"
-                  cityLabel="Cidade do evento"
-                />
-              )}
-            </div>
-            <TextAreaField
-              label="Mensagem"
+            <TextField
+              label="Data do evento"
+              type="date"
               required
-              rows={5}
+              min={minDate}
+              value={form.eventDate}
+              onChange={(e) => set({ eventDate: e.target.value })}
+            />
+            {changingCity ? (
+              <CitySelectFields
+                state={form.state}
+                city={form.city}
+                onChange={set}
+                stateLabel="Estado do evento"
+                cityLabel="Cidade do evento"
+              />
+            ) : (
+              <div>
+                <p className="text-sm font-medium text-fg">Cidade do evento</p>
+                <p className="mt-1 flex flex-wrap items-baseline gap-x-3 text-fg">
+                  {form.city}/{form.state}
+                  <button
+                    type="button"
+                    className={cx(linkClass, "min-h-11 text-sm sm:min-h-0")}
+                    onClick={() => setChangingCity(true)}
+                  >
+                    É em outra cidade
+                  </button>
+                </p>
+              </div>
+            )}
+            <SelectField
+              label="Tipo de evento"
+              required
+              value={form.eventType}
+              onChange={(e) => set({ eventType: e.target.value as EventType })}
+            >
+              <option value="">Selecione</option>
+              {EVENT_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </SelectField>
+            {isVenue ? (
+              <fieldset className="rounded-lg border border-line bg-surface-muted p-4">
+                <legend className="sr-only">Dados da casa</legend>
+                <p aria-hidden className="mb-3 text-sm font-semibold text-fg">
+                  Dados da casa
+                </p>
+                <div className="flex flex-col gap-4">
+                  <TextField
+                    label="Nome da casa"
+                    required
+                    maxLength={120}
+                    autoComplete="organization"
+                    value={form.venue.name}
+                    // Outro nome = outra casa: solta a ligação com a cadastrada.
+                    onChange={(e) => setVenue({ id: null, name: e.target.value })}
+                  />
+                  <TextField
+                    label="Endereço (opcional)"
+                    maxLength={200}
+                    placeholder="Rua, número e bairro"
+                    value={form.venue.address}
+                    onChange={(e) => setVenue({ address: e.target.value })}
+                  />
+                  <TextField
+                    label="Capacidade (opcional)"
+                    inputMode="numeric"
+                    placeholder="Número de pessoas"
+                    value={form.venue.capacity ?? ""}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, "").slice(0, 6);
+                      setVenue({ capacity: digits ? Number(digits) : null });
+                    }}
+                  />
+                  <TextField
+                    label="Instagram (opcional)"
+                    maxLength={200}
+                    placeholder="@suacasa"
+                    autoCapitalize="none"
+                    value={form.venue.instagram}
+                    onChange={(e) => setVenue({ instagram: e.target.value })}
+                  />
+                </div>
+              </fieldset>
+            ) : null}
+            <TextAreaField
+              label="Conte sobre o evento"
+              rows={4}
               maxLength={CONTRACTOR_LIMITS.message}
-              placeholder="Tipo de público, horário, som e o que mais a banda precisa saber."
+              placeholder="Horário, público, som, duração do show…"
               value={form.message}
               onChange={(e) => set({ message: e.target.value })}
             />
             {error ? <Alert>{error}</Alert> : null}
-            <Button type="submit" loading={loading} className="w-full">
-              {loading ? "Enviando…" : "Pedir contato"}
-            </Button>
+            <div>
+              <Button type="submit" loading={loading} className="w-full">
+                {loading ? "Enviando…" : "Pedir contato"}
+              </Button>
+              <p className="mt-3 break-words text-xs text-fg-subtle">
+                Vão junto seu nome, {contact.phone} e {contact.email}, só para esta banda.{" "}
+                <Link href="/contratante/conta" className={linkClass}>
+                  Alterar meus dados
+                </Link>
+                . <PrivacyLink>Política de privacidade</PrivacyLink>
+              </p>
+            </div>
           </form>
         )}
       </Card>

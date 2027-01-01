@@ -120,12 +120,28 @@ describe("schemas", () => {
     expect(contractorRegisterSchema.safeParse({ ...register, acceptTerms: false }).success).toBe(false);
     expect(contractorRegisterSchema.safeParse({ ...register, phone: "99999" }).success).toBe(false);
   });
-  it("pedido: casa cadastrada ou cidade do evento", () => {
-    const base = { band: "vila-norte", eventDate: "2027-03-13", eventType: "Casamento", message: "Oi" };
-    expect(contactRequestSchema.safeParse(base).success).toBe(false);
-    expect(contactRequestSchema.safeParse({ ...base, state: "PR", city: "Curitiba" }).success).toBe(true);
-    expect(contactRequestSchema.safeParse({ ...base, venueId: "v1" }).success).toBe(true);
-    expect(contactRequestSchema.safeParse({ ...base, venueId: "v1", eventType: "Rave" }).success).toBe(false);
+  it("pedido: casa de show exige os dados da casa; outro tipo os ignora", () => {
+    const base = {
+      band: "vila-norte",
+      eventDate: "2027-03-13",
+      state: "PR",
+      city: "Curitiba",
+      eventType: "Casamento",
+      message: " ",
+    };
+    const venue = { name: " Casa do Porto ", address: "", capacity: null, instagram: "https://instagram.com/porto" };
+    expect(contactRequestSchema.parse({ ...base, venue })).toMatchObject({ message: null, venue: undefined });
+    expect(contactRequestSchema.safeParse({ ...base, city: "" }).success).toBe(false);
+    expect(contactRequestSchema.safeParse({ ...base, eventType: "Rave" }).success).toBe(false);
+    const show = { ...base, eventType: "Casa de show" };
+    expect(contactRequestSchema.safeParse(show).success).toBe(false);
+    expect(contactRequestSchema.safeParse({ ...show, venue: { ...venue, name: " " } }).success).toBe(false);
+    expect(contactRequestSchema.parse({ ...show, venue }).venue).toEqual({
+      name: "Casa do Porto",
+      address: null,
+      capacity: null,
+      instagram: "@porto",
+    });
   });
   it("combinado: fim e valor opcionais; passar da meia-noite vale", () => {
     const base = { date: "2027-03-13", startTime: "22:00", endTime: "", place: "Salão Ipê", valueCents: null };

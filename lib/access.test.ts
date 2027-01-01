@@ -99,10 +99,12 @@ describe("área do contratante", () => {
       expect(at(path, false)).toEqual({ type: "redirect", to: "/contratante/buscar" });
       expect(at(path, true)).toEqual({ type: "allow" });
     }
-    for (const path of ["/api/contractor/requests", "/api/contractor/reviews", "/api/contractor/venues/x"]) {
+    for (const path of ["/api/contractor/requests/x/hire", "/api/contractor/reviews", "/api/contractor/venues/x"]) {
       expect(at(path, false)).toMatchObject({ type: "json", status: 404 });
       expect(at(path, true)).toEqual({ type: "allow" });
     }
+    // Pedir contato continua: é o formulário da página da banda.
+    expect(at("/api/contractor/requests", false)).toEqual({ type: "allow" });
   });
   it("link de avaliação do show abre sem sessão e com qualquer papel", () => {
     for (const session of [null, band, contractor, admin]) {

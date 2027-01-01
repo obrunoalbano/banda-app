@@ -18,7 +18,7 @@ export const visibleBandWhere = {
   disabledAt: null,
   state: { not: null },
   city: { not: null },
-  // O contato é pelo WhatsApp da banda.
+  // O telefone da banda aparece na página dela.
   phone: { not: "" },
 } satisfies Prisma.BandWhereInput;
 

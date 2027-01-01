@@ -29,7 +29,17 @@ async function loadDeal(bandId: string, dealId: string) {
       name: true,
       city: true,
       state: true,
-      lead: { select: { name: true, email: true, whatsapp: true, city: true, state: true, venueName: true } },
+      lead: {
+        select: {
+          name: true,
+          email: true,
+          whatsapp: true,
+          city: true,
+          state: true,
+          venueName: true,
+          venueInstagram: true,
+        },
+      },
       stage: {
         select: {
           name: true,

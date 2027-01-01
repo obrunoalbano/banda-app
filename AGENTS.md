@@ -57,7 +57,7 @@ app/
     bandas/                Minhas bandas: escolher a banda ativa, criar outra
     conta/                 dados da conta do usuário · senha/ (troca da senha)
     notificacoes/          Central de notificações (todas as bandas da pessoa): Todas × Não lidas, lida/não lida, push no aparelho; [id]/abrir = GET que marca lida, troca a banda ativa e redireciona — docs/notificacoes.md
-  contratante/             ACESSO DO CONTRATANTE (docs/contratantes.md): entrar, cadastro, confirmar, esqueci-senha, redefinir-senha + (area)/ buscar, bandas/[slug] (WhatsApp da banda), conta; pedidos, agenda, contratadas e casas ESCONDIDOS por `CONTRACTOR_REQUESTS` (lib/features.ts)
+  contratante/             ACESSO DO CONTRATANTE (docs/contratantes.md): entrar, cadastro, confirmar, esqueci-senha, redefinir-senha + (area)/ buscar, bandas/[slug] (formulário "Pedir contato"), conta; pedidos, agenda, contratadas e casas ESCONDIDOS por `CONTRACTOR_REQUESTS` (lib/features.ts)
   fim-do-pro/              fim do teste/assinatura: continuar no Grátis ou assinar (com sessão, fora do layout com menu) — docs/planos.md
   epk/previa/              prévia do EPK em tela cheia (com sessão, fora do layout com menu)
   api/                     só ESCRITA (leitura é feita direto nos Server Components)
@@ -75,7 +75,7 @@ app/
     invites/[token] (POST: aceitar convite logado), invites/band/[token] (POST: entrar pelo link da banda),
     notifications/[id] (PATCH: lida/não lida), notifications/read-all (POST), push/subscription (POST/DELETE: push no aparelho)   ← rotas da CONTA usam withUser
     reviews/[token]        PÚBLICO — avaliação de um show pelo link (POST, uma por show)
-    contractor/*           CONTRATANTE (withContractor): account; requests (+hire), reviews e venues escondidos por `CONTRACTOR_REQUESTS`; register, verify e password/* são públicos
+    contractor/*           CONTRATANTE (withContractor): account; requests (POST: pedir contato); requests/[id]/hire, reviews e venues escondidos por `CONTRACTOR_REQUESTS`; register, verify e password/* são públicos
     stripe/webhook         PÚBLICO — avisos de pagamento do Stripe (assinatura do corpo com STRIPE_WEBHOOK_SECRET)
     cron/notificacoes      CRON da Vercel (vercel.json, diário): lembretes de show/ensaio amanhã e cachê atrasado — protegido por CRON_SECRET
     admin/*                SUPERADMIN (withAdmin): stages, bands (+plan: liberar o Pro), users (+reset-password), contractors, admins, password
@@ -129,8 +129,9 @@ lib/
   team-email.ts            emails para a equipe: pediu o Pro, pagamento atrasado (com teste) · notify-team.ts: envio às contas do painel (usar em after())
   explore.ts               Explorar Palcos: filtros, where (sempre PUBLISHED), ordem
   contractor-search.ts     busca de bandas do contratante: filtros, quem aparece, card (lista fechada — PRIVACIDADE) (com teste) · contractor-query.ts: consultas, requireContractor
-  contractor-requests.ts   pedidos do contratante: limites, tipos de evento, agrupamento por data, calendário (com teste) · contractor-account.ts / contractor-verify.ts: confirmação do email
-  features.ts              recursos prontos e escondidos: `CONTRACTOR_REQUESTS` (pedidos, agenda, contratadas e casas do contratante)
+  event-types.ts           tipos de evento dos formulários de contato (público e do contratante)
+  contractor-requests.ts   pedidos do contratante: limites, tipo "Casa de show", agrupamento por data, calendário (com teste) · contractor-account.ts / contractor-verify.ts: confirmação do email
+  features.ts              recursos prontos e escondidos: `CONTRACTOR_REQUESTS` (Meus pedidos, agenda, contratadas e casas do contratante; o envio do pedido não depende dele)
   show-review-link.ts      link de avaliação do show: token = id + HMAC (AUTH_SECRET), nada no banco (com teste) · show-review-query.ts: show do link
   reviews.ts               avaliação de bandas pelos contratantes: limites, textos, novo aceite, bandas contratadas (com teste) · review-query.ts: média, depoimentos, `validReviewWhere` (o que conta)
   deals.ts                 Fluxo de contatos: etapas/labels/tons, origem, canAddToVenues, pré-preenchimento da casa
@@ -186,7 +187,7 @@ tests/                     testes fora de lib/ (contraste WCAG dos tokens)
 - **BandSubscription** — assinatura no Stripe (1:1): `customerId`, `subscriptionId?`, `status` (como o Stripe informa), `cycle`, `nextChargeOn?`, `accessUntil?` (já com a tolerância). Só `lib/stripe-sync.ts` escreve; separada do `Band.proUntil` (liberação da equipe).
 - **AdminUser** — equipe do produto (painel `/admin`), separado de `Band`. `mustChangePassword`, `disabledAt`, `lastLoginAt`.
 - **Stage** — palco da base curada (Explorar Palcos), global. Campos de contato: `whatsapp`, `publicPhone`, `publicEmail`, `instagram` (institucionais); `neighborhood`, `imageUrl` (link de ORIGEM, nunca exibido), `imageThumbUrl` (única imagem servida), `lastActivityAt`; `externalSource`+`externalId` (únicos) para reimportação. `status` `DRAFT|PUBLISHED|ARCHIVED`, `verifiedAt/By`. Só canais institucionais (LGPD).
-- **Lead** — contato recebido pela ingestão. Campos livres (`eventDate` é string, não data). `metadata` JSON arbitrário. `fromContractor` = pedido da busca de contratantes (com `state`, `venueName?`): a banda não altera, só "Adicionar ao fluxo".
+- **Lead** — contato recebido pela ingestão. Campos livres (`eventDate` é string, não data). `metadata` JSON arbitrário. `fromContractor` = pedido da busca de contratantes (com `state` e, se for casa de show, `venueName`, `venueAddress?`, `venueCapacity?`, `venueInstagram?`): a banda não altera, só "Adicionar ao fluxo".
 - **Contractor** — conta de quem contrata (email único, `emailVerifiedAt` obrigatório para entrar, estado/cidade, senha e tokens como em User). Filhos: **ContractorVenue** (casas dele, opcionais) e **ContactRequest** (pedido a uma banda: cópia do nome da banda e da casa, `leadId?`, `removedAt`, e o combinado `hiredAt`/`hiredDate`/`startTime`/`endTime`/`place`/`valueCents`, só do contratante). Ver `docs/contratantes.md`.
 - **BandReview** — avaliação da banda pelo link do show (`showId` único, `SetNull`; sem conta) ou, no fluxo escondido, pela conta do contratante (`contractorId?`, única por `(contractorId, bandId)`): `stars?` (0 a 5; entra na média da banda, no Início), `quote?`/`author`/`role?` e `testimonialStatus` (`PENDING | ACCEPTED | REFUSED`; `ACCEPTED` = a banda escolheu mostrar no EPK; todos ficam na seção Depoimentos). Consulte sempre com `validReviewWhere`.
 - **FinanceEntry** — lançamento do Financeiro: `type` (`RECEITA | DESPESA`), `category` (`FinanceCategory`; quais valem por tipo em `lib/finance-categories.ts`, conferido no schema e no PATCH), `description`, `amountCents`, `date` e `paidAt` (datas puras; `paidAt` vazio = pendente), `showId?` (`onDelete: SetNull`). **O cachê do show não vira lançamento** — os totais somam `Show.cacheCents` + lançamentos (show cancelado fica fora). Repasse aos integrantes = despesa categoria `INTEGRANTES` com `lineupMemberId?` (`SetNull`). **Caixa** (regime de caixa, acumulado): `Band.cashOpeningCents` + `cashOpeningDate` + pagos − despesas pagas − repasses (`summarizeCash`/`fetchCash`).

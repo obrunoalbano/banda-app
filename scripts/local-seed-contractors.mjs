@@ -90,7 +90,7 @@ for (const [id, band, venueId, days, message, hired] of requests) {
   await client.query(
     `INSERT INTO "ContactRequest" (id, "contractorId", "bandId", "bandName", "venueId", "venueName", "eventDate", "eventType",
        state, city, message, "createdAt", "hiredAt", "hiredDate", "startTime", "endTime", place, "valueCents")
-     VALUES ($1, 'demo-c2', $2, $3, $4, $5, $6, 'Show na casa', $7, $8, $9, now() - ($10 || ' hour')::interval,
+     VALUES ($1, 'demo-c2', $2, $3, $4, $5, $6, 'Casa de show', $7, $8, $9, now() - ($10 || ' hour')::interval,
        CASE WHEN $11 THEN now() END, CASE WHEN $11 THEN $6::timestamp END, CASE WHEN $11 THEN '21:00' END,
        CASE WHEN $11 THEN '22:30' END, CASE WHEN $11 THEN $12 END, CASE WHEN $11 THEN 180000 END)`,
     [`demo-cr${id}`, `demo-busca-${band}`, nameOf[band], venueId, venueName, inDays(days), state, city, message, id * 7, hired, `${venueName}, ${city}/${state}`],
