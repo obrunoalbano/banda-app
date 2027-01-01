@@ -4,7 +4,7 @@
 
 Última atualização: [data]
 
-Esta política explica quais dados o banda app usa, para quê, com quem compartilha e como você pode pedir acesso, correção ou exclusão. Ela segue a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).
+Esta política explica quais dados o banda app e o site de apresentação usam, para quê, com quem compartilha e como você pode pedir acesso, correção ou exclusão. Ela segue a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).
 
 ## Em resumo
 
@@ -112,6 +112,8 @@ Usamos só o necessário para o app funcionar. Não há cookies de anúncio.
 | Preferências no navegador | Menu recolhido, blocos fechados, convite para instalar o app | Até você limpar o navegador |
 
 A contagem de visitas da Vercel não usa cookies.
+
+**No site de apresentação (www.bandaapp.com.br):** não há cookies, formulários nem contagem de visitas. O navegador guarda só que você já fechou o aviso de privacidade. Para abrir a página, a Vercel recebe seu IP e registros técnicos, e o Google recebe seu IP ao entregar as letras (Google Fonts).
 
 ## 8. Seus direitos
 
