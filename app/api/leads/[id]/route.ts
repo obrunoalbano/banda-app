@@ -12,7 +12,8 @@ export const PATCH = withBand<Params>(async (request, { bandId, params: { id } }
 
   const { metadata, ...data } = parsed.data;
   const { count } = await prisma.lead.updateMany({
-    where: { id, bandId },
+    // Pedido da busca de contratantes não é alterado: os dados são de quem pediu.
+    where: { id, bandId, fromContractor: false },
     data: {
       ...data,
       ...(metadata !== undefined && {

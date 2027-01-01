@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 /**
- * Ações da equipe: desativar/reativar (banda, conta de usuário ou administrador) e
+ * Ações da equipe: desativar/reativar (banda, conta de usuário, administrador ou contratante) e
  * (usuário) redefinir senha com nova senha provisória.
  */
 export function AccountActions({
@@ -21,7 +21,7 @@ export function AccountActions({
   disabled,
   isSelf,
 }: {
-  kind: "band" | "user" | "admin";
+  kind: "band" | "user" | "admin" | "contractor";
   id: string;
   name: string;
   /** Email de login (usuário/administrador): mostrado junto da senha provisória. */
@@ -33,12 +33,24 @@ export function AccountActions({
   const router = useRouter();
   const { submit, loading, error } = useJsonSubmit();
   const [tempPassword, setTempPassword] = useState<string | null>(null);
-  const base = { band: `/api/admin/bands/${id}`, user: `/api/admin/users/${id}`, admin: `/api/admin/admins/${id}` }[kind];
-  const label = { band: `a banda "${name}"`, user: `a conta de "${name}"`, admin: `o administrador "${name}"` }[kind];
+  const base = {
+    band: `/api/admin/bands/${id}`,
+    user: `/api/admin/users/${id}`,
+    admin: `/api/admin/admins/${id}`,
+    contractor: `/api/admin/contractors/${id}`,
+  }[kind];
+  const label = {
+    band: `a banda "${name}"`,
+    user: `a conta de "${name}"`,
+    admin: `o administrador "${name}"`,
+    contractor: `a conta de contratante de "${name}"`,
+  }[kind];
   const disableEffect =
     kind === "band"
       ? "Ninguém acessa a banda (inclusive sessões abertas) e a agenda, o formulário e o EPK saem do ar; os usuários continuam com acesso às outras bandas."
-      : "O acesso é cortado na hora (inclusive sessões abertas).";
+      : kind === "contractor"
+        ? "O acesso é cortado na hora (inclusive sessões abertas). As bandas continuam com os contatos que já receberam."
+        : "O acesso é cortado na hora (inclusive sessões abertas).";
 
   async function setDisabled(value: boolean): Promise<string | null> {
     const data = await submit(base, "PATCH", { disabled: value }, "Não foi possível atualizar.");

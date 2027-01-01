@@ -20,6 +20,7 @@ const dateTimeFullFmt = new Intl.DateTimeFormat("pt-BR", {
   timeStyle: "short",
   timeZone: APP_TIME_ZONE,
 });
+const ymdInAppZone = new Intl.DateTimeFormat("pt-BR", { timeZone: APP_TIME_ZONE });
 const monthNameFmt = new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" });
 const relativeFmt = new Intl.RelativeTimeFormat("pt-BR", { numeric: "auto" });
 const monthShortFmt = new Intl.DateTimeFormat("pt-BR", { month: "short", timeZone: "UTC" });
@@ -68,6 +69,15 @@ export function formatDateTimeShort(date: Date): string {
 /** Timestamp → "terça-feira, 15 de dezembro de 2026 14:30" no fuso da app. */
 export function formatDateTimeFull(date: Date): string {
   return dateTimeFullFmt.format(date);
+}
+
+/** Quando foi enviado: "hoje, às 10h42", "ontem, às 19h05" ou "em 15/12/2026" (fuso da app). */
+export function formatSentAt(date: Date, now: Date = new Date()): string {
+  const [day, time = ""] = dateTimeShortFmt.format(date).split(/,?\s+/);
+  const at = time.replace(":", "h");
+  if (ymdInAppZone.format(date) === ymdInAppZone.format(now)) return `hoje, às ${at}`;
+  if (ymdInAppZone.format(date) === ymdInAppZone.format(new Date(now.getTime() - 86_400_000))) return `ontem, às ${at}`;
+  return `em ${day}`;
 }
 
 /** 1..12 → "Dezembro". */

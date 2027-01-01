@@ -13,7 +13,7 @@ export const POST = withUser(async (request, { userId }) => {
     select: { id: true, name: true, email: true, phone: true },
   });
   if (!owner) return jsonError(401, "Não autorizado");
-  const band = await createBandWithAdmin(owner, parsed.data.name);
+  const band = await createBandWithAdmin(owner, parsed.data);
   if (!band) return jsonError(503, "Não foi possível criar a banda. Tente novamente.");
   return setActiveBandCookie(NextResponse.json({ id: band.id }, { status: 201 }), band.id);
 });

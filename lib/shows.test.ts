@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  showHasStarted,
   parseDateOnly,
   resolveCancelledAt,
   resolveShowCache,
@@ -131,5 +132,18 @@ describe("resolveShowPaidAt", () => {
     expect(
       resolveShowPaidAt({ inputStatus: undefined, inputPaidAt: undefined, currentStatus: "PAGO", currentPaidAt: earlier, today }),
     ).toEqual(earlier);
+  });
+});
+
+describe("showHasStarted", () => {
+  const show = { date: new Date("2027-01-10T00:00:00Z"), time: "21:00", cancelledAt: null };
+  it("no dia, só a partir do horário (fuso de São Paulo)", () => {
+    expect(showHasStarted(show, new Date("2027-01-10T23:59:00Z"))).toBe(false); // 20:59
+    expect(showHasStarted(show, new Date("2027-01-11T00:00:00Z"))).toBe(true); // 21:00
+  });
+  it("dias antes e depois; cancelado nunca", () => {
+    expect(showHasStarted(show, new Date("2027-01-09T23:59:00Z"))).toBe(false);
+    expect(showHasStarted(show, new Date("2027-02-01T12:00:00Z"))).toBe(true);
+    expect(showHasStarted({ ...show, cancelledAt: new Date() }, new Date("2027-02-01T12:00:00Z"))).toBe(false);
   });
 });

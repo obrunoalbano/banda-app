@@ -1,9 +1,11 @@
 import { Anybody, Instrument_Sans } from "next/font/google";
 import type { CSSProperties } from "react";
 import { PRODUCT_NAME, PRODUCT_SITE_URL } from "@/components/ui/Brand";
+import { StarIcon } from "@/components/ui/icons";
 import { cx } from "@/components/ui/styles";
 import { EPK_IMAGE, EPK_SECTION_LABELS, photoWidths, releaseParagraphs, videoBlocks } from "@/lib/epk";
 import type { EpkContent } from "@/lib/epk-query";
+import { averageLabel, MAX_STARS, ratingCountLabel } from "@/lib/reviews";
 import styles from "./EpkPage.module.css";
 import { EpkVideo } from "./EpkVideo";
 
@@ -14,6 +16,7 @@ const textFont = Instrument_Sans({ subsets: ["latin"], variable: "--font-epk-tex
 export function EpkPage({ epk, showBrand }: { epk: EpkContent; showBrand: boolean }) {
   const { band, cover } = epk;
   const paragraphs = releaseParagraphs(epk.release);
+  const testimonials = [...epk.testimonials, ...epk.contractorTestimonials];
   const ratios = epk.photos.map((p) => p.width / p.height);
   const narrow = photoWidths(ratios, "narrow");
   const wide = photoWidths(ratios, "wide");
@@ -38,6 +41,13 @@ export function EpkPage({ epk, showBrand }: { epk: EpkContent; showBrand: boolea
           <div className={styles.sombra} />
           <h1 className={styles.nome}>{band.name}</h1>
           {epk.tagline ? <p className={styles.frase}>{epk.tagline}</p> : null}
+          {epk.rating ? (
+            <p className={styles.nota}>
+              <StarIcon aria-hidden />
+              {averageLabel(epk.rating.average)} de {MAX_STARS}, em {ratingCountLabel(epk.rating.count)}
+            </p>
+          ) : null}
+          {epk.typeText ? <p className={styles.tipo}>{epk.typeText}</p> : null}
         </div>
       </header>
 
@@ -100,11 +110,11 @@ export function EpkPage({ epk, showBrand }: { epk: EpkContent; showBrand: boolea
           </div>
         ) : null}
 
-        {epk.testimonials.length > 0 ? (
+        {testimonials.length > 0 ? (
           <section className={cx(styles.lado, styles.bloco, styles.duas, styles.depoimentos)}>
             <h2 className={styles.titulo}>{EPK_SECTION_LABELS.depoimentos}</h2>
             <div className={styles.falas}>
-              {epk.testimonials.map((t) => (
+              {testimonials.map((t) => (
                 <figure key={t.id} className={styles.fala}>
                   <blockquote>“{t.quote.replace(/^["“”]+|["“”]+$/g, "")}”</blockquote>
                   <figcaption>

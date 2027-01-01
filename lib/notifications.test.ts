@@ -3,6 +3,7 @@ import {
   NOTIFICATION_AUDIENCE,
   leadReceived,
   memberJoined,
+  testimonialReceived,
   paymentOverdue,
   pushPayload,
   receivesNotification,
@@ -138,5 +139,16 @@ describe("segurança e push", () => {
       url: "/notificacoes/n1/abrir",
       tag: "n1",
     });
+  });
+});
+
+describe("depoimento de contratante", () => {
+  it("vai para quem edita o Marketing e abre o bloco de avaliações do EPK", () => {
+    const n = testimonialReceived("Paula");
+    expect(n).toMatchObject({ type: "TESTIMONIAL_RECEIVED", title: "Novo depoimento: Paula", href: "/epk#depoimentos" });
+    expect(safeInternalHref(n.href)).toBe("/epk#depoimentos");
+    const access = { administrativo: "EDIT", financeiro: "EDIT", marketing: "VIEW", configuracoes: "EDIT" } as const;
+    expect(receivesNotification(n.type, { isAdmin: false, access })).toBe(false);
+    expect(receivesNotification(n.type, { isAdmin: false, access: { ...access, marketing: "EDIT" } })).toBe(true);
   });
 });

@@ -4,7 +4,7 @@ import { cache } from "react";
 import type { Session } from "next-auth";
 import { auth } from "@/auth";
 import type { BandRole } from "@/app/generated/prisma/enums";
-import { sessionStillValid } from "@/lib/access";
+import { CONTRACTOR_LOGIN_PAGE, sessionStillValid } from "@/lib/access";
 import { pickActiveMembership } from "@/lib/members";
 import { canAccess, resolveAccess, type BandModule, type ModuleAccess, type Need } from "@/lib/permissions";
 import { planAccess, resolvePlan, type BandPlan } from "@/lib/plans";
@@ -37,6 +37,13 @@ const isUserActive = cache(async (id: string, stamp: string | null) =>
 const isAdminActive = cache(async (id: string, stamp: string | null) =>
   sessionStillValid(
     await prisma.adminUser.findUnique({ where: { id }, select: { disabledAt: true, sessionStamp: true } }),
+    stamp,
+  ),
+);
+
+const isContractorActive = cache(async (id: string, stamp: string | null) =>
+  sessionStillValid(
+    await prisma.contractor.findUnique({ where: { id }, select: { disabledAt: true, sessionStamp: true } }),
     stamp,
   ),
 );
@@ -204,4 +211,20 @@ export async function requireAdminId(): Promise<string> {
   const ctx = await requireAdminSession();
   if (!ctx) redirect("/admin/login");
   return ctx.adminId;
+}
+
+/** Para route handlers do contratante: `null` quando não é contratante ativo. */
+export async function requireContractorSession() {
+  const session = await getSession();
+  const id = session?.user?.id;
+  if (!id || session.user.role !== "contractor") return null;
+  if (!(await isContractorActive(id, session.user.sessionStamp))) return null;
+  return { contractorId: id, session };
+}
+
+/** Para Server Components do contratante: redireciona para o login dele quando não autorizado. */
+export async function requireContractorId(): Promise<string> {
+  const ctx = await requireContractorSession();
+  if (!ctx) redirect(`${CONTRACTOR_LOGIN_PAGE}?code=disabled_or_expired`);
+  return ctx.contractorId;
 }

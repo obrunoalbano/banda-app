@@ -12,13 +12,16 @@ Página pública de apresentação da banda (press kit) para contratantes, monta
 
 | Seção | Dados | Limite |
 | --- | --- | --- |
-| Capa | foto, frase, parte da foto que aparece no celular (`coverFocus`) | frase 140 |
+| Capa | foto, frase, tipo da banda (opcional), parte da foto que aparece no celular (`coverFocus`) | frase 140 |
 | Release | texto puro; quebra de linha = parágrafo; o primeiro aparece maior | 4.000 |
 | Vídeos | YouTube ou Vimeo pelo link; título e formato (horizontal/vertical) editáveis | 6 |
 | Fotos | ordem escolhida pela banda | 12 |
 | Depoimentos | texto, nome, quem é | 8 |
+| Depoimentos de contratantes | enviados pelo link que a banda manda depois do show; todos ficam na mesma seção do cadastro, cada um com "Mostrar no EPK"; na página vêm depois dos dela | 8 |
 
 - Seção vazia não aparece. **Publicar exige foto de capa e release** (`epkPublishBlock`); enquanto publicado, nenhum dos dois pode ser removido.
+- **Tipo da banda** (`showBandType`, desligado por padrão): mostra na capa, abaixo da frase, os tipos marcados em Dados da banda (`Band.types`), ex.: "Banda instrumental e autoral". Vale nos dois planos. Sem tipo informado, nada aparece.
+- **Avaliação geral** (`showRating`, desligado por padrão): mostra na capa a média de 0 a 5 das avaliações enviadas pelo link de cada show, nos dois planos; ninguém avaliou = não aparece. A banda acompanha a média no Início, não no cadastro do EPK. Os depoimentos de contratantes seguem o plano como os da banda (só no Pro; no Grátis a banda lê, mas não aparecem na página). Regras em `docs/contratantes.md` §4.
 - Não publicado, slug inexistente ou banda desativada → mesmo 404.
 - Cada seção tem o próprio Salvar (`PATCH /api/epk` só com os campos dela). Fotos valem na hora.
 

@@ -5,10 +5,25 @@
  * - "user"       → pessoa com acesso a bandas (app em /casas, /shows… e APIs /api/*). O papel DENTRO
  *                  de cada banda (administrador × visualizador) é conferido no servidor (lib/session.ts).
  * - "superadmin" → equipe do produto (painel /admin e APIs /api/admin/*).
+ * - "contractor" → contratante (busca de bandas em /contratante e APIs /api/contractor/*).
  * Um papel nunca acessa a área do outro. Senha provisória obriga a trocar antes de qualquer coisa.
  */
 
-export type Role = "user" | "superadmin";
+import { CONTRACTOR_REQUESTS } from "@/lib/features";
+
+export type Role = "user" | "superadmin" | "contractor";
+
+/** Papel gravado no JWT. Tokens antigos ("band" ou sem papel) são de usuário do app. */
+export function toRole(raw: unknown): Role {
+  return raw === "superadmin" || raw === "contractor" ? raw : "user";
+}
+
+/** Página inicial de cada papel (raiz `/` e quem entra na área errada). */
+const HOME: Record<Role, string> = {
+  user: "/inicio",
+  superadmin: "/admin",
+  contractor: "/contratante/buscar",
+};
 
 export type SessionClaims = { role: Role; mustChangePassword: boolean } | null;
 
@@ -27,12 +42,43 @@ export function sessionStillValid(
 export type AccessDecision =
   | { type: "allow" }
   | { type: "redirect"; to: string; withCallback?: boolean }
-  | { type: "json"; status: 401 | 403; error: string };
+  | { type: "json"; status: 401 | 403 | 404; error: string };
 
 export const USER_PASSWORD_PAGE = "/conta/senha";
 export const USER_PASSWORD_API = "/api/account/password";
 export const ADMIN_PASSWORD_PAGE = "/admin/senha";
 export const ADMIN_LOGIN_PAGE = "/admin/login";
+export const CONTRACTOR_LOGIN_PAGE = "/contratante/entrar";
+export const CONTRACTOR_HOME = HOME.contractor;
+
+/**
+ * Área do contratante sem sessão. As páginas ficam abertas também para quem já entrou: elas conferem a
+ * sessão no banco (como o login do painel).
+ */
+const PUBLIC_CONTRACTOR = new Set([
+  CONTRACTOR_LOGIN_PAGE,
+  "/contratante/cadastro",
+  "/contratante/confirmar",
+  "/contratante/esqueci-senha",
+  "/contratante/redefinir-senha",
+  "/api/contractor/register",
+  "/api/contractor/verify",
+  "/api/contractor/password/forgot",
+  "/api/contractor/password/reset",
+]);
+
+/** Fluxo de pedidos do contratante: some por completo enquanto `CONTRACTOR_REQUESTS` estiver desligado. */
+const CONTRACTOR_REQUEST_PATHS = [
+  "/contratante/pedidos",
+  "/contratante/agenda",
+  "/contratante/contratadas",
+  "/contratante/casas",
+  "/api/contractor/requests",
+  "/api/contractor/reviews",
+  "/api/contractor/venues",
+];
+const isContractorRequestPath = (path: string) =>
+  CONTRACTOR_REQUEST_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
 
 /** APIs sem sessão (cada uma tem sua própria proteção: token, rate limit, opt-in…). */
 const PUBLIC_API = new Set([
@@ -53,8 +99,13 @@ function isPublicPage(path: string, isProduction: boolean): boolean {
     path === "/cadastro" ||
     path === "/esqueci-senha" ||
     path === "/redefinir-senha" ||
+    // Textos legais: abertos a qualquer pessoa, com ou sem sessão.
+    path === "/termos" ||
+    path === "/privacidade" ||
     // Convite para uma banda: a página decide (entrar, cadastrar ou aceitar).
     path.startsWith("/convite/") ||
+    // Avaliação de um show: a página confere a assinatura do link.
+    path.startsWith("/avaliar/") ||
     // App instalável (PWA): página sem conexão (mostrada pelo service worker).
     path === "/offline" ||
     // Galeria do design system: só existe em desenvolvimento (a página dá 404 em produção).
@@ -77,7 +128,7 @@ const forbiddenJson = (error: string): AccessDecision => ({ type: "json", status
 export function decideAccess(
   path: string,
   session: SessionClaims,
-  { isProduction }: { isProduction: boolean },
+  { isProduction, contractorRequests = CONTRACTOR_REQUESTS }: { isProduction: boolean; contractorRequests?: boolean },
 ): AccessDecision {
   if (isPublicIntegrationPath(path)) return { type: "allow" };
   if (PWA_FILES.has(path)) return { type: "allow" };
@@ -97,7 +148,7 @@ export function decideAccess(
         : { type: "redirect", to: ADMIN_LOGIN_PAGE, withCallback: true };
     }
     if (session.role !== "superadmin") {
-      return isApi ? forbiddenJson("Acesso restrito à equipe.") : { type: "redirect", to: "/inicio" };
+      return isApi ? forbiddenJson("Acesso restrito à equipe.") : { type: "redirect", to: HOME[session.role] };
     }
     if (session.mustChangePassword && path !== ADMIN_PASSWORD_PAGE && path !== "/api/admin/password") {
       return isApi
@@ -107,9 +158,29 @@ export function decideAccess(
     return { type: "allow" };
   }
 
+  // ── Área do contratante ────────────────────────────────────────────
+  if (path === "/contratante" || path.startsWith("/contratante/") || path.startsWith("/api/contractor/")) {
+    if (PUBLIC_CONTRACTOR.has(path)) return { type: "allow" };
+    if (!session) {
+      return isApi
+        ? { type: "json", status: 401, error: "Não autorizado" }
+        : { type: "redirect", to: CONTRACTOR_LOGIN_PAGE, withCallback: true };
+    }
+    if (session.role !== "contractor") {
+      return isApi ? forbiddenJson("Esta área é dos contratantes.") : { type: "redirect", to: HOME[session.role] };
+    }
+    if (!contractorRequests && isContractorRequestPath(path)) {
+      return isApi
+        ? { type: "json", status: 404, error: "Recurso não disponível." }
+        : { type: "redirect", to: HOME.contractor };
+    }
+    return { type: "allow" };
+  }
+
   // ── APIs do app da banda ───────────────────────────────────────────
   if (isApi) {
-    if (PUBLIC_API.has(path)) return { type: "allow" };
+    // Envio da avaliação de um show: protegido pela assinatura do link na própria rota.
+    if (PUBLIC_API.has(path) || path.startsWith("/api/reviews/")) return { type: "allow" };
     if (!session) return { type: "json", status: 401, error: "Não autorizado" };
     if (session.role !== "user") return forbiddenJson("Esta área é das bandas.");
     if (session.mustChangePassword && path !== USER_PASSWORD_API) {
@@ -121,13 +192,13 @@ export function decideAccess(
   // Raiz: não tem página própria (o site do produto fica fora do app); leva direto à plataforma.
   if (path === "/") {
     if (!session) return { type: "redirect", to: "/login" };
-    return { type: "redirect", to: session.role === "superadmin" ? "/admin" : "/inicio" };
+    return { type: "redirect", to: HOME[session.role] };
   }
 
   // ── Páginas do app da banda ────────────────────────────────────────
   if (isPublicPage(path, isProduction)) return { type: "allow" };
   if (!session) return { type: "redirect", to: "/login", withCallback: true };
-  if (session.role === "superadmin") return { type: "redirect", to: "/admin" };
+  if (session.role !== "user") return { type: "redirect", to: HOME[session.role] };
   if (session.mustChangePassword && path !== USER_PASSWORD_PAGE) {
     return { type: "redirect", to: USER_PASSWORD_PAGE };
   }

@@ -49,6 +49,7 @@ O comando mostra o banco de destino, recusa banco remoto sem `--confirm-remote`,
 | `/admin/usuarios/bandas` | Bandas: busca (nome ou email de usuário), situação, **plano** (em teste, assinantes, Pro com data para acabar, Grátis), administradores, nº de usuários e a data que importa no plano (fim do teste, próxima cobrança) |
 | `/admin/usuarios/bandas/nova` · `/[id]` | Criar banda + administrador (email existente → só ganha a banda; novo → conta com senha provisória) · dados, usuários, integrações, uso, **Desativar/Reativar banda** |
 | `/admin/usuarios/contas` · `/[id]` | Contas de usuário: busca, situação (ativas, desativadas, senha provisória) · bandas da conta, **Redefinir senha**, **Desativar/Reativar conta** |
+| `/admin/usuarios/contratantes` · `/[id]` | Contas de contratante: busca (nome, email, cidade), situação (ativas, email não confirmado, desativadas) · dados da conta, nº de pedidos e de casas, **Desativar/Reativar conta**. O conteúdo dos pedidos não aparece — `docs/contratantes.md` |
 | `/admin/usuarios/administradores` (+`/novo`) | Equipe; desativar/reativar (ninguém desativa a si mesmo) |
 | `/admin/senha` | Troca da própria senha |
 

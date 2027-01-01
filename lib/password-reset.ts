@@ -56,8 +56,8 @@ export function emailLinkBaseUrl(requestUrl: string): string | null {
   });
 }
 
-export function passwordResetUrl(baseUrl: string, token: string): string {
-  return `${baseUrl}${PASSWORD_RESET_PAGE}?token=${encodeURIComponent(token)}`;
+export function passwordResetUrl(baseUrl: string, token: string, page: string = PASSWORD_RESET_PAGE): string {
+  return `${baseUrl}${page}?token=${encodeURIComponent(token)}`;
 }
 
 export function passwordResetEmail({ name, url }: { name: string; url: string }) {

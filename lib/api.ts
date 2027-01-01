@@ -3,7 +3,12 @@ import { z } from "zod";
 import type { BandRole } from "@/app/generated/prisma/enums";
 import { canAccess, MODULE_LABELS, type BandModule, type ModuleAccess, type Need } from "@/lib/permissions";
 import { proOnlyMessage, type BandPlan } from "@/lib/plans";
-import { requireAdminSession, requireBandSession, requireUserSession } from "@/lib/session";
+import {
+  requireAdminSession,
+  requireBandSession,
+  requireContractorSession,
+  requireUserSession,
+} from "@/lib/session";
 
 /** Resposta de erro padrão da API: `{ error }` em pt-BR (+ `details` opcional). */
 export function jsonError(
@@ -135,6 +140,25 @@ export function withAdmin<P = Record<string, never>>(
     const params = context?.params ? await context.params : ({} as P);
     return handler(request, { adminId: session.adminId, params });
   };
+}
+
+type ContractorContext<P> = { contractorId: string; params: P };
+
+/** Como `withUser`, para rotas do contratante (`/api/contractor/*`). Toda query filtra por `contractorId`. */
+export function withContractor<P = Record<string, never>>(
+  handler: (request: Request, ctx: ContractorContext<P>) => Promise<Response>,
+) {
+  return async (request: Request, context: { params: Promise<P> }) => {
+    const session = await requireContractorSession();
+    if (!session) return jsonError(401, "Não autorizado");
+    const params = context?.params ? await context.params : ({} as P);
+    return handler(request, { contractorId: session.contractorId, params });
+  };
+}
+
+/** Resposta 429 padrão. */
+export function tooManyRequests(retryAfterSeconds: number, message = "Muitas tentativas. Tente novamente mais tarde.") {
+  return jsonError(429, message, { headers: { "Retry-After": String(retryAfterSeconds) } });
 }
 
 /** Violação de unique constraint do Prisma (P2002), ex.: email já cadastrado. */

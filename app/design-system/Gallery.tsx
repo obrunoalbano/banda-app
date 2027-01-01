@@ -22,6 +22,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Sheet } from "@/components/ui/Sheet";
 import { Stat } from "@/components/ui/Stat";
 import { showToast } from "@/components/ui/Toast";
+import { chipClass } from "@/components/ui/chip";
 import { containerClass, menuItemClass, type ButtonVariant } from "@/components/ui/styles";
 import { SegmentedLinks } from "@/components/ui/SegmentedLinks";
 import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
@@ -177,6 +178,14 @@ export function Gallery() {
           <StatusBadge status="FINALIZADO" />
           <ShowPaymentBadge status="PAGO" />
           <ShowPaymentBadge status="AGUARDANDO_PAGAMENTO" />
+        </div>
+        <div className="mb-6 flex flex-wrap gap-2">
+          <button type="button" aria-pressed className={chipClass(true)}>
+            Todos (3)
+          </button>
+          <button type="button" aria-pressed={false} className={chipClass(false)}>
+            Em aberto (2)
+          </button>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <Alert>Erro: email ou senha incorretos.</Alert>

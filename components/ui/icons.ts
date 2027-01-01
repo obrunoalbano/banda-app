@@ -85,6 +85,9 @@ export {
   MailOpen as MarkReadIcon,
   Mail as MarkUnreadIcon,
   Lock as LockIcon,
+  Play as PlayIcon,
   Minus as NotIncludedIcon,
+  Star as StarIcon,
+  Handshake as HiredIcon,
 } from "lucide-react";
 export type { LucideIcon as Icon } from "lucide-react";

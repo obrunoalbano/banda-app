@@ -149,6 +149,22 @@ export function todayDateOnly(now: Date = new Date()): Date {
   return parseDateOnly(ymdInAppTz.format(now))!;
 }
 
+const hmInAppTz = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "America/Sao_Paulo",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** O show já começou (data e horário, no fuso do app)? Cancelado nunca. */
+export function showHasStarted(
+  show: { date: Date; time: string; cancelledAt: Date | null },
+  now: Date = new Date(),
+): boolean {
+  if (show.cancelledAt) return false;
+  const today = todayDateOnly(now);
+  return show.date < today || (show.date.getTime() === today.getTime() && show.time <= hmInAppTz.format(now));
+}
+
 /**
  * Data de recebimento do cachê (data pura).
  * - status final "aguardando" → sempre `null`;

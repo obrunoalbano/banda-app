@@ -12,7 +12,7 @@ import { sendPush } from "./push";
  * - Destinatários: integrantes com conta ativa (convite aceito, conta e banda não desativadas) cujo
  *   perfil de acesso inclui o módulo do aviso (`receivesNotification`). Quem fez a ação (`excludeUserId`) não recebe.
  * - `onlyUserIds`: restringe a um grupo (ex.: lembrete diferente para quem já respondeu).
- * - `dedupeKey`: a mesma chave nunca gera duas notificações para a mesma pessoa (lembretes do cron).
+ * - `dedupeKey`: a mesma chave nunca gera duas notificações para a mesma pessoa (lembretes do cron, depoimentos).
  */
 export async function notifyBand(
   bandId: string,

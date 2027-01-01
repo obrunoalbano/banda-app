@@ -6,10 +6,10 @@ import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { AddIcon } from "@/components/ui/icons";
+import { AddIcon, StarIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Stat } from "@/components/ui/Stat";
-import { containerClass, linkClass } from "@/components/ui/styles";
+import { containerClass, cx, linkClass } from "@/components/ui/styles";
 import { addDays, isShowOverdue } from "@/lib/finance";
 import { entryMoneySelect } from "@/lib/finance-query";
 import { formatDateOnlyWeekday, formatDayMonthWeekday, formatRelative } from "@/lib/format";
@@ -20,6 +20,8 @@ import { getMemberId, myNextResponses, upcomingRehearsalWhere } from "@/lib/rehe
 import { formatOccurrence } from "@/lib/rehearsal-view";
 import { nextOccurrence } from "@/lib/rehearsals";
 import { canAccess, hasAnyModule } from "@/lib/permissions";
+import { getBandRating } from "@/lib/review-query";
+import { averageLabel, MAX_STARS, ratingCountLabel } from "@/lib/reviews";
 import { requireBandContext } from "@/lib/session";
 import { todayDateOnly, toDateOnlyString } from "@/lib/shows";
 import type { Metadata } from "next";
@@ -62,7 +64,7 @@ export default async function InicioPage() {
   const none = Promise.resolve([] as never[]);
   const zero = Promise.resolve(0);
 
-  const [upcomingShows, upcomingShowCount, unpaidShows, pendingEntries, rehearsalRows, memberId, leads, newLeadCount] =
+  const [upcomingShows, upcomingShowCount, unpaidShows, pendingEntries, rehearsalRows, memberId, leads, newLeadCount, rating] =
     await Promise.all([
       !adm
         ? none
@@ -121,6 +123,7 @@ export default async function InicioPage() {
             select: { id: true, name: true, eventType: true, city: true, createdAt: true },
           }),
       !mkt ? zero : prisma.lead.count({ where: { bandId, createdAt: { gte: addDays(now, -NEW_LEAD_DAYS) } } }),
+      adm || mkt ? getBandRating(bandId) : null,
     ]);
 
   const receivable = receivableTotals(unpaidShows, pendingEntries, today);
@@ -168,7 +171,10 @@ export default async function InicioPage() {
         />
       ) : null}
 
-      <section aria-label="Resumo" className="mb-8 grid grid-cols-2 gap-3 empty:hidden lg:grid-cols-4">
+      <section aria-label="Resumo" className={cx(
+          "mb-8 grid grid-cols-2 gap-3 empty:hidden",
+          adm && fin && mkt ? "lg:grid-cols-5" : "lg:grid-cols-4",
+        )}>
         {adm ? (
           <Stat
             label="Próximos shows"
@@ -198,6 +204,24 @@ export default async function InicioPage() {
           />
         ) : null}
         {mkt ? <Stat label="Contatos novos" value={newLeadCount} hint={`Últimos ${NEW_LEAD_DAYS} dias`} /> : null}
+        {adm || mkt ? (
+          <Stat
+            label="Avaliação geral"
+            // Cinco blocos: no celular o último ocupa a linha toda.
+            className={adm && fin && mkt ? "col-span-2 lg:col-span-1" : undefined}
+            value={
+              rating ? (
+                <span className="inline-flex items-center gap-1.5">
+                  {averageLabel(rating.average)}
+                  <StarIcon className="size-5 fill-current" aria-hidden />
+                </span>
+              ) : (
+                "—"
+              )
+            }
+            hint={rating ? `De ${MAX_STARS}, em ${ratingCountLabel(rating.count)}` : "Nenhuma nota ainda"}
+          />
+        ) : null}
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">

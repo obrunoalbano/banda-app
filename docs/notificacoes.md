@@ -21,6 +21,7 @@ Quem fez a ação **nunca** recebe o próprio aviso. Contas e bandas desativadas
 | `SHOW_CHANGED` — Show alterado | Mudou data, horário, casa (ou cidade do evento particular), ou foi reativado | integrantes | `PATCH api/shows/[id]` |
 | `SHOW_CANCELLED` — Show cancelado | Marcado como cancelado | integrantes | `PATCH api/shows/[id]` |
 | `MEMBER_JOINED` — Entrou na banda | Convite aceito ou entrada pelo link da banda (inclusive no cadastro) | administradores | `api/invites/*`, `api/register` |
+| `TESTIMONIAL_RECEIVED` — Novo depoimento | Quem contratou enviou um depoimento pelo link do show | administradores e quem edita o Marketing | `POST api/reviews/[token]` |
 | `SHOW_REMINDER` — Amanhã tem show | Cron diário | integrantes | `lib/notify-daily.ts` |
 | `REHEARSAL_REMINDER` — Amanhã tem ensaio | Cron diário; quem ainda não respondeu recebe o texto pedindo resposta, quem disse "Não vou" não recebe | integrantes | `lib/notify-daily.ts` |
 | `PAYMENT_OVERDUE` — Cachê atrasado | Cron diário: cachê aguardando pagamento cujo vencimento (ou data do show) passou nos últimos 7 dias; uma vez por vencimento | administradores | `lib/notify-daily.ts` |

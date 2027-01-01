@@ -1,6 +1,9 @@
 "use client";
 
+import type { BandType } from "@/app/generated/prisma/enums";
 import { TempPasswordReveal } from "@/components/admin/TempPasswordReveal";
+import { CitySelectFields } from "@/components/CitySelectFields";
+import { BandTypesField } from "@/components/BandTypesField";
 import { FormActions } from "@/components/FormActions";
 import { Alert } from "@/components/ui/Alert";
 import { ButtonLink } from "@/components/ui/Button";
@@ -20,7 +23,7 @@ export function CreateAccountForm({ kind }: { kind: "band" | "admin" }) {
   const router = useRouter();
   const { submit, loading, error } = useJsonSubmit();
   const [created, setCreated] = useState<Created | null>(null);
-  const [form, setForm] = useState({ name: "", responsible: "", phone: "", email: "" });
+  const [form, setForm] = useState({ name: "", types: [] as BandType[], state: "", city: "", responsible: "", phone: "", email: "" });
   const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }));
   const listHref = kind === "band" ? "/admin/usuarios/bandas" : "/admin/usuarios/administradores";
 
@@ -69,6 +72,8 @@ export function CreateAccountForm({ kind }: { kind: "band" | "admin" }) {
         />
         {kind === "band" ? (
           <>
+            <BandTypesField className="sm:col-span-2" value={form.types} onValueChange={(types) => set({ types })} />
+            <CitySelectFields state={form.state} city={form.city} onChange={set} />
             <TextField
               label="Responsável"
               required

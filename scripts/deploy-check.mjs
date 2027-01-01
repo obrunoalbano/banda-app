@@ -175,6 +175,16 @@ function checkEnv() {
   return added;
 }
 
+/** Os textos de docs/legal são publicados em /termos e /privacidade: avisa se ainda há campos a preencher. */
+function checkLegal() {
+  section("Termos de uso e privacidade");
+  const drafts = readdirSync("docs/legal").filter((file) =>
+    /\[[^\]]+\](?!\()/.test(readFileSync(`docs/legal/${file}`, "utf8").replace(/^>.*$/gm, "")),
+  );
+  if (drafts.length) warn(`Ainda rascunho, com campos entre colchetes: ${drafts.join(", ")} — o deploy publica assim.`);
+  else ok("Textos sem campos a preencher");
+}
+
 async function checkProductionUp() {
   section("Produção agora");
   const res = await fetch(`${PRODUCTION_URL}/login`, { redirect: "manual" }).catch(() => null);
@@ -231,6 +241,8 @@ async function smokeTest() {
     ["/login", [200]],
     ["/cadastro", [200]],
     ["/esqueci-senha", [200]],
+    ["/termos", [200]],
+    ["/privacidade", [200]],
     ["/redefinir-senha?token=invalido", [200]],
     ["/casas", [302, 307]], // protegida → redireciona para /login
     ["/financeiro", [302, 307]],
@@ -259,6 +271,7 @@ if (mode === "pre") {
   checkLocalTests();
   await checkMigrations();
   checkEnv();
+  checkLegal();
   await checkProductionUp();
 } else {
   const sha = argValue("sha") ?? run("git", ["rev-parse", "origin/main"]);

@@ -8,7 +8,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 /** Nova senha a partir do link do email; ao concluir, volta ao login com aviso. */
-export function ResetPasswordForm({ token }: { token: string }) {
+export function ResetPasswordForm({
+  token,
+  endpoint = "/api/password/reset",
+  loginHref = "/login",
+}: {
+  token: string;
+  endpoint?: string;
+  loginHref?: string;
+}) {
   const router = useRouter();
   const { submit, loading, error, setError } = useJsonSubmit();
   const [form, setForm] = useState({ newPassword: "", confirm: "" });
@@ -19,8 +27,8 @@ export function ResetPasswordForm({ token }: { token: string }) {
       setError("A confirmação não confere com a nova senha.");
       return;
     }
-    const data = await submit("/api/password/reset", "POST", { token, newPassword: form.newPassword });
-    if (data) router.replace("/login?reset=1");
+    const data = await submit(endpoint, "POST", { token, newPassword: form.newPassword });
+    if (data) router.replace(`${loginHref}?reset=1`);
   }
 
   return (

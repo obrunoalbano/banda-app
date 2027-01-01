@@ -9,6 +9,8 @@ import { RowLink, Table, Td, Tr } from "@/components/ui/Table";
 import { cacheShareLabel, formatPercentBps, percentTotalBps } from "@/lib/lineup";
 import { listLineup } from "@/lib/lineup-query";
 import { bandLogoUrl } from "@/lib/band-logo";
+import { BAND_TYPE_LABELS } from "@/lib/band-type";
+import { getOwnBandCard } from "@/lib/contractor-query";
 import { DetailItem, DetailList } from "@/components/ui/DetailList";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { containerClass } from "@/components/ui/styles";
@@ -25,14 +27,25 @@ export default async function BandaPage() {
   const canEdit = canAccess(access, "configuracoes", "edit");
   // Parte do cachê de cada integrante: só com acesso ao Financeiro.
   const canSeeShare = canAccess(access, "financeiro");
-  const [band, lineup] = await Promise.all([
+  const [band, preview, lineup] = await Promise.all([
     prisma.band.findUnique({
       where: { id: bandId },
-      select: { name: true, responsible: true, phone: true, logo: { select: { updatedAt: true } } },
+      select: {
+        name: true,
+        responsible: true,
+        phone: true,
+        types: true,
+        state: true,
+        city: true,
+        contractorSearch: true,
+        contractorShowPhone: true,
+        logo: { select: { updatedAt: true } },
+      },
     }),
+    getOwnBandCard(bandId),
     listLineup(bandId),
   ]);
-  if (!band) redirect("/bandas");
+  if (!band || !preview) redirect("/bandas");
   const totalPercent = percentTotalBps(lineup);
 
   return (
@@ -40,14 +53,33 @@ export default async function BandaPage() {
       <PageHeader
         eyebrow="Minha banda"
         title="Dados da banda"
-        description={canEdit ? "Atualize as informações da banda." : "Informações da banda (somente leitura)."}
+        description={canEdit ? "Nome, tipo, cidade e o que os contratantes veem." : "Informações da banda (somente leitura)."}
       />
       {canEdit ? (
-        <BandForm initial={{ name: band.name, responsible: band.responsible, phone: band.phone }} />
+        <BandForm
+          preview={preview}
+          initial={{
+            name: band.name,
+            types: band.types,
+            state: band.state ?? "",
+            city: band.city ?? "",
+            responsible: band.responsible,
+            phone: band.phone,
+            contractorSearch: band.contractorSearch,
+            contractorShowPhone: band.contractorShowPhone,
+          }}
+        />
       ) : (
         <DetailList>
           <DetailItem label="Nome da banda" wide>
             {band.name}
+          </DetailItem>
+          <DetailItem label="Tipo da banda" wide>
+            {band.types.map((t) => BAND_TYPE_LABELS[t]).join(", ") || "Não informado"}
+          </DetailItem>
+          <DetailItem label="Cidade">{band.city ? `${band.city}/${band.state}` : "Não informada"}</DetailItem>
+          <DetailItem label="Busca de contratantes">
+            {band.contractorSearch ? "Aparece na busca" : "Não aparece na busca"}
           </DetailItem>
           <DetailItem label="Responsável">{band.responsible}</DetailItem>
           <DetailItem label="Telefone">{band.phone}</DetailItem>

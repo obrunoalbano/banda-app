@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  adminCreateBandSchema,
+  bandCreateSchema,
+  bandReviewSchema,
+  bandUpdateSchema,
   dealCreateSchema,
   dealUpdateSchema,
   venueUpdateSchema,
@@ -10,6 +14,7 @@ import {
   publicLeadSchema,
   registerSchema,
   showCreateSchema,
+  showReviewSchema,
   venueCreateSchema,
 } from "./validations";
 
@@ -20,21 +25,62 @@ describe("registerSchema", () => {
       email: " Ana@Exemplo.COM ",
       password: "12345678",
       bandName: " Banda ",
+      types: ["COVER"],
+      state: "pr",
+      city: " Curitiba ",
       phone: "",
     });
+    expect(r).toMatchObject({ state: "PR", city: "Curitiba", contractorSearch: false });
     expect(r.email).toBe("ana@exemplo.com");
     expect(r.name).toBe("Ana");
     expect(r.bandName).toBe("Banda");
     expect(r.phone).toBeNull();
   });
   it("rejeita senha curta e nome só com espaços", () => {
-    const r = registerSchema.safeParse({ name: "  ", email: "a@b.co", password: "123", bandName: "B" });
+    const r = registerSchema.safeParse({ name: "  ", email: "a@b.co", password: "123", bandName: "B", types: ["COVER"] });
     expect(r.success).toBe(false);
   });
-  it("sem convite exige o nome da banda; com convite não", () => {
+  it("sem convite exige o nome e o tipo da banda; com convite não", () => {
     const base = { name: "Ana", email: "a@b.co", password: "12345678" };
-    expect(registerSchema.safeParse(base).success).toBe(false);
+    expect(registerSchema.safeParse({ ...base, types: ["COVER"] }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...base, bandName: "Banda" }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...base, bandName: "Banda", types: [] }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...base, bandName: "Banda", types: ["COVER"] }).success).toBe(false);
+    expect(registerSchema.safeParse({ ...base, bandLinkToken: "tok" }).success).toBe(true);
     expect(registerSchema.safeParse({ ...base, inviteToken: "tok" }).success).toBe(true);
+  });
+  it("aceita um ou mais tipos da banda e recusa valor desconhecido", () => {
+    const base = { name: "Ana", email: "a@b.co", password: "12345678", bandName: "Banda", state: "PR", city: "Curitiba" };
+    expect(registerSchema.parse({ ...base, types: ["AUTORAL", "COVER"] }).types).toEqual(["COVER", "AUTORAL"]);
+    expect(registerSchema.safeParse({ ...base, types: ["TRIBUTO"] }).success).toBe(false);
+  });
+});
+
+describe("criar banda (app e painel)", () => {
+  it("exige pelo menos um tipo, estado e cidade", () => {
+    const place = { state: "PR", city: "Curitiba" };
+    const admin = { ...place, name: "Banda", responsible: "Ana", phone: "11", email: "a@b.co" };
+    expect(bandCreateSchema.safeParse({ ...place, name: "Banda" }).success).toBe(false);
+    expect(bandCreateSchema.safeParse({ ...place, name: "Banda", types: [] }).success).toBe(false);
+    expect(bandCreateSchema.safeParse({ name: "Banda", types: ["COVER"] }).success).toBe(false);
+    expect(bandCreateSchema.safeParse({ ...place, name: "Banda", types: ["COVER"] }).success).toBe(true);
+    expect(adminCreateBandSchema.safeParse(admin).success).toBe(false);
+    expect(adminCreateBandSchema.safeParse({ ...admin, types: ["AUTORAL"] }).success).toBe(true);
+  });
+});
+
+describe("bandUpdateSchema", () => {
+  it("aceita um ou mais tipos; ausente = não mexer", () => {
+    expect(bandUpdateSchema.parse({ types: ["AUTORAL", "INSTRUMENTAL", "AUTORAL"] })).toEqual({
+      types: ["INSTRUMENTAL", "AUTORAL"],
+    });
+    expect(bandUpdateSchema.parse({ name: " Vila Norte " })).toEqual({ name: "Vila Norte" });
+  });
+
+  it("recusa lista vazia e tipo desconhecido", () => {
+    expect(bandUpdateSchema.safeParse({ types: [] }).success).toBe(false);
+    expect(bandUpdateSchema.safeParse({ types: ["COVER", "TRIBUTO"] }).success).toBe(false);
+    expect(bandUpdateSchema.safeParse({ types: null }).success).toBe(false);
   });
 });
 
@@ -149,5 +195,40 @@ describe("Fluxo de contatos", () => {
   });
   it("dealId só na criação da casa", () => {
     expect(venueUpdateSchema.parse({ dealId: "d1", name: "X" })).toEqual({ name: "X" });
+  });
+});
+
+describe("avaliação de banda contratada", () => {
+  it("nota de 0 a 5, inteira; 0 é diferente de sem nota", () => {
+    for (const stars of [0, 5, null]) {
+      expect(bandReviewSchema.parse({ bandId: "b", stars })).toEqual({ bandId: "b", stars, quote: null, role: null });
+    }
+    for (const stars of [-1, 6, 4.5, "5"]) expect(bandReviewSchema.safeParse({ bandId: "b", stars }).success).toBe(false);
+  });
+  it("depoimento vazio vira null e respeita o limite", () => {
+    expect(bandReviewSchema.parse({ bandId: "b", stars: 3, quote: "  ", role: " Casa " })).toMatchObject({
+      quote: null,
+      role: "Casa",
+    });
+    expect(bandReviewSchema.safeParse({ bandId: "b", stars: 3, quote: "x".repeat(601) }).success).toBe(false);
+  });
+});
+
+describe("avaliação pelo link do show", () => {
+  it("nota obrigatória (0 vale); depoimento exige o nome", () => {
+    expect(showReviewSchema.parse({ stars: 0 })).toEqual({ stars: 0, quote: null, author: null, role: null });
+    expect(showReviewSchema.safeParse({ stars: null }).success).toBe(false);
+    expect(showReviewSchema.safeParse({ stars: 5, quote: "Ótimos" }).success).toBe(false);
+    expect(showReviewSchema.safeParse({ stars: 5, quote: "Ótimos", author: "Paula" }).success).toBe(true);
+  });
+});
+
+describe("banda na busca de contratantes", () => {
+  const band = { name: "X", types: ["COVER"], state: "PR", city: "Curitiba" };
+  it("precisa de telefone com DDD", () => {
+    expect(bandCreateSchema.safeParse({ ...band, contractorSearch: true }).success).toBe(false);
+    expect(bandCreateSchema.safeParse({ ...band, contractorSearch: true, bandPhone: "9999-0000" }).success).toBe(false);
+    expect(bandCreateSchema.safeParse({ ...band, contractorSearch: true, bandPhone: "(41) 99999-0000" }).success).toBe(true);
+    expect(bandCreateSchema.safeParse(band).success).toBe(true);
   });
 });

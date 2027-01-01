@@ -208,7 +208,7 @@ export function CheckboxField({
   hint,
   className,
   ...props
-}: WrapperProps & Omit<InputProps, "type">) {
+}: Omit<WrapperProps, "label"> & Omit<InputProps, "type"> & { label: React.ReactNode }) {
   const id = useId();
   return (
     <div className={`flex items-start gap-3 ${className ?? ""}`}>

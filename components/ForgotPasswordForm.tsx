@@ -7,14 +7,14 @@ import { useJsonSubmit } from "@/hooks/useJsonSubmit";
 import { useState } from "react";
 
 /** Pede o link de redefinição. A resposta é a mesma exista ou não a conta. */
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ endpoint = "/api/password/forgot" }: { endpoint?: string }) {
   const { submit, loading, error } = useJsonSubmit();
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const data = await submit("/api/password/forgot", "POST", { email }, "Não foi possível enviar. Tente novamente.");
+    const data = await submit(endpoint, "POST", { email }, "Não foi possível enviar. Tente novamente.");
     if (data) setSentTo(email.trim());
   }
 

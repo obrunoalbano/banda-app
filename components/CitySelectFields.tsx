@@ -9,17 +9,21 @@ export function CitySelectFields({
   state,
   city,
   onChange,
+  stateLabel = "Estado (UF)",
+  cityLabel = "Cidade",
 }: {
   state: string;
   city: string;
   onChange: (next: { state: string; city: string }) => void;
+  stateLabel?: string;
+  cityLabel?: string;
 }) {
   const { cities, loading, failed } = useIbgeCities(state);
 
   return (
     <>
       <SelectField
-        label="Estado (UF)"
+        label={stateLabel}
         required
         value={state}
         onChange={(e) => onChange({ state: e.target.value, city: "" })}
@@ -34,7 +38,7 @@ export function CitySelectFields({
 
       {failed ? (
         <TextField
-          label="Cidade"
+          label={cityLabel}
           required
           value={city}
           onChange={(e) => onChange({ state, city: e.target.value })}
@@ -42,7 +46,7 @@ export function CitySelectFields({
         />
       ) : (
         <SelectField
-          label="Cidade"
+          label={cityLabel}
           required
           value={city}
           onChange={(e) => onChange({ state, city: e.target.value })}
