@@ -23,7 +23,7 @@ import { MAX_CENTS } from "@/lib/money";
 import { normalizePixKey } from "@/lib/pix";
 import { slugError } from "@/lib/slug";
 import { sortBandTypes } from "@/lib/band-type";
-import { CONTRACTOR_LIMITS, EVENT_TYPES } from "@/lib/contractor-requests";
+import { CONTRACTOR_LIMITS, EVENT_TYPES, VENUE_EVENT_TYPE } from "@/lib/contractor-requests";
 import { MAX_STARS, REVIEW_LIMITS } from "@/lib/reviews";
 import { EPK_LIMITS } from "@/lib/epk";
 import { OUTREACH_LIMITS, OUTREACH_TONES } from "@/lib/outreach";
@@ -97,7 +97,7 @@ const bandPlace = {
   bandPhone: optionalText(40),
 };
 
-/** Quem aparece na busca é chamado pelo WhatsApp: precisa de um telefone com DDD. */
+/** Quem aparece na busca mostra o telefone: precisa ter um, com DDD. */
 const searchNeedsPhone = {
   message: "Informe o WhatsApp da banda, com DDD, para aparecer na busca",
   path: ["bandPhone"],
@@ -783,27 +783,49 @@ export const contractorAccountSchema = z.object({
   hideVenuesNotice: z.literal(true).optional(),
 });
 
+const venueCapacity = z
+  .number()
+  .int()
+  .min(1, "Capacidade inválida")
+  .max(1_000_000, "Capacidade inválida")
+  .nullable()
+  .optional();
+
 export const contractorVenueSchema = z.object({
   name: requiredText("Nome da casa é obrigatório").pipe(z.string().max(120)),
   state: uf,
   city: cityName,
-  capacity: z.number().int().min(1, "Capacidade inválida").max(1_000_000, "Capacidade inválida").nullable().optional(),
+  capacity: venueCapacity,
 });
 
 const time = z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Horário inválido");
 
-/** Pedir contato a uma banda: em uma casa cadastrada (a cidade vem dela) ou informando a cidade do evento. */
+/**
+ * Pedir contato a uma banda. Nome, email e WhatsApp vêm da conta, nunca do formulário.
+ * Com o tipo "Casa de show", os dados da casa vêm juntos.
+ */
 export const contactRequestSchema = z
   .object({
     band: z.string().trim().min(1).max(80),
-    venueId: z.string().trim().min(1).max(40).optional(),
-    state: uf.optional(),
-    city: cityName.optional(),
     eventDate: dateOnly(),
-    eventType: z.enum(EVENT_TYPES),
-    message: requiredText("Escreva uma mensagem para a banda").pipe(z.string().max(CONTRACTOR_LIMITS.message)),
+    state: uf,
+    city: cityName,
+    eventType: z.enum(EVENT_TYPES, { error: "Escolha o tipo de evento" }),
+    message: optionalText(CONTRACTOR_LIMITS.message).transform((v) => v ?? null),
+    venue: z
+      .object({
+        /** Casa cadastrada em "Minhas casas" de onde os dados vieram (fluxo hoje escondido). */
+        id: z.string().trim().min(1).max(40).nullable().optional(),
+        name: requiredText("Informe o nome da casa").pipe(z.string().max(120)),
+        address: optionalText(200).transform((v) => v ?? null),
+        capacity: venueCapacity,
+        instagram: instagramHandle,
+      })
+      .optional(),
   })
-  .refine((d) => d.venueId || (d.state && d.city), { message: "Informe a cidade do evento", path: ["city"] });
+  .refine((d) => d.eventType !== VENUE_EVENT_TYPE || d.venue, { message: "Informe os dados da casa", path: ["venue"] })
+  // Outro tipo de evento não tem casa, mesmo que o formulário tenha mandado.
+  .transform((d) => (d.eventType === VENUE_EVENT_TYPE ? d : { ...d, venue: undefined }));
 
 /** Tirar pedidos da lista ou desfazer. */
 export const contactRequestsRemoveSchema = z.object({

@@ -1,6 +1,6 @@
 # Contratantes (`/contratante`)
 
-Acesso separado para quem contrata: uma pessoa com um evento ou quem cuida de várias casas de show. Busca as bandas por estado e cidade e chama pelo WhatsApp. Gratuito. Vale igual para bandas do Grátis e do Pro.
+Acesso separado para quem contrata: uma pessoa com um evento ou quem cuida de várias casas de show. Busca as bandas por estado e cidade e pede contato pelo formulário. Gratuito. Vale igual para bandas do Grátis e do Pro.
 
 ## 1. Conta (`Contractor`)
 
@@ -14,7 +14,7 @@ Acesso separado para quem contrata: uma pessoa com um evento ou quem cuida de v�
 
 | | |
 | --- | --- |
-| Sempre | nome, logo, tipo, cidade e **telefone**, com o botão "Chamar no WhatsApp" (na página da banda) |
+| Sempre | nome, logo, tipo, cidade e **telefone** (na página da banda, só como texto: o contato é pelo formulário) |
 | Se a banda publicou | EPK (`getPublicEpk`) e agenda (`getPublicAgenda` → `toPublicShow`) |
 | **Nunca** | cachê, financeiro, Pix, casas, contatos, ensaios, integrantes |
 
@@ -25,6 +25,15 @@ Acesso separado para quem contrata: uma pessoa com um evento ou quem cuida de v�
 ## 3. Busca (`/contratante/buscar`)
 
 Abre no estado e cidade do cadastro. **Exige login:** o telefone das bandas não fica aberto na internet. Filtros na URL: `uf`, `cidade`, `tipo`, `q`; `uf=` vazio = todos os estados (`parseSearchFilters`).
+
+### Pedir contato (formulário na página da banda)
+
+`ContactRequestForm`: os campos do formulário público da banda (`PublicLeadForm`; tipos em comum em `lib/event-types.ts`), sem pedir o que já está no cadastro: nome, email e WhatsApp são lidos da conta pela API. A cidade vem do cadastro e só vira campo em "É em outra cidade". A pessoa informa data, tipo e, se quiser, mensagem. Quem já pediu para uma data que ainda não passou encontra o formulário preenchido com o último pedido.
+
+- Tipo **"Casa de show"** (`VENUE_EVENT_TYPE`) abre "Dados da casa": nome (obrigatório), endereço, capacidade e Instagram. Nos outros tipos a API ignora esses dados.
+- Enviar (`POST /api/contractor/requests`) cria um `Lead` da banda (`fromContractor`, origem "Busca de contratantes"), avisa a banda (`LEAD_RECEIVED`) e guarda o pedido na conta (`ContactRequest`). Repetir a mesma banda, data e casa → 409.
+- **Meus pedidos continua escondido** (§6): depois de enviar, o contratante só vê a confirmação.
+- Na banda, o contato de contratante mostra os dados da casa, tem só "Adicionar ao fluxo" (Pro) e não pode ser alterado (a API recusa). Nome, Instagram, cidade e UF da casa pré-preenchem a casa criada pelo Fluxo.
 
 ## 4. Avaliação do show (`BandReview`)
 
@@ -46,16 +55,14 @@ Quem contratou avalia pelo link que **a própria banda envia** depois do show. N
 - Limites de envio em `lib/rate-limit.ts` e quantidades em `CONTRACTOR_LIMITS`.
 - Local: `npm run db:local:seed` cria bandas de exemplo e as contas `contratante@local.test` (sem casas) e `casas@local.test` (três casas), senha `senha-contratante-123`. O link de confirmação sai no terminal do servidor.
 
-## 6. Escondido: fluxo de pedidos (`CONTRACTOR_REQUESTS`)
+## 6. Escondido: acompanhamento dos pedidos (`CONTRACTOR_REQUESTS`)
 
-Construído e testado, mas **desligado** em `lib/features.ts` até o fluxo ficar definido (decisão de 01/01/2027). Desligado, `lib/access.ts` manda as páginas para a busca e responde 404 nas APIs; menu, avisos de casas e filtros da busca também somem. Os dados ficam no banco. Ao ligar: trocar para `true`, rever os textos desta página, de `docs/legal/` e de Dados da banda (com o fluxo ligado, o telefone volta a depender de `contractorShowPhone`), e decidir como ele convive com o link de avaliação.
+Meus pedidos, agenda, bandas contratadas e minhas casas. O envio do pedido (§3) não depende daqui. Construído e testado, mas **desligado** em `lib/features.ts` até o fluxo ficar definido (decisão de 01/01/2027). Desligado, `lib/access.ts` manda as páginas para a busca e responde 404 nas APIs; menu, avisos de casas e filtros da busca também somem. Os dados ficam no banco. Ao ligar: trocar para `true`, rever os textos desta página, de `docs/legal/` e de Dados da banda (com o fluxo ligado, o telefone volta a depender de `contractorShowPhone`), e decidir como ele convive com o link de avaliação.
 
 ### Pedidos (`ContactRequest`)
 
-- Enviar (`POST /api/contractor/requests`) cria o pedido **e** um `Lead` da banda (`fromContractor`, origem "Busca de contratantes"), e avisa a banda (`LEAD_RECEIVED`). Repetir a mesma banda, data e casa → 409.
 - Meus pedidos agrupa por data, evento e lugar (`groupRequests`). Remover só tira da lista do contratante (`removedAt`, com "Desfazer"): a banda fica com o contato e não é avisada.
 - Marcar como contratado grava o combinado (data, horário, local, valor) e põe o show na Agenda. **É só do contratante:** não cria show na banda nem a avisa (ela só fica sabendo se receber uma avaliação). "Tirar da agenda" devolve o pedido para em aberto.
-- Na banda, o contato de contratante tem só "Adicionar ao fluxo" (Pro) e não pode ser alterado (a API recusa). Casa e UF do pedido pré-preenchem a casa criada pelo Fluxo.
 
 ### Bandas contratadas
 

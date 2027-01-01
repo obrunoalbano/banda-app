@@ -14,13 +14,14 @@ import { contactRequestSchema, contactRequestsRemoveSchema } from "@/lib/validat
 export const POST = withContractor(async (request, { contractorId }) => {
   const parsed = await parseBody(request, contactRequestSchema);
   if (!parsed.ok) return parsed.response;
-  const { band: slug, venueId, eventType, message } = parsed.data;
+  const { band: slug, state, city, eventType, message, venue } = parsed.data;
+  const venueId = venue?.id ?? null;
 
   const eventDate = parseDateOnly(parsed.data.eventDate);
   if (!eventDate) return jsonError(400, "Data inválida");
   if (eventDate < todayDateOnly()) return jsonError(400, "Escolha uma data a partir de hoje.");
 
-  const [band, contractor, venue] = await Promise.all([
+  const [band, contractor, savedVenue] = await Promise.all([
     prisma.band.findFirst({ where: { slug, ...visibleBandWhere }, select: { id: true, name: true } }),
     prisma.contractor.findUnique({
       where: { id: contractorId },
@@ -29,17 +30,22 @@ export const POST = withContractor(async (request, { contractorId }) => {
     venueId
       ? prisma.contractorVenue.findFirst({
           where: { id: venueId, contractorId },
-          select: { id: true, name: true, state: true, city: true },
+          select: { id: true },
         })
       : null,
   ]);
   if (!band) return jsonError(404, "Esta banda não está mais na busca.");
   if (!contractor) return jsonError(401, "Não autorizado");
-  if (venueId && !venue) return jsonError(400, "Casa não encontrada");
-  const place = venue ?? { state: parsed.data.state!, city: parsed.data.city! };
+  if (venueId && !savedVenue) return jsonError(400, "Casa não encontrada");
+  const venueData = {
+    venueName: venue?.name ?? null,
+    venueAddress: venue?.address ?? null,
+    venueCapacity: venue?.capacity ?? null,
+    venueInstagram: venue?.instagram ?? null,
+  };
 
   const repeated = await prisma.contactRequest.findFirst({
-    where: { contractorId, bandId: band.id, eventDate, venueId: venue?.id ?? null, removedAt: null },
+    where: { contractorId, bandId: band.id, eventDate, venueName: venueData.venueName, removedAt: null },
     select: { id: true },
   });
   if (repeated) return jsonError(409, "Você já pediu contato a esta banda para esta data.");
@@ -62,22 +68,22 @@ export const POST = withContractor(async (request, { contractorId }) => {
       whatsapp: contractor.phone,
       eventDate: capitalize(formatDateOnlyWeekday(eventDate)),
       eventType,
-      city: place.city,
-      state: place.state,
-      venueName: venue?.name ?? null,
+      city,
+      state,
+      ...venueData,
       eventDescription: message,
       contactRequest: {
         create: {
           contractorId,
           bandId: band.id,
           bandName: band.name,
-          venueId: venue?.id ?? null,
-          venueName: venue?.name ?? null,
+          venueId,
+          ...venueData,
           eventDate,
           eventType,
-          state: place.state,
-          city: place.city,
-          message,
+          state,
+          city,
+          message: message ?? "",
         },
       },
     },

@@ -12,7 +12,7 @@ O banda app é oferecido por **[nome ou razão social]**, [CPF/CNPJ], com endere
 
 Para **bandas**, é uma ferramenta de organização: casas de show, agenda, ensaios, repertórios, contatos, financeiro e divulgação (agenda pública, formulário de contato e EPK).
 
-Para **contratantes**, é uma busca gratuita de bandas por estado e cidade. Por ela você vê as bandas que escolheram aparecer e chama cada uma pelo WhatsApp.
+Para **contratantes**, é uma busca gratuita de bandas por estado e cidade. Por ela você vê as bandas que escolheram aparecer e pede contato por um formulário.
 
 ## 2. Sua conta
 
@@ -42,7 +42,7 @@ Nada do que está em Financeiro, Casas, Ensaios e Contatos é público. Fica vis
 - O banda app **aproxima** banda e contratante. Não somos agência, empresário, produtor nem parte do contrato entre eles, não cobramos comissão e não recebemos o cachê.
 - Preço, data, estrutura, pagamento, cancelamento, impostos, direitos autorais da execução das músicas e autorizações do evento são combinados e cumpridos por banda e contratante.
 - Não conferimos a identidade, a qualidade ou a capacidade de pagamento de ninguém. Antes de fechar, confirme com quem está falando e faça um contrato por escrito.
-- A conversa acontece no WhatsApp, fora do app. Não temos acesso a ela.
+- O app entrega o pedido de contato à banda. A conversa depois dele acontece no WhatsApp ou por email, fora do app, e não temos acesso a ela. Não garantimos que a banda responda.
 - Avalie só show que você contratou de verdade, com a sua experiência. A banda não pode avaliar a si mesma nem pedir que alguém avalie um show que não contratou. A nota é opinião de quem avaliou, não nossa: é a banda que escolhe para quem enviar o link, e não conferimos quem respondeu. Podemos tirar avaliações falsas ou ofensivas.
 
 ## 6. O que não pode

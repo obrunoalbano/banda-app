@@ -2,6 +2,7 @@
  * Pedidos de contato e agenda do contratante (docs/contratantes.md): tipos de evento, agrupamento por
  * data e textos. Puro, seguro para client, com teste.
  */
+import { LEAD_EVENT_TYPES } from "@/lib/event-types";
 import { formatDateOnlyWeekday } from "@/lib/format";
 import { toDateOnlyString } from "@/lib/shows";
 
@@ -11,19 +12,12 @@ export const CONTRACTOR_LIMITS = {
   venues: 50,
 } as const;
 
-/** Todos os tipos aceitos. O formulário mostra a lista de quem escolheu uma casa ou a de quem não escolheu. */
-export const EVENT_TYPES = [
-  "Show na casa",
-  "Aniversário",
-  "Casamento",
-  "Festa particular",
-  "Evento de empresa",
-  "Outro",
-] as const;
-export type EventType = (typeof EVENT_TYPES)[number];
+/** Com este tipo, o formulário pede também os dados da casa. */
+export const VENUE_EVENT_TYPE = "Casa de show";
 
-export const VENUE_EVENT_TYPES: EventType[] = ["Show na casa", "Festa particular", "Evento de empresa", "Outro"];
-export const EVENT_TYPES_WITHOUT_VENUE: EventType[] = EVENT_TYPES.filter((t) => t !== "Show na casa");
+/** Os mesmos tipos do formulário público da banda, mais "Casa de show". */
+export const EVENT_TYPES = [VENUE_EVENT_TYPE, ...LEAD_EVENT_TYPES] as const;
+export type EventType = (typeof EVENT_TYPES)[number];
 
 /** Origem do contato na banda. Quem decide que o contato veio da busca é `Lead.fromContractor`. */
 export const CONTRACTOR_LEAD_SOURCE = "Busca de contratantes";

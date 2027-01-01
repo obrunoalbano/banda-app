@@ -72,10 +72,11 @@ describe("pré-preenchimento da casa", () => {
     expect(venuePrefillFromStage({ ...stage, whatsapp: "(13) 99999-0000" }).phone).toBe("(13) 99999-0000");
   });
   it("contato: a pessoa vira o responsável", () => {
-    const lead = { name: "Ana", email: "ana@x.com", whatsapp: null, city: null, state: null, venueName: null };
+    const lead = { name: "Ana", email: "ana@x.com", whatsapp: null, city: null, state: null, venueName: null, venueInstagram: null };
     // Pedido da busca de contratantes já traz a casa e a UF.
-    expect(venuePrefillFromLead({ ...lead, city: "Curitiba", state: "PR", venueName: "Casa do Porto" })).toMatchObject({
+    expect(venuePrefillFromLead({ ...lead, city: "Curitiba", state: "PR", venueName: "Casa do Porto", venueInstagram: "@porto" })).toMatchObject({
       name: "Casa do Porto",
+      instagram: "@porto",
       city: "Curitiba",
       state: "PR",
     });

@@ -87,12 +87,12 @@ export function BandForm({ initial, preview }: BandFormProps) {
         </Card>
         <Card
           title="Busca de contratantes"
-          description="Casas, produtoras e pessoas com evento procuram bandas por cidade e chamam pelo WhatsApp."
+          description="Casas, produtoras e pessoas com evento procuram bandas por cidade e pedem contato pelo app."
         >
           <div className="flex flex-col gap-4">
             <CheckboxField
               label="Aparecer na busca"
-              hint="O telefone da banda aparece para quem tem conta de contratante, com um botão para chamar no WhatsApp. Você pode sair quando quiser."
+              hint="O telefone da banda aparece para quem tem conta de contratante, e os pedidos chegam em Contatos. Você pode sair quando quiser."
               checked={form.contractorSearch}
               onChange={(e) => set({ contractorSearch: e.target.checked })}
             />

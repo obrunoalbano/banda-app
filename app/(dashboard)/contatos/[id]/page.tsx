@@ -9,7 +9,7 @@ import { EditIcon, EmailIcon, WhatsappIcon } from "@/components/ui/icons";
 import { CodeBlock } from "@/components/ui/CodeBlock";
 import { containerClass } from "@/components/ui/styles";
 import { CONTRACTOR_LEAD_SOURCE } from "@/lib/contractor-requests";
-import { formatDateTimeFull, formatSentAt, whatsappHref } from "@/lib/format";
+import { formatDateTimeFull, formatSentAt, instagramHref, whatsappHref } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
 import { canAccess } from "@/lib/permissions";
 import { requireBandModule } from "@/lib/session";
@@ -51,6 +51,7 @@ export default async function ContatoDetalhePage({ params }: PageProps) {
 
   // Pedido da busca de contratantes: os dados são de quem pediu, então a única ação é "Adicionar ao fluxo".
   if (lead.fromContractor) {
+    const venueInstagram = instagramHref(lead.venueInstagram);
     return (
       <div className={containerClass}>
         <PageHeader
@@ -63,13 +64,26 @@ export default async function ContatoDetalhePage({ params }: PageProps) {
         <DetailList className="max-w-3xl">
           <DetailItem label="WhatsApp">{contact.whatsapp}</DetailItem>
           <DetailItem label="Email">{contact.email}</DetailItem>
-          {lead.venueName ? <DetailItem label="Casa de show">{lead.venueName}</DetailItem> : null}
           <DetailItem label="Origem">{CONTRACTOR_LEAD_SOURCE}</DetailItem>
           <DetailItem label="Data do evento">{lead.eventDate}</DetailItem>
           <DetailItem label="Cidade do evento">
             {lead.city}/{lead.state}
           </DetailItem>
           <DetailItem label="Tipo de evento">{lead.eventType}</DetailItem>
+          {lead.venueName ? <DetailItem label="Casa de show">{lead.venueName}</DetailItem> : null}
+          {lead.venueAddress ? <DetailItem label="Endereço da casa">{lead.venueAddress}</DetailItem> : null}
+          {lead.venueCapacity ? (
+            <DetailItem label="Capacidade da casa">{lead.venueCapacity.toLocaleString("pt-BR")} pessoas</DetailItem>
+          ) : null}
+          {lead.venueInstagram ? (
+            <DetailItem label="Instagram da casa">
+              {venueInstagram ? (
+                <ExternalLink href={venueInstagram}>{lead.venueInstagram}</ExternalLink>
+              ) : (
+                lead.venueInstagram
+              )}
+            </DetailItem>
+          ) : null}
           <DetailItem label="Mensagem" wide preserveLines>
             {lead.eventDescription}
           </DetailItem>

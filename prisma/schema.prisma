@@ -451,6 +451,10 @@ model Lead {
   /// UF do evento e casa do contratante (só na busca de contratantes).
   state            String?
   venueName        String?
+  venueAddress     String?
+  venueCapacity    Int?
+  /// "@casa" (normalizado no schema Zod).
+  venueInstagram   String?
   deals            Deal[]
   contactRequest   ContactRequest?
 
@@ -525,34 +529,37 @@ model ContractorVenue {
 /// Pedido de contato do contratante para UMA banda. A banda recebe uma cópia como `Lead`: remover o
 /// pedido daqui não mexe no contato dela. Com `hiredAt`, é um show na agenda do contratante.
 model ContactRequest {
-  id           String           @id @default(cuid())
-  contractorId String
-  contractor   Contractor       @relation(fields: [contractorId], references: [id], onDelete: Cascade)
-  bandId       String?
-  band         Band?            @relation(fields: [bandId], references: [id], onDelete: SetNull)
+  id             String           @id @default(cuid())
+  contractorId   String
+  contractor     Contractor       @relation(fields: [contractorId], references: [id], onDelete: Cascade)
+  bandId         String?
+  band           Band?            @relation(fields: [bandId], references: [id], onDelete: SetNull)
   /// Cópias: o pedido continua legível se a banda ou a casa deixarem de existir.
-  bandName     String
-  leadId       String?          @unique
-  lead         Lead?            @relation(fields: [leadId], references: [id], onDelete: SetNull)
-  venueId      String?
-  venue        ContractorVenue? @relation(fields: [venueId], references: [id], onDelete: SetNull)
-  venueName    String?
+  bandName       String
+  leadId         String?          @unique
+  lead           Lead?            @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  venueId        String?
+  venue          ContractorVenue? @relation(fields: [venueId], references: [id], onDelete: SetNull)
+  venueName      String?
+  venueAddress   String?
+  venueCapacity  Int?
+  venueInstagram String?
   /// Data pura do evento pedido.
-  eventDate    DateTime
-  eventType    String
-  state        String
-  city         String
-  message      String
-  createdAt    DateTime         @default(now())
+  eventDate      DateTime
+  eventType      String
+  state          String
+  city           String
+  message        String
+  createdAt      DateTime         @default(now())
   /// Tirado da lista pelo contratante (dá para desfazer).
-  removedAt    DateTime?
+  removedAt      DateTime?
   /// O que ficou combinado. Só o contratante vê.
-  hiredAt      DateTime?
-  hiredDate    DateTime?
-  startTime    String?
-  endTime      String?
-  place        String?
-  valueCents   Int?
+  hiredAt        DateTime?
+  hiredDate      DateTime?
+  startTime      String?
+  endTime        String?
+  place          String?
+  valueCents     Int?
 
   @@index([contractorId, eventDate])
   @@index([bandId])

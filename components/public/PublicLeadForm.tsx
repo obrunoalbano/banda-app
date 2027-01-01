@@ -5,9 +5,8 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { PhoneField, SelectField, TextAreaField, TextField } from "@/components/ui/fields";
 import { useJsonSubmit } from "@/hooks/useJsonSubmit";
+import { LEAD_EVENT_TYPES } from "@/lib/event-types";
 import { useState } from "react";
-
-const EVENT_TYPES = ["Casamento", "Aniversário", "Formatura", "Evento corporativo", "Bar ou restaurante", "Outro"];
 
 const EMPTY = {
   name: "",
@@ -111,7 +110,7 @@ export function PublicLeadForm({
           onChange={(e) => set({ eventType: e.target.value })}
         >
           <option value="">Selecione</option>
-          {EVENT_TYPES.map((t) => (
+          {LEAD_EVENT_TYPES.map((t) => (
             <option key={t} value={t}>
               {t}
             </option>
